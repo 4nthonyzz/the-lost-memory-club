@@ -35,7 +35,8 @@ import { createTransportState, transportReducer } from './restoration/transportR
 import { TRANSPORT_FPS, type ClueDetection, type TransportAction } from './restoration/types';
 
 function apply(state: GameState, events: GameEvent[]): GameState {
-  return events.reduce(gameReducer, state);
+  const seeded = state.arcadeTokens === 0 ? { ...state, arcadeTokens: 3 } : state;
+  return events.reduce(gameReducer, seeded);
 }
 
 function detectionsFrom(actions: TransportAction[]): ClueDetection[] {

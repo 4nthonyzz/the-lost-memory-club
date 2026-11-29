@@ -80,6 +80,7 @@ function seedRun(overrides: Record<string, unknown> = {}): void {
     restoredMemories: [],
     capturedPhotos: [],
     collectedSecrets: [],
+    arcadeTokens: 3,
     calendarDate: '17-08-97',
     introCompleted: true,
     endingUnlocked: false,

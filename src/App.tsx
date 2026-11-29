@@ -64,6 +64,7 @@ import { WorldScene } from './world/WorldScene';
 
 type Panel = StationId | 'ending' | 'memory' | 'member' | null;
 type ViewZoomPhase = ZoomTransitionPhase | 'held' | null;
+type WorldHandAction = 'idle' | 'search' | 'vcr' | 'coin';
 
 /** -1 play screen, 0 to 2 opening sequence, 3 the world is running. */
 type IntroPhase = -1 | IntroPhaseIndex | 3;
@@ -132,6 +133,8 @@ export function App() {
   const [shutdownActive, setShutdownActive] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
   const [zoomPhase, setZoomPhase] = useState<ViewZoomPhase>(null);
+  const [handAction, setHandAction] = useState<WorldHandAction>('idle');
+  const [handNonce, setHandNonce] = useState(0);
   const pendingTapeRef = useRef<TapeDefinition | null>(null);
   const exitStationRef = useRef<Panel>(null);
   const shellRef = useRef<HTMLElement | null>(null);
@@ -270,6 +273,12 @@ export function App() {
     shellRef.current?.querySelector<HTMLElement>('.world-wrapper')?.focus({ preventScroll: true });
   }
 
+  function triggerHand(action: Exclude<WorldHandAction, 'idle'>): void {
+    setHandAction(action);
+    setHandNonce((value) => value + 1);
+    window.setTimeout(() => setHandAction('idle'), reducedDistortion ? 0 : 600);
+  }
+
   function skipIntro() {
     setIntroPhase(3);
   }
@@ -289,6 +298,7 @@ export function App() {
     pendingTapeRef.current = tape;
     setDeckTape(null);
     setStation(null);
+    triggerHand('vcr');
     setZoomPhase('entering');
   }
 
@@ -319,6 +329,7 @@ export function App() {
   function closePanel() {
     if (station === 'vhs' && zoomPhase === 'held') {
       const nextStation = deckTape?.id === MEMORY_ID && archiveRestored ? 'ending' : null;
+      triggerHand('vcr');
       beginVhsExit(nextStation);
       return;
     }
@@ -399,11 +410,16 @@ export function App() {
   }
 
   function handleWorldPropInteract(propId: string) {
-    const event = { type: 'WORLD_PROP_SEARCHED' as const, propId };
+    const isToken = propId.startsWith('token-');
+    const event = isToken
+      ? { type: 'WORLD_TOKEN_COLLECTED' as const, tokenId: propId }
+      : { type: 'WORLD_PROP_SEARCHED' as const, propId };
     if (gameReducer(state, event) === state) return;
     dispatch(event);
+    triggerHand('search');
     setNotice('worldSearch');
-    setNoticeDetail(flow.world.searchFeedback[propId] ?? (language === 'es' ? 'Encontraste una nota bajo el polvo.' : 'You found a note under the dust.'));
+    const key = propId === 'token-desk' ? 'token-desk' : propId;
+    setNoticeDetail(flow.world.searchFeedback[key] ?? (language === 'es' ? 'Encontraste algo bajo el polvo.' : 'You found something under the dust.'));
   }
 
   function captureEvidence(detection: ClueDetection, image: string) {
@@ -411,17 +427,13 @@ export function App() {
   }
 
   function startArcade(gameId: string) {
+    triggerHand('coin');
     dispatch({ type: 'ARCADE_STARTED', gameId });
   }
 
   function loseArcade(gameId: string) {
     dispatch({ type: 'ARCADE_FAILED', gameId });
     setNotice('arcadeFailed');
-  }
-
-  function recoverArcadeToken() {
-    dispatch({ type: 'TOKEN_RECOVERED' });
-    setNotice('tokensFound');
   }
 
   function winArcade(gameId: string, score: number) {
@@ -488,6 +500,7 @@ export function App() {
     setIntroPhase(-1);
     setResetArmed(false);
     setZoomPhase(null);
+    setHandAction('idle');
     pendingTapeRef.current = null;
     exitStationRef.current = null;
     setNotice('reset');
@@ -513,7 +526,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onWorldPropInteract={handleWorldPropInteract} />
+          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} />
         </div>
       )}
 
@@ -656,7 +669,6 @@ export function App() {
                 muted={muted}
                 onWin={winArcade}
                 onLose={loseArcade}
-                onRefund={recoverArcadeToken}
                 onClose={closePanel}
               />
             )}

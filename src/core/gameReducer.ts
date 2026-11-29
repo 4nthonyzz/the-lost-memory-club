@@ -4,6 +4,7 @@ import {
   SAVE_KEY,
   SECRET_BOX_ID,
   WORLD_SEARCH_IDS,
+  WORLD_TOKEN_IDS,
   type EndingId,
   type GameEvent,
   type GameState,
@@ -32,6 +33,7 @@ export const createInitialState = (): GameState => ({
   capturedPhotos: [],
   collectedSecrets: [],
   searchedWorldProps: [],
+  collectedWorldTokens: [],
   arcadeTokens: 0,
   calendarDate: CALENDAR_START_DATE,
   introCompleted: false,
@@ -56,7 +58,7 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
       return {
         ...state,
         collectedTapes: [...state.collectedTapes, event.tapeId],
-        arcadeTokens: event.tapeId === FIRST_TAPE_ID && state.collectedTapes.length === 0 ? state.arcadeTokens + 3 : state.arcadeTokens,
+        arcadeTokens: state.arcadeTokens,
       };
 
     case 'VHS_CLUE_FOUND': {
@@ -89,6 +91,14 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
       return {
         ...state,
         searchedWorldProps: [...state.searchedWorldProps, event.propId],
+        arcadeTokens: Math.min(3, state.arcadeTokens + 1),
+      };
+
+    case 'WORLD_TOKEN_COLLECTED':
+      if (!(WORLD_TOKEN_IDS as readonly string[]).includes(event.tokenId) || state.collectedWorldTokens.includes(event.tokenId)) return state;
+      return {
+        ...state,
+        collectedWorldTokens: [...state.collectedWorldTokens, event.tokenId],
         arcadeTokens: Math.min(3, state.arcadeTokens + 1),
       };
 
@@ -173,10 +183,16 @@ export function parseSave(raw: string | null): GameState {
   const capturedPhotos = isStringList(snapshot.capturedPhotos) ? snapshot.capturedPhotos : [];
   const collectedSecrets = isStringList(snapshot.collectedSecrets) ? snapshot.collectedSecrets : [];
   const searchedWorldProps = isStringList(snapshot.searchedWorldProps) ? snapshot.searchedWorldProps : [];
+  const collectedWorldTokens = isStringList(snapshot.collectedWorldTokens) ? snapshot.collectedWorldTokens : [];
   const savedFailures = isRecord(snapshot.arcadeFailures) ? snapshot.arcadeFailures : {};
   const isVersion2 = snapshot.version === 2;
 
   const facts: GameEvent[] = [];
+  const savedHasTokenFacts = collectedWorldTokens.some((tokenId) => (WORLD_TOKEN_IDS as readonly string[]).includes(tokenId));
+  if (!savedHasTokenFacts && (completedArcades.length > 0 || snapshot.version === 1)) {
+    for (const tokenId of WORLD_TOKEN_IDS.slice(0, Math.min(3, WORLD_TOKEN_IDS.length))) facts.push({ type: 'WORLD_TOKEN_COLLECTED', tokenId });
+  }
+  for (const tokenId of collectedWorldTokens) facts.push({ type: 'WORLD_TOKEN_COLLECTED', tokenId });
   for (const link of ACT_LINKS) {
     if (collectedTapes.includes(link.tapeId)) facts.push({ type: 'TAPE_COLLECTED', tapeId: link.tapeId });
     if (discoveredClues.includes(link.clueId)) facts.push({ type: 'VHS_CLUE_FOUND', tapeId: link.tapeId, clueId: link.clueId });

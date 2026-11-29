@@ -23,16 +23,19 @@ const apply = (state: GameState, events: readonly GameEvent[]): GameState =>
 const ACT_ONE: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID },
+  { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' },
   { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 1200 },
 ];
 const ACT_TWO: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: SECOND_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: SECOND_TAPE_ID, clueId: SECOND_CLUE_ID },
+  { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-filing-a' },
   { type: 'ARCADE_WON', gameId: SHADOW_FIGHT_GAME_ID, score: 900 },
 ];
 const ACT_THREE: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: THIRD_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: THIRD_TAPE_ID, clueId: THIRD_CLUE_ID },
+  { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-filing-b' },
   { type: 'ARCADE_WON', gameId: DEAD_FREQUENCY_GAME_ID, score: 800 },
 ];
 const POLAROIDS: GameEvent[] = [FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID].map((tapeId) => ({
@@ -61,12 +64,14 @@ describe('game foundation state contracts', () => {
     expect(gameReducer(afterActOne, { type: 'TAPE_COLLECTED', tapeId: THIRD_TAPE_ID }).collectedTapes).toEqual([FIRST_TAPE_ID]);
   });
 
-  it('reveals three arcade tokens with the first tape and spends one per cabinet win', () => {
+  it('reveals arcade tokens only when a world token is collected and spends one per cabinet win', () => {
     let state = gameReducer(createInitialState(), { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID });
-    expect(state.arcadeTokens).toBe(3);
+    expect(state.arcadeTokens).toBe(0);
+    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' });
+    expect(state.arcadeTokens).toBe(1);
     state = gameReducer(state, { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID });
     state = gameReducer(state, { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 10 });
-    expect(state.arcadeTokens).toBe(2);
+    expect(state.arcadeTokens).toBe(0);
   });
   it('refuses a cabinet win before its clue is found', () => {
     const afterTapeOne = apply(createInitialState(), ACT_ONE.slice(0, 1));
@@ -76,11 +81,12 @@ describe('game foundation state contracts', () => {
   it('spends a token on a failed cabinet and lets the return slot restore one', () => {
     let state = gameReducer(createInitialState(), { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID });
     state = gameReducer(state, { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID });
+    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' });
     state = gameReducer(state, { type: 'ARCADE_FAILED', gameId: SNAKE_GAME_ID });
-    expect(state.arcadeTokens).toBe(2);
+    expect(state.arcadeTokens).toBe(0);
     state = gameReducer(state, { type: 'TOKEN_RECOVERED' });
-    expect(state.arcadeTokens).toBe(3);
-    expect(gameReducer(state, { type: 'TOKEN_RECOVERED' }).arcadeTokens).toBe(3);
+    expect(state.arcadeTokens).toBe(1);
+    expect(gameReducer(state, { type: 'TOKEN_RECOVERED' }).arcadeTokens).toBe(2);
   });
   it('records a furniture search, reveals a token without exceeding three, and ignores repeats', () => {
     let state = gameReducer(createInitialState(), { type: 'WORLD_PROP_SEARCHED', propId: 'filing-cabinet-a' });

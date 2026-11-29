@@ -19,7 +19,7 @@ import { ARCHIVE_TAPE } from './fragments/memoryCatalog';
 import { collectEvent, deckOptions, isSecretEndingEligible, objectiveLine, shelfTapeLabel, tapeById, unwatchedHeldTape, unlockedEndingIds } from './storyFlow';
 
 function play(events: GameEvent[]): GameState {
-  return events.reduce(gameReducer, createInitialState());
+  return events.reduce(gameReducer, { ...createInitialState(), arcadeTokens: 3 });
 }
 
 const actOne: GameEvent[] = [

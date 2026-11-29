@@ -54,12 +54,13 @@ export type ReadableId = ManualId | NoteId;
 /** The walnut console with the Hi-Fi turntable (task 33.1). It is not a readable and not a lamp. */
 export type TurntableId = 'record-player';
 export type SearchId = 'desk-notebook' | 'filing-cabinet-a' | 'filing-cabinet-b' | 'couch' | 'record-player';
-export type PropInteractableId = LampId | ReadableId | TurntableId | SearchId;
+export type TokenId = 'token-desk' | 'token-filing-a' | 'token-filing-b' | 'token-couch' | 'token-turntable';
+export type PropInteractableId = LampId | ReadableId | TurntableId | SearchId | TokenId;
 
 /** A world-local interactable prop (a lamp, an arcade manual book or another readable note). Layout data only. */
 export interface InteractableDef {
   id: PropInteractableId;
-  kind: 'lamp' | 'manual' | 'note' | 'turntable' | 'search';
+  kind: 'lamp' | 'manual' | 'note' | 'turntable' | 'search' | 'token';
   /** Point used for distance and cone tests. */
   anchor: Vec2;
   /**

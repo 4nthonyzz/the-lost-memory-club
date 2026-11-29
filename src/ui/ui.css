@@ -681,7 +681,7 @@
 .play-screen__casefile strong { color: #ffd979; font-size: 11px; }
 .play-screen__casefile span { color: #a9d5d0; }
 .play-screen__casefile small { color: #a8a7ac; font: 10px Georgia, serif; line-height: 1.35; }
-.operator-badge { position: absolute; z-index: 7; top: 14px; left: 14px; display: grid; gap: 3px; max-width: min(420px, calc(100% - 28px)); padding: 7px 10px; border-left: 2px solid #c8942a; background: rgba(5, 10, 18, .76); color: #ffd27a; font: 700 9px ui-monospace, monospace; letter-spacing: .08em; }
+.operator-badge { position: absolute; z-index: 7; top: 78px; left: 14px; display: grid; gap: 3px; max-width: min(420px, calc(100% - 28px)); padding: 7px 10px; border-left: 2px solid #c8942a; background: rgba(5, 10, 18, .76); color: #ffd27a; font: 700 9px ui-monospace, monospace; letter-spacing: .08em; }
 .operator-badge small { color: #a9d5d0; font: 10px ui-monospace, monospace; letter-spacing: 0; }
 .intro-operator { position: absolute; left: 50%; bottom: 21%; z-index: 2; transform: translateX(-50%); width: min(620px, calc(100vw - 48px)); margin: 0; color: #b7d6d1; font: 11px ui-monospace, monospace; line-height: 1.45; text-align: center; }
 .inventory-strip { position: absolute; z-index: 7; top: 14px; left: 14px; display: grid; gap: 5px; max-width: min(430px, calc(100% - 28px)); padding: 8px 10px; border: 1px solid rgba(145, 219, 212, .38); border-radius: 7px; background: rgba(5, 10, 18, .82); color: #d9e7e3; font: 10px ui-monospace, monospace; box-shadow: 0 0 14px rgba(65, 189, 177, .08); }

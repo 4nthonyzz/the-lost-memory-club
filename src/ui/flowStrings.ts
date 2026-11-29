@@ -78,8 +78,6 @@ export interface FlowStrings {
     noTokens: string;
     failureHeading: string;
     retry: string;
-    returnSlot: string;
-    returnMessage: string;
     failureLines: Record<ArcadeKind, readonly string[]>;
     escape: string;
   };
@@ -157,6 +155,11 @@ const EN: FlowStrings = {
       'filing-cabinet-b': 'Behind the TAPES 01-40 folders, Julian wrote: LEO SAID THE MIRROR WAS LATE.',
       couch: 'Between the red couch cushions, you find dust, a burnt key and one cold token.',
       'record-player': 'The turntable needle points at an empty groove. Sam\'s voice is scratched into the label: DO NOT REWIND.',
+      'token-desk': 'You lift a gold token from beside Julian\'s shift log.',
+      'token-filing-a': 'You lift a tarnished token from the filing cabinet dust.',
+      'token-filing-b': 'A silver token was wedged behind the TAPES 01-40 folders.',
+      'token-couch': 'A token rolls out from beneath the red couch.',
+      'token-turntable': 'A token was hiding beneath the turntable\'s record crate.',
     },
   },
   shelf: {
@@ -213,8 +216,6 @@ const EN: FlowStrings = {
     noTokens: 'Find the three tokens under the VHS shelf before playing again.',
     failureHeading: '[ SIGNAL LOST // 31-09-98 ]',
     retry: 'Retry (Insert token)',
-    returnSlot: '[ Check the return slot ]',
-    returnMessage: 'A warm token falls into the return tray.',
     failureLines: {
       snake: ['Julian... the door is still open. Leave before midnight.', 'You cannot lock me inside a tape, Julian.', 'The clock never marked September 31st... accept what happened.'],
       shadow: ['You told us it would only be one more night, Julian.', 'Why do you keep fighting your own reflection?', 'No one stayed in the club after closing. Only you.'],
@@ -308,6 +309,11 @@ const ES: FlowStrings = {
       'filing-cabinet-b': 'Detrás de las carpetas TAPES 01-40, Julian escribió: LEO DIJO QUE EL REFLEJO LLEGABA TARDE.',
       couch: 'Entre los cojines rojos encontraste polvo, una llave quemada y 1 ficha fría.',
       'record-player': 'La aguja apunta a un surco vacío. La voz de Sam está arañada en la etiqueta: NO REBOBINES.',
+      'token-desk': 'Levantaste una ficha dorada junto al bloc de turnos de Julian.',
+      'token-filing-a': 'Levantaste una ficha oxidada del polvo del archivador.',
+      'token-filing-b': 'Había una ficha plateada detrás de las carpetas TAPES 01-40.',
+      'token-couch': 'Una ficha salió rodando de debajo del sofá rojo.',
+      'token-turntable': 'Había una ficha escondida bajo la caja de discos del tocadiscos.',
     },
   },
   shelf: {
@@ -364,8 +370,6 @@ const ES: FlowStrings = {
     noTokens: 'Busca las tres fichas bajo el estante de VHS para volver a jugar.',
     failureHeading: '[ SEÑAL PERDIDA // 31-09-98 ]',
     retry: 'Reintentar (Insertar ficha)',
-    returnSlot: '[ Revisar ranura de devolución ]',
-    returnMessage: 'Una ficha tibia cayó en la bandeja de devolución...',
     failureLines: {
       snake: ['Julian... la puerta sigue abierta. Sal antes de medianoche.', 'No puedes encerrarme dentro de un casete, Julian.', 'El reloj nunca marcó el 31 de septiembre... acepta lo que pasó.'],
       shadow: ['Nos dijiste que solo sería una noche más, Julian.', '¿Por qué sigues peleando contra tu propio reflejo?', 'Nadie se quedó en el club después del cierre. Solo tú.'],

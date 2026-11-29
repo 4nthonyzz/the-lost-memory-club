@@ -81,6 +81,11 @@ export function shelfTapeLabel(tapeId: string, language: Language): string {
  */
 export function objectiveLine(state: GameState, language: Language): string {
   const es = language === 'es';
+  if (state.collectedTapes.length > 0 && state.arcadeTokens === 0 && state.completedArcades.length < 3) {
+    return es
+      ? 'Busca fichas en el escritorio, los archivadores, el sof\u00e1 rojo o el mostrador del tocadiscos [E]'
+      : 'Search the desk, filing cabinets, red couch or turntable counter for tokens [E]';
+  }
   for (const link of ACT_LINKS) {
     const number = link.act;
     const game = ACTS.find((act) => act.gameId === link.gameId)?.gameName ?? link.gameId;

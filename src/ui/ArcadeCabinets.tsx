@@ -41,7 +41,6 @@ export interface ArcadeCabinetsProps {
   muted?: boolean;
   onWin: (gameId: string, score: number) => void;
   onLose?: (gameId: string) => void;
-  onRefund?: () => void;
   onClose: () => void;
 }
 
@@ -294,7 +293,7 @@ function DeadGame({ language, onWin, onLose }: GameProps) {
  * The three cabinets. A cabinet opens once its clue is found. The player plays its mini game here,
  * and a development build can also record a quick win. Each win reports the real game id.
  */
-export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, arcadeFailures = {}, onStart, onLose, onRefund, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
+export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, arcadeFailures = {}, onStart, onLose, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [coinPulse, setCoinPulse] = useState(false);
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
@@ -345,9 +344,8 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
         {arcadeTokens > 0 ? (
           <button type="button" onClick={() => startGame(failedGameId)}>{strings.retry}</button>
         ) : (
-          <button type="button" onClick={() => onRefund?.()}>{strings.returnSlot}</button>
+          <p role="status" className="arcade-failure__return-message">{strings.noTokens}</p>
         )}
-        {arcadeTokens === 0 && <p role="status" className="arcade-failure__return-message">{strings.returnMessage}</p>}
         <button type="button" className="secondary" onClick={() => { setFailedGameId(null); setSelected(null); }}>{strings.back}</button>
       </section>
     );

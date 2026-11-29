@@ -11,7 +11,9 @@ export const DEAD_FREQUENCY_GAME_ID = 'dead-frequency-001' as const;
 export const MEMORY_ID = 'archive-09' as const;
 export const SAVE_KEY = 'lost-memory-club.save.v1';
 export const WORLD_SEARCH_IDS = ['desk-notebook', 'filing-cabinet-a', 'filing-cabinet-b', 'couch', 'record-player'] as const;
+export const WORLD_TOKEN_IDS = ['token-desk', 'token-filing-a', 'token-filing-b', 'token-couch', 'token-turntable'] as const;
 export type WorldSearchId = typeof WORLD_SEARCH_IDS[number];
+export type WorldTokenId = typeof WORLD_TOKEN_IDS[number];
 
 export type StationId = 'vhs' | 'arcade';
 export type EndingId = 'bittersweet-dawn' | 'forever-1998' | 'archivists-truth';
@@ -28,6 +30,7 @@ export type GameEvent =
   | { type: 'ARCADE_FAILED'; gameId: string }
   | { type: 'TOKEN_RECOVERED' }
   | { type: 'WORLD_PROP_SEARCHED'; propId: string }
+  | { type: 'WORLD_TOKEN_COLLECTED'; tokenId: string }
   | { type: 'MEMORY_RESTORED'; memoryId: string }
   | { type: 'PHOTO_CAPTURED'; tapeId: string; photoId: string }
   | { type: 'SECRET_BOX_COLLECTED'; boxId: string }
@@ -48,6 +51,7 @@ export interface GameState {
   capturedPhotos: string[];
   collectedSecrets: string[];
   searchedWorldProps: string[];
+  collectedWorldTokens: string[];
   /** Arcade tokens found in the archive. The first tape reveals three easy tokens. */
   arcadeTokens: number;
   calendarDate: string;

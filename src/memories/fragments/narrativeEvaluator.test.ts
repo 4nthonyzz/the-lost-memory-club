@@ -19,7 +19,7 @@ import { ACTS, ENDINGS } from './memoryCatalog';
 import { evaluateNarrativeState, narrativeFor, type ExtraProgress } from './narrativeEvaluator';
 
 function play(events: GameEvent[]): GameState {
-  return events.reduce(gameReducer, createInitialState());
+  return events.reduce(gameReducer, { ...createInitialState(), arcadeTokens: 3 });
 }
 
 const collect: GameEvent = { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID };

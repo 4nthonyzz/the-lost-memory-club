@@ -2,7 +2,7 @@
 // Session-only: it lives in React state inside the world, is never persisted and is not part of GameState.
 import { READABLE_COUNT, isReadableId, type CardPage } from './archiveDocuments';
 import { MUSIC_CATALOG } from '../audio/worldAudio';
-import type { InteractionTarget, LampId, PropInteractableId, ReadableId, SearchId, TurntableId, Vec2 } from '../worldTypes';
+import type { InteractionTarget, LampId, PropInteractableId, ReadableId, SearchId, TokenId, TurntableId, Vec2 } from '../worldTypes';
 
 
 export interface WorldMessage {
@@ -63,6 +63,10 @@ export function isSearchId(id: PropInteractableId): id is SearchId {
   return id === 'filing-cabinet-a' || id === 'filing-cabinet-b' || id === 'couch';
 }
 
+export function isTokenId(id: PropInteractableId): id is TokenId {
+  return id.startsWith('token-');
+}
+
 /**
  * Applies one E press on a prop. One action per press:
  *  - a card is open: the card closes and nothing else happens (also on a lamp);
@@ -82,7 +86,7 @@ export function reducePropInteract(s: PropState, id: PropInteractableId): PropSt
       message: { id, text: on ? LAMP_MESSAGES[id].on : LAMP_MESSAGES[id].off },
     };
   }
-  if (isSearchId(id)) return { ...s, message: null };
+  if (isSearchId(id) || isTokenId(id)) return { ...s, message: null };
   const read = s.read.has(id) ? s.read : new Set<ReadableId>([...s.read, id]);
   return { ...s, message: null, openCard: id, cardPage: 1, read };
 }
@@ -117,11 +121,12 @@ export function turntablePromptText(track: number | null): string {
 }
 
 /** Prompt text for a prop target given the current lamp state and, for the turntable, the playing track (null = none). */
-export function propPromptText(id: PropInteractableId, lampOn: Readonly<Record<LampId, boolean>>, playingTrack: number | null = null): string {
+export function propPromptText(id: PropInteractableId, lampOn: Readonly<Record<LampId, boolean>>, playingTrack: number | null = null, language: 'en' | 'es' = 'en'): string {
   if (id === 'record-player') return turntablePromptText(playingTrack);
   if (isLampId(id)) return lampOn[id] ? 'Press E to turn off desk lamp' : 'Press E to turn on desk lamp';
-  if (id === 'filing-cabinet-a' || id === 'filing-cabinet-b') return 'Press E to search the filing cabinet';
-  if (id === 'couch') return 'Press E to search between the cushions';
+  if (id === 'filing-cabinet-a' || id === 'filing-cabinet-b') return language === 'es' ? 'Pulsa E para buscar en el archivador' : 'Press E to search the filing cabinet';
+  if (id === 'couch') return language === 'es' ? 'Pulsa E para buscar entre los cojines' : 'Press E to search between the cushions';
+  if (id === 'token-desk' || id === 'token-filing-a' || id === 'token-filing-b' || id === 'token-couch' || id === 'token-turntable') return language === 'es' ? '[E] Recoger ficha' : '[E] Pick up token';
   if (!isReadableId(id)) return '';
   switch (id) {
     case 'manual-snake':

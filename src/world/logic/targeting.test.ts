@@ -166,7 +166,7 @@ describe('room layout interactables (task 23.2)', () => {
   const propId = (t: ReturnType<typeof pick>) => (t?.type === 'prop' ? t.prop.id : null);
   const stationId = (t: ReturnType<typeof pick>) => (t?.type === 'station' ? t.station.id : null);
 
-  it('declares thirteen interactables (lamps, manuals, notes, filing cabinets, couch and record player), range 2.2, never Stations', () => {
+  it('declares eighteen interactables (lamps, manuals, notes, search props and tokens), range 2.2, never Stations', () => {
     expect(INTERACTABLE_DEFS.map((d) => d.id)).toEqual([
       'desk-lamp-left',
       'desk-lamp-right',
@@ -180,6 +180,11 @@ describe('room layout interactables (task 23.2)', () => {
       'filing-cabinet-a',
       'filing-cabinet-b',
       'couch',
+      'token-desk',
+      'token-filing-a',
+      'token-filing-b',
+      'token-couch',
+      'token-turntable',
       'record-player',
     ]);
     expect(INTERACTABLE_DEFS.filter((d) => d.requiresShift).map((d) => d.id)).toEqual(['poster-shift']);
@@ -496,7 +501,7 @@ describe('floor loudspeaker beside the two-tier console does not disturb targeti
     expect(COLLIDERS).toContain(speaker.box);
     expect(INTERACTABLE_DEFS.some((d) => (d.id as string) === 'loudspeaker')).toBe(false);
     expect(STATION_DEFS.some((s) => (s.id as string) === 'loudspeaker')).toBe(false);
-    expect(INTERACTABLE_DEFS).toHaveLength(13);
+    expect(INTERACTABLE_DEFS).toHaveLength(18);
   });
 
   it('keeps the record player selectable from reachable cells in front of it, and the speaker never blocks the line of sight to it', () => {

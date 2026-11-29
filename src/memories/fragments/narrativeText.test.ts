@@ -42,7 +42,7 @@ const events: GameEvent[] = [
   { type: 'ARCADE_WON', gameId: DEAD_FREQUENCY_GAME_ID, score: 10 },
   { type: 'MEMORY_RESTORED', memoryId: MEMORY_ID },
 ];
-const finished = events.reduce(gameReducer, createInitialState());
+const finished = events.reduce(gameReducer, { ...createInitialState(), arcadeTokens: 3 });
 /** Box and the three Polaroids, the last gates of the secret ending. */
 const secretGates: GameEvent[] = [
   { type: 'SECRET_BOX_COLLECTED', boxId: SECRET_BOX_ID },

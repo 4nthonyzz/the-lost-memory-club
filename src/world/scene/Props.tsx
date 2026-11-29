@@ -252,8 +252,38 @@ function Details() {
   )
 }
 
+function ArcadeToken({ position }: { position: [number, number, number] }) {
+  const ref = useRef<Mesh>(null);
+  useFrame((_, delta) => {
+    if (ref.current) ref.current.rotation.y += delta * 0.8;
+  });
+  return (
+    <mesh ref={ref} position={position} rotation={[Math.PI / 2, 0, 0]} castShadow>
+      <cylinderGeometry args={[0.065, 0.065, 0.018, 8]} />
+      <meshStandardMaterial color="#d9a83d" metalness={0.78} roughness={0.28} emissive="#5c3e0d" emissiveIntensity={0.35} />
+    </mesh>
+  );
+}
+
+const TOKEN_POSITIONS: Readonly<Record<string, [number, number, number]>> = {
+  'token-desk': [-0.58, DESK_TOP + 0.08, 1.62],
+  'token-filing-a': [-3.25, 1.48, -3.34],
+  'token-filing-b': [-1.25, 1.48, -3.34],
+  'token-couch': [-3, 0.58, 2.52],
+  'token-turntable': [-0.9, 1.01, 3.7],
+};
+
+function WorldTokens({ collected }: { collected: readonly string[] }) {
+  return (
+    <group>
+      {Object.entries(TOKEN_POSITIONS).map(([id, position]) => collected.includes(id) ? null : <ArcadeToken key={id} position={position} />)}
+    </group>
+  );
+}
+
 /**
  * Memory_Shift set dressing: an extra poster on the north wall and an altered plaque on the
+
  * south wall. Visual only (no Collider, no layout entry). Materials are transparent and
  * hidden until the shift blend starts.
  */
@@ -304,7 +334,8 @@ export function Props({
   lampOn,
   turntablePlaying = false,
   turntableTrack = 4,
-}: { lampOn?: Readonly<Record<string, boolean>>; turntablePlaying?: boolean; turntableTrack?: number } = {}) {
+  collectedWorldTokens = [],
+}: { lampOn?: Readonly<Record<string, boolean>>; turntablePlaying?: boolean; turntableTrack?: number; collectedWorldTokens?: readonly string[] } = {}) {
   const desk = propById('reception-desk')
   const chair = propById('abandoned-chair')
   const couch = propById('couch')
@@ -312,6 +343,7 @@ export function Props({
   const loudspeaker = propById('loudspeaker')
   return (
     <group>
+      <WorldTokens collected={collectedWorldTokens} />
       <ShiftDressing />
       <Desk box={desk.box} height={desk.height} />
       <DeskLamps on={lampOn} />

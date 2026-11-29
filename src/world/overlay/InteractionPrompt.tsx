@@ -16,18 +16,19 @@ export interface InteractionPromptProps {
   lampOn?: Readonly<Record<LampId, boolean>>;
   /** MUSIC_CATALOG index of the track that is playing, or null/absent when none is. Used by the turntable prompt. */
   playingTrack?: number | null;
+  language?: 'en' | 'es';
 }
 
-function promptFor(target: StationId | InteractionTarget | null | undefined, lampOn: Readonly<Record<LampId, boolean>>, playingTrack: number | null): string {
+function promptFor(target: StationId | InteractionTarget | null | undefined, lampOn: Readonly<Record<LampId, boolean>>, playingTrack: number | null, language: 'en' | 'es'): string {
   if (!target) return '';
   if (typeof target === 'string') return PROMPT_TEXT[target];
   if (target.type === 'station') return PROMPT_TEXT[target.station.id];
-  return propPromptText(target.prop.id, lampOn, playingTrack);
+  return propPromptText(target.prop.id, lampOn, playingTrack, language);
 }
 
 /** The live region is always in the DOM; only its text changes. */
-export function InteractionPrompt({ target, lampOn = LAMPS_ON, playingTrack = null }: InteractionPromptProps) {
-  const text = promptFor(target, lampOn, playingTrack);
+export function InteractionPrompt({ target, lampOn = LAMPS_ON, playingTrack = null, language = 'en' }: InteractionPromptProps) {
+  const text = promptFor(target, lampOn, playingTrack, language);
   return (
     <div className="world-prompt-region" role="status" aria-live="polite" aria-atomic="true">
       {text ? <span className="world-chip world-prompt">{text}</span> : null}
