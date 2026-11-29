@@ -24,15 +24,22 @@ const world = vi.hoisted(() => ({
 }));
 
 vi.mock('./world/WorldScene', async () => {
-  const { createElement: ce } = await import('react');
+  const { createElement: ce, useEffect } = await import('react');
   return {
     WorldScene: (props: {
       inputEnabled?: boolean;
       memoryShifted: boolean;
       onInspect: (station: 'vhs' | 'arcade') => void;
+      endingCinematic?: string;
+      onEndingCinematicDone?: () => void;
     }) => {
       world.inputEnabled = props.inputEnabled;
       world.memoryShifted = props.memoryShifted;
+      useEffect(() => {
+        if (!props.endingCinematic) return undefined;
+        const timer = window.setTimeout(() => props.onEndingCinematicDone?.(), 2800);
+        return () => window.clearTimeout(timer);
+      }, [props.endingCinematic, props.onEndingCinematicDone]);
       return ce(
         'div',
         { className: 'world-wrapper', tabIndex: 0 },
@@ -239,10 +246,12 @@ describe('endings, Final 3 and the member card', () => {
   });
 
   it('keeps the chosen scene on screen until the player continues to the card', () => {
+    vi.useFakeTimers();
     completedStory({ photos: false, box: false });
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
     fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
+    act(() => vi.advanceTimersByTime(2800));
     expect(screen.getByRole('heading', { name: '1 de Octubre' })).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Credencial de socio' })).toBeNull();
     expect(savedState().chosenEnding).toBe('bittersweet-dawn');
@@ -252,10 +261,12 @@ describe('endings, Final 3 and the member card', () => {
   });
 
   it('unlocks Final 3 only with the box and three Polaroids, and titles the card for it', () => {
+    vi.useFakeTimers();
     completedStory();
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
     fireEvent.click(screen.getByRole('button', { name: /Escuchar el mensaje de FOR J/ }));
+    act(() => vi.advanceTimersByTime(2800));
     expect(screen.getByRole('heading', { name: 'Lo que dec\u00eda FOR J.' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar a la credencial' }));
     expect(document.querySelector('.member-card__title')?.textContent).toContain('El Que Escuch\u00f3 FOR J.');

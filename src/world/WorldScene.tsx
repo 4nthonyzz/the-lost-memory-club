@@ -1,6 +1,6 @@
 import { Component, useCallback, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
-import type { StationId } from '../core/contracts';
+import type { EndingId, StationId } from '../core/contracts';
 import { createWorldAudio } from './audio/engineFactory';
 import { SILENT_TRACK, type WorldAudioEngine } from './audio/worldAudio';
 import { FrameSamplerHost } from './controller/useFrameSampler';
@@ -30,6 +30,7 @@ import { Room } from './scene/Room';
 import { Stations } from './scene/Stations';
 import { WorldCanvas } from './scene/WorldCanvas';
 import { FirstPersonHand, type HandAction } from './scene/FirstPersonHand';
+import { EndingCinematic } from './scene/EndingCinematic';
 
 export interface WorldSceneProps {
   onInspect: (station: StationId) => void;
@@ -39,6 +40,9 @@ export interface WorldSceneProps {
   handNonce?: number;
   reducedDistortion?: boolean;
   language?: 'en' | 'es';
+  notebookLines?: readonly string[];
+  endingCinematic?: EndingId;
+  onEndingCinematicDone?: () => void;
   memoryShifted: boolean;
   /** Optional. Absent behaves as before. When supplied, false suspends world input. */
   inputEnabled?: boolean;
@@ -155,6 +159,9 @@ function WorldInteractive({
   handNonce,
   reducedDistortion,
   language,
+  notebookLines,
+  endingCinematic,
+  onEndingCinematicDone,
   onFail,
   getAudio,
 }: WorldSceneProps & { onFail: () => void; getAudio: GetAudio }) {
@@ -352,8 +359,9 @@ function WorldInteractive({
           onContextRestored={clearTimer}
         />
         {handAction && handAction !== 'idle' ? <FirstPersonHand action={handAction} nonce={handNonce ?? 0} reducedDistortion={reducedDistortion} /> : null}
+        {endingCinematic ? <EndingCinematic endingId={endingCinematic} onDone={onEndingCinematicDone!} /> : null}
       </WorldCanvas>
-      <WorldOverlay mode={input.mode} target={target} lampOn={propState.lampOn} message={propState.message} card={propState.openCard} cardPage={propState.cardPage} onCardPage={onCardPage} track={audioTrack.track} playingTrack={audioTrack.playing ? audioTrack.track : null} onTrack={selectTrack} notesRead={propState.read.size} canResume={inputEnabled === undefined} keyboardLookHint={input.keyboardLookHint} audioMuted={audioMuted} onToggleAudio={onToggleMute} language={language} />
+      <WorldOverlay mode={input.mode} target={target} lampOn={propState.lampOn} message={propState.message} card={propState.openCard} cardPage={propState.cardPage} onCardPage={onCardPage} track={audioTrack.track} playingTrack={audioTrack.playing ? audioTrack.track : null} onTrack={selectTrack} notesRead={propState.read.size} canResume={inputEnabled === undefined} keyboardLookHint={input.keyboardLookHint} audioMuted={audioMuted} onToggleAudio={onToggleMute} language={language} notebookLines={notebookLines} />
     </div>
   );
 }
@@ -392,7 +400,7 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, handAction, handNonce, reducedDistortion, language }: WorldSceneProps) {
+export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, handAction, handNonce, reducedDistortion, language, notebookLines, endingCinematic, onEndingCinematicDone }: WorldSceneProps) {
   const [webgl] = useState(hasWebgl);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -403,7 +411,7 @@ export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inpu
   if (!webgl || failed) return fallback;
   return (
     <WorldErrorBoundary fallback={fallback}>
-      <WorldInteractive onInspect={onInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} onFail={fail} getAudio={getAudio} />
+      <WorldInteractive onInspect={onInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} notebookLines={notebookLines} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} onFail={fail} getAudio={getAudio} />
     </WorldErrorBoundary>
   );
 }

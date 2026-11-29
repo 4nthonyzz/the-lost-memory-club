@@ -1,4 +1,4 @@
-/** Reception desk, bookcases with instanced books and tapes, furniture and environmental details. Sizes come from ROOM props. */
+﻿/** Reception desk, bookcases with instanced books and tapes, furniture and environmental details. Sizes come from ROOM props. */
 import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group, Mesh } from 'three'
@@ -253,24 +253,34 @@ function Details() {
 }
 
 function ArcadeToken({ position }: { position: [number, number, number] }) {
-  const ref = useRef<Mesh>(null);
+  const ref = useRef<Group>(null);
   useFrame((_, delta) => {
-    if (ref.current) ref.current.rotation.y += delta * 0.8;
+    if (ref.current) {
+      ref.current.rotation.y += delta * 0.8;
+      const pulse = 1 + Math.sin(performance.now() / 360) * 0.035;
+      ref.current.scale.setScalar(pulse);
+    }
   });
   return (
-    <mesh ref={ref} position={position} rotation={[Math.PI / 2, 0, 0]} castShadow>
-      <cylinderGeometry args={[0.065, 0.065, 0.018, 8]} />
-      <meshStandardMaterial color="#d9a83d" metalness={0.78} roughness={0.28} emissive="#5c3e0d" emissiveIntensity={0.35} />
-    </mesh>
+    <group ref={ref} position={position}>
+      <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.075, 0.075, 0.018, 8]} />
+        <meshStandardMaterial color="#d9a83d" metalness={0.78} roughness={0.28} emissive="#ffb347" emissiveIntensity={0.45} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.015, 0]}>
+        <torusGeometry args={[0.105, 0.008, 4, 8]} />
+        <meshStandardMaterial color="#ffb347" emissive="#ffb347" emissiveIntensity={0.45} transparent opacity={0.42} />
+      </mesh>
+    </group>
   );
 }
 
 const TOKEN_POSITIONS: Readonly<Record<string, [number, number, number]>> = {
-  'token-desk': [-0.58, DESK_TOP + 0.08, 1.62],
-  'token-filing-a': [-3.25, 1.48, -3.34],
-  'token-filing-b': [-1.25, 1.48, -3.34],
-  'token-couch': [-3, 0.58, 2.52],
-  'token-turntable': [-0.9, 1.01, 3.7],
+  'token-desk': [0, DESK_TOP + 0.14, 1.4],
+  'token-filing-a': [-3.25, 1.54, -3.34],
+  'token-filing-b': [-1.25, 1.54, -3.34],
+  'token-couch': [-3, 0.64, 2.52],
+  'token-turntable': [-0.9, 1.07, 3.7],
 };
 
 function WorldTokens({ collected }: { collected: readonly string[] }) {

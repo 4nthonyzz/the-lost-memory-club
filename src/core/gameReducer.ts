@@ -102,6 +102,10 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
         arcadeTokens: Math.min(3, state.arcadeTokens + 1),
       };
 
+    case 'WORLD_TOKEN_RESPAWNED':
+      if (!state.collectedWorldTokens.includes(event.tokenId)) return state;
+      return { ...state, collectedWorldTokens: state.collectedWorldTokens.filter((tokenId) => tokenId !== event.tokenId) };
+
     case 'MEMORY_RESTORED':
       if (event.memoryId !== MEMORY_ID || state.restoredMemories.includes(MEMORY_ID)) return state;
       if (!canRestoreArchive(state)) return state;

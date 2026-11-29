@@ -86,7 +86,7 @@
 .world-controls {
   position: absolute;
   left: 12px;
-  bottom: 12px;
+  bottom: 64px;
   max-width: calc(100% - 24px);
   display: flex;
   flex-direction: column;

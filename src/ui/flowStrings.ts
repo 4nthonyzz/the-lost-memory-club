@@ -21,6 +21,11 @@ export interface FlowStrings {
     lastShift: string;
     bio: string;
   };
+  cinematic: {
+    'bittersweet-dawn': string;
+    'forever-1998': string;
+    'archivists-truth': string;
+  };
   hud: {
     hint: string;
     endings: string;
@@ -131,6 +136,11 @@ const EN: FlowStrings = {
     role: 'Night-shift manager, Midnight Rentals',
     lastShift: 'LAST SHIFT: 30-09-1998',
     bio: 'Julian Reyes, former night-shift manager, returned to the condemned rental shop to reconstruct what happened on September 30, 1998.',
+  },
+  cinematic: {
+    'bittersweet-dawn': 'Julian accepts that Maya, Leo and Sam are gone. He turns off the CRT, opens the door, and lets October 1st exist.',
+    'forever-1998': 'Julian presses PLAY again. The three friends return as static silhouettes, watching him from the impossible 31st of September.',
+    'archivists-truth': 'Maya\u2019s voice says: Never blame yourself, Julian. Leave and live. The ghosts fade, and the CRT goes dark in peace.',
   },
   hud: {
     hint: 'Enter captures the mouse, then WASD moves. E interacts.',
@@ -285,6 +295,11 @@ const ES: FlowStrings = {
     role: 'Exencargado del turno nocturno, Midnight Rentals',
     lastShift: 'ÚLTIMO TURNO: 30-09-1998',
     bio: 'Julian Reyes, exencargado del turno nocturno, ha vuelto al videoclub clausurado para reconstruir qué ocurrió la noche del 30 de septiembre de 1998.',
+  },
+  cinematic: {
+    'bittersweet-dawn': 'Julian acepta que Maya, Leo y Sam se han ido. Apaga la CRT, abre la puerta y deja que exista el 1 de octubre.',
+    'forever-1998': 'Julian pulsa PLAY otra vez. Los tres amigos regresan como siluetas de estática y lo observan desde el imposible 31 de septiembre.',
+    'archivists-truth': 'La voz de Maya dice: Nunca te culpes, Julian. Sal y vive. Los fantasmas desaparecen y la CRT se apaga en paz.',
   },
   hud: {
     hint: 'Enter captura el rat\u00f3n; despu\u00e9s WASD mueve. E interact\u00faa.',

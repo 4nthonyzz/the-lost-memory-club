@@ -97,6 +97,14 @@ describe('game foundation state contracts', () => {
     state = { ...state, arcadeTokens: 3 };
     expect(gameReducer(state, { type: 'WORLD_PROP_SEARCHED', propId: 'couch' }).arcadeTokens).toBe(3);
   });
+  it('removes a collected world token on respawn and allows collecting it again', () => {
+    let state = gameReducer(createInitialState(), { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' });
+    expect(state.collectedWorldTokens).toEqual(['token-desk']);
+    state = gameReducer(state, { type: 'WORLD_TOKEN_RESPAWNED', tokenId: 'token-desk' });
+    expect(state.collectedWorldTokens).toEqual([]);
+    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' });
+    expect(state.arcadeTokens).toBe(2);
+  });
   it('refuses Archive 09 until all clues are found and all cabinets are beaten', () => {
     expect(gameReducer(createInitialState(), { type: 'MEMORY_RESTORED', memoryId: MEMORY_ID }).endingUnlocked).toBe(false);
     const onlySnake = apply(createInitialState(), ACT_ONE);

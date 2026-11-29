@@ -59,6 +59,9 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
   const lookRef = useRef<Look>({ yaw: ROOM.startYaw, pitch: 0 });
   const targetLookRef = useRef<Look>({ yaw: ROOM.startYaw, pitch: 0 });
   const velocityRef = useRef<Vec2>({ x: 0, z: 0 });
+  const verticalRef = useRef(0);
+  const verticalVelocityRef = useRef(0);
+  const jumpHeldRef = useRef(false);
   const reducedMotion = useReducedMotion();
   const reducedRef = useRef(reducedMotion);
   const seenEpochRef = useRef(0);
@@ -97,6 +100,22 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
     targetLookRef.current = step.targetLook;
     velocityRef.current = step.velocity;
 
+    const jumpHeld = heldKeysRef.current.roles.has('jump');
+    if (snap || mode === 'inspecting') {
+      verticalRef.current = 0;
+      verticalVelocityRef.current = 0;
+    }
+    if (mode !== 'inspecting' && jumpHeld && !jumpHeldRef.current && verticalRef.current <= 0.001) verticalVelocityRef.current = 2.6;
+    if (mode !== 'inspecting') {
+      verticalRef.current = Math.max(0, Math.min(0.28, verticalRef.current + verticalVelocityRef.current * delta));
+      verticalVelocityRef.current -= 12 * delta;
+      if (verticalRef.current <= 0) {
+        verticalRef.current = 0;
+        verticalVelocityRef.current = 0;
+      }
+    }
+    jumpHeldRef.current = jumpHeld;
+
     if (mode !== 'inspecting') {
       const target = selectInteractionTargetAll(pos, lookRef.current.yaw, STATION_DEFS, INTERACTABLE_DEFS, COLLIDERS, undefined, memoryShifted === true);
       if (!sameTarget(target, targetRef.current)) {
@@ -111,7 +130,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
 
     // No roll (Requirement 10.5): order YXZ, rotation.z is always 0.
     camera.rotation.order = 'YXZ';
-    camera.position.set(pos.x, EYE_HEIGHT, pos.z);
+    camera.position.set(pos.x, EYE_HEIGHT + verticalRef.current, pos.z);
     camera.rotation.set(lookRef.current.pitch, lookRef.current.yaw, 0);
   });
 

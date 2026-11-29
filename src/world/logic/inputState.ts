@@ -13,6 +13,7 @@ export type KeyRole =
   | 'pitchUp'
   | 'pitchDown'
   | 'interact'
+  | 'jump'
   | 'page1'
   | 'page2'
   | 'track3'
@@ -36,6 +37,7 @@ const ROLE_BY_CODE: Readonly<Record<string, KeyRole>> = {
   KeyI: 'pitchUp',
   KeyK: 'pitchDown',
   KeyE: 'interact',
+  Space: 'jump',
   Digit1: 'page1',
   Numpad1: 'page1',
   Digit2: 'page2',

@@ -419,7 +419,7 @@ export const INTERACTABLE_DEFS: readonly InteractableDef[] = Object.freeze([
   searchDef('filing-cabinet-a'),
   searchDef('filing-cabinet-b'),
   searchDef('couch'),
-  tokenDef('token-desk', 'reception-desk', { x: -0.58, z: 1.62 }, 1.04),
+  tokenDef('token-desk', 'reception-desk', { x: 0, z: 1.4 }, 1.04),
   tokenDef('token-filing-a', 'filing-cabinet-a', { x: -3.25, z: -3.35 }, 1.45),
   tokenDef('token-filing-b', 'filing-cabinet-b', { x: -1.25, z: -3.35 }, 1.45),
   tokenDef('token-couch', 'couch', { x: -3, z: 2.52 }, 0.58),

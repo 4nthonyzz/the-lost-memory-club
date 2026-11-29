@@ -37,6 +37,7 @@ export interface WorldInspectorCardProps {
   playingTrack?: number | null;
   /** Turntable card: called when a track row is clicked. Keys 1 to 5 are handled by the world input. */
   onTrack?: (index: number) => void;
+  notebookLines?: readonly string[];
 }
 
 const SVG_PROPS = {
@@ -153,18 +154,30 @@ const ART: Readonly<Record<DocTheme, () => ReactElement>> = {
  * Keys 1 and 2 switch pages and are handled by the world input.
  * It closes on E, Esc or by walking away.
  */
-export function WorldInspectorCard({ id = null, page = 1, onPage, track = 0, playingTrack = null, onTrack }: WorldInspectorCardProps) {
+export function WorldInspectorCard({ id = null, page = 1, onPage, track = 0, playingTrack = null, onTrack, notebookLines = [] }: WorldInspectorCardProps) {
   if (id === null) return null;
   if (id === 'record-player') return <TurntableCard track={track} playingTrack={playingTrack} onTrack={onTrack} />;
-  return <OpenCard id={id} page={page} onPage={onPage} />;
+  return <OpenCard id={id} page={page} onPage={onPage} notebookLines={notebookLines} />;
 }
 
 const LINE_PX = 16;
 
 /** Mounted only while a card is open, so its listeners exist only then. */
-function OpenCard({ id, page, onPage }: { id: ReadableId; page: CardPage; onPage?: (page: CardPage) => void }) {
+function OpenCard({ id, page, onPage, notebookLines }: { id: ReadableId; page: CardPage; onPage?: (page: CardPage) => void; notebookLines: readonly string[] }) {
   const cardRef = useRef<HTMLElement | null>(null);
-  const doc = ARCHIVE_DOCUMENTS[id];
+  const baseDoc = ARCHIVE_DOCUMENTS[id];
+  const doc = id === 'desk-notebook' && notebookLines.length > 0
+    ? {
+        ...baseDoc,
+        pages: [
+          {
+            ...baseDoc.pages[0],
+            blocks: [...baseDoc.pages[0].blocks, { heading: 'JULIAN // LIVE ADDITIONS', lines: notebookLines, highlight: true }],
+          },
+          baseDoc.pages[1],
+        ] as [typeof baseDoc.pages[0], typeof baseDoc.pages[1]],
+      }
+    : baseDoc;
   const isBook = isBookDocument(doc);
   // Measured content width of the card (book layout only). Unknown (null) counts as wide.
   const [cardWidth, setCardWidth] = useState<number | null>(null);

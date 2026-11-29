@@ -158,10 +158,18 @@ export function selectInteractionTargetAll(
       best = { type: 'station', station };
     }
   }
-  for (const prop of props) {
+  const orderedProps = [...props].sort((a, b) => (a.kind === 'token' ? -1 : 0) - (b.kind === 'token' ? -1 : 0));
+  for (const prop of orderedProps) {
     if (prop.requiresShift && !memoryShifted) continue;
     const d = distanceIfEligible(prop.anchor, prop.range, prop.collider);
-    if (d !== null && d < bestDist) {
+    if (d === null) continue;
+    if (prop.kind === 'token') {
+      if (d > 0.35 + EPS) continue;
+      bestDist = -1;
+      best = { type: 'prop', prop };
+      break;
+    }
+    if (d < bestDist) {
       bestDist = d;
       best = { type: 'prop', prop };
     }

@@ -31,6 +31,7 @@ export type GameEvent =
   | { type: 'TOKEN_RECOVERED' }
   | { type: 'WORLD_PROP_SEARCHED'; propId: string }
   | { type: 'WORLD_TOKEN_COLLECTED'; tokenId: string }
+  | { type: 'WORLD_TOKEN_RESPAWNED'; tokenId: string }
   | { type: 'MEMORY_RESTORED'; memoryId: string }
   | { type: 'PHOTO_CAPTURED'; tapeId: string; photoId: string }
   | { type: 'SECRET_BOX_COLLECTED'; boxId: string }

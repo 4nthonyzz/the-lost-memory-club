@@ -33,6 +33,7 @@ export interface ArcadeCabinetsProps {
   completed: readonly string[];
   arcadeTokens?: number;
   arcadeFailures?: Readonly<Record<string, number>>;
+  autoStartGameId?: string | null;
   /** Called when the coin cut finishes and the cabinet starts. */
   onStart?: (gameId: string) => void;
   /** Quick win for demos. Only the development build shows it. */
@@ -293,10 +294,11 @@ function DeadGame({ language, onWin, onLose }: GameProps) {
  * The three cabinets. A cabinet opens once its clue is found. The player plays its mini game here,
  * and a development build can also record a quick win. Each win reports the real game id.
  */
-export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, arcadeFailures = {}, onStart, onLose, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
+export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, arcadeFailures = {}, autoStartGameId = null, onStart, onLose, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [coinPulse, setCoinPulse] = useState(false);
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
+  const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const strings = getFlowStrings(language).arcade;
   const closeLabel = getUiStrings(language).shell.deck.close;
   const rootRef = useRef<HTMLElement | null>(null);
@@ -304,6 +306,14 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
   useEffect(() => {
     if (selected === null) rootRef.current?.focus();
   }, [selected]);
+
+  useEffect(() => {
+    if (autoStartGameId !== null) setSelected(autoStartGameId);
+  }, [autoStartGameId]);
+
+  useEffect(() => () => {
+    if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+  }, []);
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== 'Escape') return;
@@ -325,13 +335,17 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
 
   function startGame(gameId: string): void {
     setFailedGameId(null);
+    if (onStart) {
+      onStart(gameId);
+      return;
+    }
     const audio = createActionAudio();
     if (!muted) audio.play('coin');
     window.setTimeout(() => audio.close(), 360);
-    onStart?.(gameId);
     setCoinPulse(!reducedDistortion);
     setSelected(gameId);
-    window.setTimeout(() => setCoinPulse(false), 300);
+    if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = window.setTimeout(() => setCoinPulse(false), 300);
   }
 
   if (failedGameId !== null && selected === failedGameId) {

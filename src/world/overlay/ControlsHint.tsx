@@ -6,6 +6,7 @@ export const CONTROLS_LINES: readonly string[] = [
   'Mouse: look (after clicking the view)',
   'I J K L: look with the keyboard',
   'E: interact with a station',
+  'Space: jump',
   'Esc: release the mouse',
   'M: toggle audio',
 ];

@@ -22,6 +22,7 @@ import { buildJournalModel } from './memories/fragments/journalView';
 import { ARCHIVE_TAPE, ACTS } from './memories/fragments/memoryCatalog';
 import { localizeEndings } from './memories/fragments/narrativeText';
 import { createIntroAudio, type IntroAudio, type IntroCue } from './memories/audio/introAudio';
+import { createActionAudio } from './memories/audio/actionAudio';
 import {
   clueEventFor,
   DEMO_ARCADE_SCORE,
@@ -64,7 +65,7 @@ import { WorldScene } from './world/WorldScene';
 
 type Panel = StationId | 'ending' | 'memory' | 'member' | null;
 type ViewZoomPhase = ZoomTransitionPhase | 'held' | null;
-type WorldHandAction = 'idle' | 'search' | 'vcr' | 'coin';
+type WorldHandAction = 'idle' | 'search' | 'vcr' | 'vcr-eject' | 'coin';
 
 /** -1 play screen, 0 to 2 opening sequence, 3 the world is running. */
 type IntroPhase = -1 | IntroPhaseIndex | 3;
@@ -133,8 +134,15 @@ export function App() {
   const [shutdownActive, setShutdownActive] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
   const [zoomPhase, setZoomPhase] = useState<ViewZoomPhase>(null);
+  const [zoomTarget, setZoomTarget] = useState<'vhs' | 'arcade' | null>(null);
   const [handAction, setHandAction] = useState<WorldHandAction>('idle');
   const [handNonce, setHandNonce] = useState(0);
+  const [pendingArcadeGameId, setPendingArcadeGameId] = useState<string | null>(null);
+  const [endingCinematic, setEndingCinematic] = useState<EndingId | null>(null);
+  const vhsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const arcadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const vhsExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tokenRespawnTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const pendingTapeRef = useRef<TapeDefinition | null>(null);
   const exitStationRef = useRef<Panel>(null);
   const shellRef = useRef<HTMLElement | null>(null);
@@ -168,6 +176,11 @@ export function App() {
   const objective = introActive
     ? language === 'es' ? 'Mira el televisor\u2026' : 'Watch the television\u2026'
     : objectiveLine(state, language);
+  const notebookLines = [
+    state.collectedTapes.includes(FIRST_TAPE_ID) ? language === 'es' ? 'Maya no fue la última en salir. La cinta dice que fui yo quien cerró la puerta.' : 'Maya was not the last to leave. The tape says I was the one who locked the door.' : null,
+    state.capturedPhotos.length > 0 ? language === 'es' ? `Polaroids reveladas: ${state.capturedPhotos.length}/3. Cada foto contradice la anterior.` : `Polaroids developed: ${state.capturedPhotos.length}/3. Each photo contradicts the last.` : null,
+    state.searchedWorldProps.length > 0 ? language === 'es' ? `Muebles inspeccionados: ${state.searchedWorldProps.length}. Las notas nombran a Maya, Leo y Sam.` : `Furniture searched: ${state.searchedWorldProps.length}. The notes name Maya, Leo and Sam.` : null,
+  ].filter((line): line is string => line !== null);
 
   /* ── Opening sequence: each phase owns its timer, so a phase change never cancels another phase ── */
   useEffect(() => {
@@ -273,11 +286,34 @@ export function App() {
     shellRef.current?.querySelector<HTMLElement>('.world-wrapper')?.focus({ preventScroll: true });
   }
 
-  function triggerHand(action: Exclude<WorldHandAction, 'idle'>): void {
+  function triggerHand(action: Exclude<WorldHandAction, 'idle'>, duration = 550): void {
     setHandAction(action);
     setHandNonce((value) => value + 1);
-    window.setTimeout(() => setHandAction('idle'), reducedDistortion ? 0 : 600);
+    const audio = createActionAudio();
+    if (!muted) audio.play(action === 'coin' ? 'coin' : action === 'search' ? 'clunk' : 'vcr');
+    window.setTimeout(() => {
+      audio.close();
+      setHandAction('idle');
+    }, reducedDistortion ? 0 : duration);
   }
+
+  function scheduleTokenRespawn(tokenId: string): void {
+    if (tokenRespawnTimersRef.current.has(tokenId)) return;
+    const timer = window.setTimeout(() => {
+      tokenRespawnTimersRef.current.delete(tokenId);
+      dispatch({ type: 'WORLD_TOKEN_RESPAWNED', tokenId });
+    }, 10_000);
+    tokenRespawnTimersRef.current.set(tokenId, timer);
+  }
+
+  useEffect(() => {
+    for (const tokenId of state.collectedWorldTokens) scheduleTokenRespawn(tokenId);
+  }, [state.collectedWorldTokens]);
+
+  useEffect(() => () => {
+    for (const timer of tokenRespawnTimersRef.current.values()) clearTimeout(timer);
+    tokenRespawnTimersRef.current.clear();
+  }, []);
 
   function skipIntro() {
     setIntroPhase(3);
@@ -298,11 +334,18 @@ export function App() {
     pendingTapeRef.current = tape;
     setDeckTape(null);
     setStation(null);
-    triggerHand('vcr');
+    triggerHand('vcr', 950);
+    setZoomTarget('vhs');
     setZoomPhase('entering');
+    if (vhsTimerRef.current) clearTimeout(vhsTimerRef.current);
+    vhsTimerRef.current = window.setTimeout(completeVhsEntry, reducedDistortion ? 250 : 950);
   }
 
   function completeVhsEntry(): void {
+    if (vhsTimerRef.current) {
+      clearTimeout(vhsTimerRef.current);
+      vhsTimerRef.current = null;
+    }
     const tape = pendingTapeRef.current;
     pendingTapeRef.current = null;
     if (!tape) return;
@@ -316,12 +359,19 @@ export function App() {
     setDeckTape(null);
     setStation(null);
     setZoomPhase('exiting');
+    if (vhsExitTimerRef.current) clearTimeout(vhsExitTimerRef.current);
+    vhsExitTimerRef.current = window.setTimeout(completeVhsExit, reducedDistortion ? 250 : 750);
   }
 
   function completeVhsExit(): void {
+    if (vhsExitTimerRef.current) {
+      clearTimeout(vhsExitTimerRef.current);
+      vhsExitTimerRef.current = null;
+    }
     const nextStation = exitStationRef.current;
     exitStationRef.current = null;
     setZoomPhase(null);
+    setZoomTarget(null);
     setStation(nextStation);
     window.setTimeout(focusWorld, 0);
   }
@@ -329,11 +379,14 @@ export function App() {
   function closePanel() {
     if (station === 'vhs' && zoomPhase === 'held') {
       const nextStation = deckTape?.id === MEMORY_ID && archiveRestored ? 'ending' : null;
-      triggerHand('vcr');
+      triggerHand('vcr-eject', 750);
+      setZoomTarget('vhs');
       beginVhsExit(nextStation);
       return;
     }
-    setDeckTape(null);
+    setZoomPhase(null);
+    setZoomTarget(null);
+    setPendingArcadeGameId(null);
     setStation(null);
     focusWorld();
   }
@@ -416,6 +469,7 @@ export function App() {
       : { type: 'WORLD_PROP_SEARCHED' as const, propId };
     if (gameReducer(state, event) === state) return;
     dispatch(event);
+    if (isToken) scheduleTokenRespawn(propId);
     triggerHand('search');
     setNotice('worldSearch');
     const key = propId === 'token-desk' ? 'token-desk' : propId;
@@ -427,8 +481,18 @@ export function App() {
   }
 
   function startArcade(gameId: string) {
-    triggerHand('coin');
+    setPendingArcadeGameId(gameId);
+    setStation(null);
+    setZoomTarget('arcade');
+    setZoomPhase('entering');
+    triggerHand('coin', 900);
     dispatch({ type: 'ARCADE_STARTED', gameId });
+    if (arcadeTimerRef.current) clearTimeout(arcadeTimerRef.current);
+    arcadeTimerRef.current = window.setTimeout(() => {
+      setHandAction('idle');
+      setZoomPhase('held');
+      setStation('arcade');
+    }, reducedDistortion ? 250 : 900);
   }
 
   function loseArcade(gameId: string) {
@@ -446,6 +510,10 @@ export function App() {
     setMemoryMachine(cabinetLabel(gameId, language));
     setNotice('arcadeAwakened');
     setNoticeDetail(arcadeAwakenedNotice(gameId, language));
+    setPendingArcadeGameId(null);
+    setZoomPhase(null);
+    setZoomTarget(null);
+    setHandAction('idle');
     setStation('memory');
   }
 
@@ -455,6 +523,7 @@ export function App() {
     if (!canChooseEnding(state, endingId)) return;
     dispatch({ type: 'RUN_FINISHED', at: Date.now() });
     dispatch({ type: 'ENDING_CHOSEN', endingId });
+    setEndingCinematic(endingId);
   }
 
   function finishEnding() {
@@ -499,8 +568,15 @@ export function App() {
     setDrawerOpen(false);
     setIntroPhase(-1);
     setResetArmed(false);
-    setZoomPhase(null);
+    if (vhsTimerRef.current) clearTimeout(vhsTimerRef.current);
+    if (vhsExitTimerRef.current) clearTimeout(vhsExitTimerRef.current);
+    if (arcadeTimerRef.current) clearTimeout(arcadeTimerRef.current);
+    for (const timer of tokenRespawnTimersRef.current.values()) clearTimeout(timer);
+    tokenRespawnTimersRef.current.clear();
+    setZoomTarget(null);
     setHandAction('idle');
+    setPendingArcadeGameId(null);
+    setEndingCinematic(null);
     pendingTapeRef.current = null;
     exitStationRef.current = null;
     setNotice('reset');
@@ -525,13 +601,20 @@ export function App() {
       )}
 
       {!showPlayScreen && (
-        <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} />
+        <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
+          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} notebookLines={notebookLines} endingCinematic={endingCinematic ?? undefined} onEndingCinematicDone={() => setEndingCinematic(null)} />
         </div>
       )}
 
       {introActive && !showPlayScreen && (
         <IntroSequence phase={introPhase as IntroPhaseIndex} language={language} reducedDistortion={reducedDistortion} onSkip={skipIntro} />
+      )}
+
+      {endingCinematic && (
+        <div className="ending-cinematic-copy" role="status" aria-live="polite" lang={language}>
+          <strong>{flow.cinematic[endingCinematic]}</strong>
+          <span>{language === 'es' ? 'La habitación está decidiendo contigo.' : 'The room is deciding with you.'}</span>
+        </div>
       )}
 
       {!showPlayScreen && (
@@ -663,6 +746,7 @@ export function App() {
                 completed={state.completedArcades}
                 arcadeTokens={state.arcadeTokens}
                 arcadeFailures={state.arcadeFailures}
+                autoStartGameId={pendingArcadeGameId}
                 onStart={startArcade}
                 allowSimulation={SHOW_DEV_TOOLS}
                 reducedDistortion={reducedDistortion}
@@ -675,7 +759,7 @@ export function App() {
             {station === 'memory' && (
               <MemoryUnlockedCard language={language} machine={memoryMachine} reducedDistortion={reducedDistortion} muted={muted} onClose={closePanel} />
             )}
-            {station === 'ending' && archiveRestored && (
+            {station === 'ending' && archiveRestored && endingCinematic === null && (
               <EndingScreen
                 language={language}
                 reducedDistortion={reducedDistortion}
@@ -723,10 +807,7 @@ export function App() {
                 nextGameId={unlockedGames.find((id) => !state.completedArcades.includes(id)) ?? null}
                 onWinNext={() => {
                   const next = unlockedGames.find((id) => !state.completedArcades.includes(id));
-                  if (next) {
-                    startArcade(next);
-                    winArcade(next, DEMO_ARCADE_SCORE);
-                  }
+                  if (next) winArcade(next, DEMO_ARCADE_SCORE);
                 }}
                 onToggleSecret={(secretId) => setSession((current) => toggleMinigameSecret(current, secretId))}
                 onResetSession={() => setSession(EMPTY_SESSION)}

@@ -47,7 +47,7 @@ describe('keyRole', () => {
 
   it('returns null for unused codes', () => {
     expect(keyRole('Escape')).toBeNull();
-    expect(keyRole('Space')).toBeNull();
+    expect(keyRole('Space')).toBe('jump');
     expect(keyRole('w')).toBeNull();
     expect(keyRole('toString')).toBeNull();
   });
