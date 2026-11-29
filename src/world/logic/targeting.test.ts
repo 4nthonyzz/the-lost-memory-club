@@ -180,11 +180,9 @@ describe('room layout interactables (task 23.2)', () => {
       'filing-cabinet-a',
       'filing-cabinet-b',
       'couch',
-      'token-desk',
       'token-filing-a',
       'token-filing-b',
       'token-couch',
-      'token-turntable',
       'record-player',
     ]);
     expect(INTERACTABLE_DEFS.filter((d) => d.requiresShift).map((d) => d.id)).toEqual(['poster-shift']);
@@ -501,7 +499,7 @@ describe('floor loudspeaker beside the two-tier console does not disturb targeti
     expect(COLLIDERS).toContain(speaker.box);
     expect(INTERACTABLE_DEFS.some((d) => (d.id as string) === 'loudspeaker')).toBe(false);
     expect(STATION_DEFS.some((s) => (s.id as string) === 'loudspeaker')).toBe(false);
-    expect(INTERACTABLE_DEFS).toHaveLength(18);
+    expect(INTERACTABLE_DEFS).toHaveLength(16);
   });
 
   it('keeps the record player selectable from reachable cells in front of it, and the speaker never blocks the line of sight to it', () => {

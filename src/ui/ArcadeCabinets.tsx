@@ -401,6 +401,7 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
               key={cabinet.gameId}
               className={`arcade-cabinet${isUnlocked ? '' : ' arcade-cabinet--locked'}${isDone ? ' arcade-cabinet--done' : ''}`}
             >
+              <span className="arcade-cabinet__level">{strings.level(cabinet.act)}</span>
               <span className="arcade-cabinet__name" translate="no">{strings.label[cabinet.kind]}</span>
               <span className="arcade-cabinet__status">{status}</span>
               <span className="arcade-cabinet__actions">

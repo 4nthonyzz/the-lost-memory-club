@@ -11,7 +11,7 @@ export const DEAD_FREQUENCY_GAME_ID = 'dead-frequency-001' as const;
 export const MEMORY_ID = 'archive-09' as const;
 export const SAVE_KEY = 'lost-memory-club.save.v1';
 export const WORLD_SEARCH_IDS = ['desk-notebook', 'filing-cabinet-a', 'filing-cabinet-b', 'couch', 'record-player'] as const;
-export const WORLD_TOKEN_IDS = ['token-desk', 'token-filing-a', 'token-filing-b', 'token-couch', 'token-turntable'] as const;
+export const WORLD_TOKEN_IDS = ['token-filing-a', 'token-filing-b', 'token-couch'] as const;
 export type WorldSearchId = typeof WORLD_SEARCH_IDS[number];
 export type WorldTokenId = typeof WORLD_TOKEN_IDS[number];
 

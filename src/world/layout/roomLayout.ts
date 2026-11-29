@@ -395,7 +395,7 @@ function searchDef(id: 'filing-cabinet-a' | 'filing-cabinet-b' | 'couch'): Inter
   });
 }
 
-function tokenDef(id: 'token-desk' | 'token-filing-a' | 'token-filing-b' | 'token-couch' | 'token-turntable', parentId: string, anchor: { x: number; z: number }, height: number): InteractableDef {
+function tokenDef(id: 'token-filing-a' | 'token-filing-b' | 'token-couch', parentId: string, anchor: { x: number; z: number }, height: number): InteractableDef {
   return Object.freeze({
     id,
     kind: 'token' as const,
@@ -419,11 +419,9 @@ export const INTERACTABLE_DEFS: readonly InteractableDef[] = Object.freeze([
   searchDef('filing-cabinet-a'),
   searchDef('filing-cabinet-b'),
   searchDef('couch'),
-  tokenDef('token-desk', 'reception-desk', { x: 0, z: 1.4 }, 1.04),
   tokenDef('token-filing-a', 'filing-cabinet-a', { x: -3.25, z: -3.35 }, 1.45),
   tokenDef('token-filing-b', 'filing-cabinet-b', { x: -1.25, z: -3.35 }, 1.45),
   tokenDef('token-couch', 'couch', { x: -3, z: 2.52 }, 0.58),
-  tokenDef('token-turntable', 'record-player', { x: -0.9, z: 3.7 }, 0.98),
   recordPlayerDef(),
 ]);
 /** Rough triangle estimate: 12 per box (walls, props, floor, ceiling). */

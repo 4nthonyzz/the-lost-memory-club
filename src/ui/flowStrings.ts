@@ -62,6 +62,7 @@ export interface FlowStrings {
   arcade: {
     heading: string;
     intro: string;
+    level: (act: number) => string;
     play: string;
     simulate: string;
     back: string;
@@ -188,13 +189,14 @@ const EN: FlowStrings = {
   },
   arcade: {
     heading: 'Arcade cabinets',
-    intro: 'Win every cabinet to restore Archive 09.',
+    intro: 'Complete the memories in order. Each win opens the next chapter.',
+    level: (act) => `LEVEL ${pad(act)}`,
     play: 'Play',
     simulate: 'Quick win (demo)',
     back: 'Back to the cabinets',
     done: 'Completed',
     ready: 'Ready',
-    lockedBy: (act) => `Locked: find the clue on tape ${pad(act)} first.`,
+    lockedBy: (act) => act === 1 ? `Locked: find the clue on tape 01 first.` : `Locked: complete Level ${pad(act - 1)} first.`,
     help: {
       snake: 'Eat five apples. Arrows or WASD turn the snake. Walls and your own body end the run.',
       shadow: 'Repeat the shadow\u2019s stance with the arrows or WASD. A wrong key resets the round.',
@@ -347,13 +349,14 @@ const ES: FlowStrings = {
   },
   arcade: {
     heading: 'Recreativas',
-    intro: 'Gana cada recreativa para restaurar el Archivo 09.',
+    intro: 'Completa los recuerdos en orden. Cada victoria abre el siguiente capítulo.',
+    level: (act) => `NIVEL ${pad(act)}`,
     play: 'Jugar',
     simulate: 'Victoria r\u00e1pida (demo)',
     back: 'Volver a las recreativas',
     done: 'Completada',
     ready: 'Disponible',
-    lockedBy: (act) => `Bloqueada: encuentra antes la pista de la cinta ${pad(act)}.`,
+    lockedBy: (act) => act === 1 ? 'Bloqueada: encuentra primero la pista de la cinta 01.' : `Bloqueada: completa antes el Nivel ${pad(act - 1)}.`,
     help: {
       snake: 'Come cinco manzanas. Las flechas o WASD giran la serpiente. Las paredes y tu propio cuerpo terminan la partida.',
       shadow: 'Repite la postura de la sombra con las flechas o WASD. Una tecla err\u00f3nea reinicia la ronda.',

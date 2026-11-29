@@ -23,7 +23,7 @@ const apply = (state: GameState, events: readonly GameEvent[]): GameState =>
 const ACT_ONE: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID },
-  { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' },
+  { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-couch' },
   { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 1200 },
 ];
 const ACT_TWO: GameEvent[] = [
@@ -67,7 +67,7 @@ describe('game foundation state contracts', () => {
   it('reveals arcade tokens only when a world token is collected and spends one per cabinet win', () => {
     let state = gameReducer(createInitialState(), { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID });
     expect(state.arcadeTokens).toBe(0);
-    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' });
+    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-couch' });
     expect(state.arcadeTokens).toBe(1);
     state = gameReducer(state, { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID });
     state = gameReducer(state, { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 10 });
@@ -81,7 +81,7 @@ describe('game foundation state contracts', () => {
   it('spends a token on a failed cabinet and lets the return slot restore one', () => {
     let state = gameReducer(createInitialState(), { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID });
     state = gameReducer(state, { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID });
-    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' });
+    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-couch' });
     state = gameReducer(state, { type: 'ARCADE_FAILED', gameId: SNAKE_GAME_ID });
     expect(state.arcadeTokens).toBe(0);
     state = gameReducer(state, { type: 'TOKEN_RECOVERED' });
@@ -98,11 +98,11 @@ describe('game foundation state contracts', () => {
     expect(gameReducer(state, { type: 'WORLD_PROP_SEARCHED', propId: 'couch' }).arcadeTokens).toBe(3);
   });
   it('removes a collected world token on respawn and allows collecting it again', () => {
-    let state = gameReducer(createInitialState(), { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' });
-    expect(state.collectedWorldTokens).toEqual(['token-desk']);
-    state = gameReducer(state, { type: 'WORLD_TOKEN_RESPAWNED', tokenId: 'token-desk' });
+    let state = gameReducer(createInitialState(), { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-couch' });
+    expect(state.collectedWorldTokens).toEqual(['token-couch']);
+    state = gameReducer(state, { type: 'WORLD_TOKEN_RESPAWNED', tokenId: 'token-couch' });
     expect(state.collectedWorldTokens).toEqual([]);
-    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-desk' });
+    state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-couch' });
     expect(state.arcadeTokens).toBe(2);
   });
   it('refuses Archive 09 until all clues are found and all cabinets are beaten', () => {

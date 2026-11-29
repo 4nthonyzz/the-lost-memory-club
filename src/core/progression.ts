@@ -65,8 +65,11 @@ export function canCollectTape(state: GameState, tapeId: string): boolean {
 
 /** A cabinet is playable once the clue of its act is found. */
 export function canUnlockArcade(state: GameState, gameId: string): boolean {
-  const link = ACT_LINKS.find((entry) => entry.gameId === gameId);
-  return link !== undefined && state.discoveredClues.includes(link.clueId);
+  const index = ACT_LINKS.findIndex((entry) => entry.gameId === gameId);
+  if (index < 0) return false;
+  const link = ACT_LINKS[index]!;
+  if (!state.discoveredClues.includes(link.clueId)) return false;
+  return index === 0 || state.completedArcades.includes(ACT_LINKS[index - 1]!.gameId);
 }
 
 /** The hidden box appears on the shelf once the three cabinets are beaten. */

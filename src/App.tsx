@@ -60,7 +60,7 @@ import { TapeShelf } from './ui/TapeShelf';
 import { getUiStrings, type SaveStatus, type ShellNotice } from './ui/strings';
 import { usePreferences } from './ui/usePreferences';
 import type { EndingSceneId } from './ui/viewModels';
-import { ZoomTransition, type ZoomTransitionPhase } from './ui/ZoomTransition';
+import type { ZoomTransitionPhase } from './ui/ZoomTransition';
 import { WorldScene } from './world/WorldScene';
 
 type Panel = StationId | 'ending' | 'memory' | 'member' | null;
@@ -164,7 +164,7 @@ export function App() {
   const introActive = !state.introCompleted && introPhase >= 0 && introPhase < 3;
   const showPlayScreen = introPhase === -1 && !state.introCompleted;
   const archiveRestored = isArchiveRestored(state);
-  const unlockedGames = ACT_LINKS.filter((link) => state.discoveredClues.includes(link.clueId)).map((link) => link.gameId);
+  const unlockedGames = ACT_LINKS.filter((link, index) => state.discoveredClues.includes(link.clueId) && (index === 0 || state.completedArcades.includes(ACT_LINKS[index - 1]!.gameId))).map((link) => link.gameId);
   const arcadeDone = state.completedArcades.length > 0;
   const journal = buildJournalModel(state, progressFor(session), language);
   const endings = localizeEndings(unlockedEndingIds(state), language);
@@ -472,7 +472,7 @@ export function App() {
     if (isToken) scheduleTokenRespawn(propId);
     triggerHand('search');
     setNotice('worldSearch');
-    const key = propId === 'token-desk' ? 'token-desk' : propId;
+    const key = propId;
     setNoticeDetail(flow.world.searchFeedback[key] ?? (language === 'es' ? 'Encontraste algo bajo el polvo.' : 'You found something under the dust.'));
   }
 
@@ -783,13 +783,6 @@ export function App() {
             )}
           </div>
         </div>
-      )}
-
-      {zoomPhase === 'entering' && (
-        <ZoomTransition phase="entering" reducedDistortion={reducedDistortion} muted={muted} onDone={completeVhsEntry} />
-      )}
-      {zoomPhase === 'exiting' && (
-        <ZoomTransition phase="exiting" reducedDistortion={reducedDistortion} muted={muted} onDone={completeVhsExit} />
       )}
 
       {shutdownActive && <CrtShutdown reducedDistortion={reducedDistortion} onDone={onShutdownDone} />}

@@ -126,7 +126,7 @@ export function propPromptText(id: PropInteractableId, lampOn: Readonly<Record<L
   if (isLampId(id)) return lampOn[id] ? 'Press E to turn off desk lamp' : 'Press E to turn on desk lamp';
   if (id === 'filing-cabinet-a' || id === 'filing-cabinet-b') return language === 'es' ? 'Pulsa E para buscar en el archivador' : 'Press E to search the filing cabinet';
   if (id === 'couch') return language === 'es' ? 'Pulsa E para buscar entre los cojines' : 'Press E to search between the cushions';
-  if (id === 'token-desk' || id === 'token-filing-a' || id === 'token-filing-b' || id === 'token-couch' || id === 'token-turntable') return language === 'es' ? '[E] Recoger ficha' : '[E] Pick up token';
+  if (id === 'token-filing-a' || id === 'token-filing-b' || id === 'token-couch') return language === 'es' ? '[E] Recoger ficha' : '[E] Pick up token';
   if (!isReadableId(id)) return '';
   switch (id) {
     case 'manual-snake':

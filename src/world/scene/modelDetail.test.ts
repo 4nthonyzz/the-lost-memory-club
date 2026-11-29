@@ -738,7 +738,7 @@ describe('arcade manuals on the west bookcase (task 23.2)', () => {
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
     // Search targets reuse existing furniture geometry; only their interaction definitions change.
-    expect(INTERACTABLE_DEFS).toHaveLength(18) // 25.2 adds the Club Archive Notice, 33.1 the record player, search props and tokens
+    expect(INTERACTABLE_DEFS).toHaveLength(16) // 25.2 adds the Club Archive Notice, 33.1 the record player, search props and tokens
     console.info(`[24.2] triangles ${report.totalTriangles} (delta from 19042 ${report.totalTriangles - TASK_24_BASELINE}), texture memory ${(report.textureMemoryBytes / 1048576).toFixed(3)} MiB`)
   })
 })
