@@ -1,22 +1,14 @@
 import { useState } from 'react';
+import type { WorldHudStrings } from './WorldOverlay';
 
-export const CONTROLS_LINES: readonly string[] = [
-  'W A S D: move',
-  'Arrow keys: move',
-  'Mouse: look (after clicking the view)',
-  'I J K L: look with the keyboard',
-  'E: interact with a station',
-  'Space: jump',
-  'Esc: release the mouse',
-  'M: toggle audio',
-];
+export interface ControlsHintProps {
+  strings: WorldHudStrings;
+}
 
-export const STATUS_NOTE = 'Station messages, including why a station cannot be used yet, appear in the status line at the bottom of the screen.';
-
-export function ControlsHint() {
+export function ControlsHint({ strings }: ControlsHintProps) {
   const [open, setOpen] = useState(true);
   return (
-    <div className="world-controls">
+    <div className="world-controls" lang={strings.language}>
       <button
         type="button"
         className="world-button world-controls-toggle"
@@ -24,15 +16,15 @@ export function ControlsHint() {
         aria-controls="world-controls-body"
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? 'Hide controls' : 'Show controls'}
+        {open ? strings.controlsHide : strings.controlsShow}
       </button>
       <div id="world-controls-body" className="world-chip world-controls-body" hidden={!open}>
         <ul>
-          {CONTROLS_LINES.map((line) => (
+          {strings.controlsLines.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <p>{STATUS_NOTE}</p>
+        <p>{strings.controlsStatus}</p>
       </div>
     </div>
   );

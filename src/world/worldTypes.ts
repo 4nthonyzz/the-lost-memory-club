@@ -1,4 +1,4 @@
-import type { StationId } from '../core/contracts';
+import { SECRET_BOX_ID, type StationId, type WorldTapeId } from '../core/contracts';
 
 /** Point or vector on the floor plane (x, z). Right-handed, y is up, 1 unit = 1 metre. */
 export interface Vec2 {
@@ -55,12 +55,12 @@ export type ReadableId = ManualId | NoteId;
 export type TurntableId = 'record-player';
 export type SearchId = 'desk-notebook' | 'filing-cabinet-a' | 'filing-cabinet-b' | 'couch' | 'record-player';
 export type TokenId = 'token-filing-a' | 'token-filing-b' | 'token-couch';
-export type PropInteractableId = LampId | ReadableId | TurntableId | SearchId | TokenId;
+export type PropInteractableId = LampId | ReadableId | TurntableId | SearchId | TokenId | WorldTapeId | typeof SECRET_BOX_ID;
 
 /** A world-local interactable prop (a lamp, an arcade manual book or another readable note). Layout data only. */
 export interface InteractableDef {
   id: PropInteractableId;
-  kind: 'lamp' | 'manual' | 'note' | 'turntable' | 'search' | 'token';
+  kind: 'lamp' | 'manual' | 'note' | 'turntable' | 'search' | 'token' | 'tape' | 'box';
   /** Point used for distance and cone tests. */
   anchor: Vec2;
   /**
@@ -70,6 +70,8 @@ export interface InteractableDef {
   collider?: Aabb;
   /** Maximum player-to-anchor distance, in metres. */
   range: number;
+  /** Optional wider targeting cone for a salient physical object. */
+  coneDeg?: number;
   /** Height of the interaction point above the floor, in metres. Informational. */
   height?: number;
   /**

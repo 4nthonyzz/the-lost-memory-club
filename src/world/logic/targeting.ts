@@ -131,16 +131,15 @@ export function selectInteractionTargetAll(
 ): InteractionTarget | null {
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
-  const cosCone = Math.cos((coneDeg * Math.PI) / 180);
 
-  const distanceIfEligible = (anchor: Vec2, range: number, own: Aabb | undefined): number | null => {
+  const distanceIfEligible = (anchor: Vec2, range: number, own: Aabb | undefined, localConeDeg = coneDeg): number | null => {
     const dx = anchor.x - pos.x;
     const dz = anchor.z - pos.z;
     const dist = Math.hypot(dx, dz);
     if (!(dist <= range + EPS)) return null;
     if (dist > EPS) {
       const cosAngle = (fx * dx + fz * dz) / dist;
-      if (cosAngle < cosCone - EPS) return null;
+      if (cosAngle < Math.cos((localConeDeg * Math.PI) / 180) - EPS) return null;
     }
     for (const box of colliders) {
       if (own && sameBox(box, own)) continue;
@@ -158,11 +157,16 @@ export function selectInteractionTargetAll(
       best = { type: 'station', station };
     }
   }
-  const orderedProps = [...props].sort((a, b) => (a.kind === 'token' ? -1 : 0) - (b.kind === 'token' ? -1 : 0));
+  const orderedProps = [...props].sort((a, b) => ((a.kind === 'token' || a.kind === 'tape' || a.kind === 'box' ? -1 : 0) - (b.kind === 'token' || b.kind === 'tape' || b.kind === 'box' ? -1 : 0)));
   for (const prop of orderedProps) {
     if (prop.requiresShift && !memoryShifted) continue;
-    const d = distanceIfEligible(prop.anchor, prop.range, prop.collider);
+    const d = distanceIfEligible(prop.anchor, prop.range, prop.collider, prop.coneDeg ?? coneDeg);
     if (d === null) continue;
+    if (prop.kind === 'tape' || prop.kind === 'box') {
+      bestDist = -1;
+      best = { type: 'prop', prop };
+      break;
+    }
     if (prop.kind === 'token') {
       if (d > 0.35 + EPS) continue;
       bestDist = -1;

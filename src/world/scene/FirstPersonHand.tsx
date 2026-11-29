@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Group, Mesh } from 'three';
 import { Vector3 } from 'three';
 
-export type HandAction = 'idle' | 'search' | 'vcr' | 'vcr-eject' | 'coin';
+export type HandAction = 'idle' | 'search' | 'tape-pickup' | 'vcr' | 'vcr-eject' | 'coin';
 
 interface FirstPersonHandProps {
   action: HandAction;
@@ -12,10 +12,11 @@ interface FirstPersonHandProps {
 }
 
 export const HAND_ACTION_DURATION_MS: Readonly<Record<Exclude<HandAction, 'idle'>, number>> = {
-  search: 550,
-  vcr: 950,
-  'vcr-eject': 750,
-  coin: 1000,
+  search: 450,
+  'tape-pickup': 450,
+  vcr: 650,
+  'vcr-eject': 650,
+  coin: 650,
 };
 
 export function easeOutCubic(value: number): number {
@@ -89,7 +90,7 @@ export function FirstPersonHand({ action, nonce, reducedDistortion = false }: Fi
       camera.position.copy(cameraBaseRef.current).addScaledVector(cameraDirectionRef.current, approach * 0.09);
     }
 
-    const targetX = action === 'coin' ? 0.16 : action === 'search' ? 0.1 : 0.02;
+    const targetX = action === 'coin' ? 0.16 : action === 'search' ? 0.1 : action === 'tape-pickup' ? 0.08 : 0.02;
     const targetY = action === 'vcr' || action === 'vcr-eject' ? -0.28 : -0.32;
     hand.position.set(0.24 + (targetX - 0.24) * movement, -0.2 + (targetY + 0.2) * movement, -0.58 - movement * 0.18);
     hand.rotation.set(-0.22 - movement * 0.22, 0.14 - movement * 0.2, 0.12 - movement * 0.4);
@@ -129,11 +130,11 @@ export function FirstPersonHand({ action, nonce, reducedDistortion = false }: Fi
           <sphereGeometry args={[0.045, 6, 4]} />
           <meshStandardMaterial color="#d08b6d" roughness={0.74} />
         </mesh>
-        <mesh position={[0.02, 0.22, -0.2]} visible={action === 'vcr' || action === 'vcr-eject'} frustumCulled={false}>
+        <mesh position={[0.02, 0.22, -0.2]} visible={action === 'vcr' || action === 'vcr-eject' || action === 'tape-pickup'} frustumCulled={false}>
           <boxGeometry args={[0.16, 0.1, 0.035]} />
           <meshStandardMaterial color="#101214" roughness={0.55} />
         </mesh>
-        <mesh position={[0.02, 0.22, -0.222]} visible={action === 'vcr' || action === 'vcr-eject'} frustumCulled={false}>
+        <mesh position={[0.02, 0.22, -0.222]} visible={action === 'vcr' || action === 'vcr-eject' || action === 'tape-pickup'} frustumCulled={false}>
           <boxGeometry args={[0.1, 0.035, 0.006]} />
           <meshStandardMaterial color="#eee2bd" roughness={0.8} />
         </mesh>

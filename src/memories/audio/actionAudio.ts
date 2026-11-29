@@ -1,4 +1,4 @@
-export type ActionCue = 'clunk' | 'polaroid' | 'coin' | 'coin-drop' | 'vcr' | 'error' | 'crt-pop' | 'crt-overload' | 'crt-tune';
+export type ActionCue = 'clunk' | 'polaroid' | 'coin' | 'coin-drop' | 'tape-pickup' | 'vcr' | 'error' | 'crt-pop' | 'crt-overload' | 'crt-tune';
 
 export interface ActionTone {
   readonly type: 'tone' | 'noise';
@@ -25,6 +25,11 @@ export function actionCuePlan(cue: ActionCue): readonly ActionTone[] {
       return [
         { type: 'tone', start: 0, duration: 0.12, frequency: 880, gain: 0.18 },
         { type: 'tone', start: 0.11, duration: 0.18, frequency: 1320, gain: 0.14 },
+      ];
+    case 'tape-pickup':
+      return [
+        { type: 'noise', start: 0, duration: 0.06, frequency: 460, gain: 0.16 },
+        { type: 'tone', start: 0.05, duration: 0.12, frequency: 180, gain: 0.16 },
       ];
     case 'coin-drop':
       return [

@@ -39,6 +39,17 @@ export interface FlowStrings {
     resetAsk: string;
     resetYes: string;
     resetNo: string;
+    controlsShow: string;
+    controlsHide: string;
+    controlsLines: readonly string[];
+    controlsStatus: string;
+    audioOn: string;
+    audioMuted: string;
+    audioLabel: string;
+    notesRead: (read: number, total: number) => string;
+    panelNoticeActive: string;
+    panelNoticePassive: string;
+    keyboardLookHint: string;
   };
   inventory: {
     title: string;
@@ -48,17 +59,28 @@ export interface FlowStrings {
   };
   world: {
     searchFeedback: Record<string, string>;
+    tapePickup: Record<string, string>;
   };
   shelf: {
     heading: string;
+    deckHeader: string;
+    slotEmpty: string;
+    slotReady: string;
     intro: string;
     pickup: string;
     box: string;
     boxLocked: string;
     archive: string;
     lockedBy: (act: number) => string;
+    insert: string;
+    insertButton: string;
+    readyStatus: string;
+    replayedStatus: string;
+    liveStatus: string;
     replay: string;
     empty: string;
+    tapeLocation: (act: number) => string;
+    noTapeReady: string;
     keyHint: string;
     boxLabel: string;
     archiveLabel: string;
@@ -164,6 +186,17 @@ const EN: FlowStrings = {
     resetAsk: 'Delete this run and start over?',
     resetYes: 'Yes, reset',
     resetNo: 'Cancel',
+    controlsShow: 'Show controls',
+    controlsHide: 'Hide controls',
+    controlsLines: ['W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with a station', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
+    controlsStatus: 'Station messages appear in the status line at the bottom of the screen.',
+    audioOn: 'AUDIO: ON [M]',
+    audioMuted: 'AUDIO: MUTED [M]',
+    audioLabel: 'Toggle audio (M)',
+    notesRead: (read, total) => `NOTES READ: ${read} / ${total}`,
+    panelNoticeActive: 'Station request sent. Click the view or press Enter to continue exploring. Messages appear below.',
+    panelNoticePassive: 'Station request sent. The view resumes when the panel closes. Messages appear below.',
+    keyboardLookHint: 'Mouse capture is unavailable. Use I J K L to look around and W A S D or the arrow keys to move.',
   },
   inventory: {
     title: 'POCKET INVENTORY',
@@ -184,18 +217,33 @@ const EN: FlowStrings = {
       'token-couch': 'Sam\'s cold token (30-09-98): it fell between the cushions while he called for help from the counter phone.',
       'token-turntable': 'A token was hiding beneath the turntable\'s record crate.',
     },
+    tapePickup: {
+      'tape-001': '+ Tape 01 picked up — Take it to the TV / VCR [E]',
+      'tape-002': '+ Tape 02 picked up — Take it to the TV / VCR [E]',
+      'tape-003': '+ Tape 03 picked up — Take it to the TV / VCR [E]',
+    },
   },
   shelf: {
     heading: 'VHS shelf',
-    intro: 'Take a tape from the shelf, or play one you already hold.',
+    deckHeader: 'DECK VCR // KV-1996',
+    slotEmpty: '[ EMPTY SLOT ]',
+    slotReady: '[ TAPE READY ]',
+    intro: 'Insert a tape you already collected from a shelf, or open the live Archive reel.',
     pickup: 'Take and play',
     box: '[ PHYSICAL OBJECT ] Julian and Maya\u2019s box (Hidden FOR J. tape \u2014 Requires 3 Polaroids)',
     boxLocked: '[ PHYSICAL OBJECT ] Julian and Maya\u2019s box (Hidden FOR J. tape \u2014 Requires 3 Polaroids)',
     archive: 'Play',
     lockedBy: (act) => act === 2 ? 'Locked \u2014 Complete SNAKE.EXE first (Maya\u2019s memory)' : 'Locked \u2014 Complete SHADOW FIGHT first (Leo\u2019s memory)',
+    insert: 'Insert',
+    insertButton: '[ ▶ INSERT TAPE ]',
+    readyStatus: 'READY TO INSERT',
+    replayedStatus: 'PLAYED BACK',
+    liveStatus: '[ LIVE ] RECORDING NOW',
     replay: 'Watch again',
-    empty: 'Nothing to play yet.',
-    keyHint: 'Press E to take the first new item.',
+    empty: 'No collected tapes are ready. Return to the room and find one on a shelf.',
+    tapeLocation: (act) => act === 1 ? 'Search for Tape 01 (cyan glow) on the new-release shelf along the left wall.' : act === 2 ? 'Search for Tape 02 (amber glow) on the side shelf along the left wall.' : 'Search for Tape 03 (red glow) on the back metal filing cabinet beside the generator corridor.',
+    noTapeReady: 'No new tape is ready. Complete the current arcade chapter first.',
+    keyHint: 'Press E to insert the first collected tape.',
     boxLabel: 'Julian and Maya\u2019s box',
     archiveLabel: '[ LIVE ] ARCHIVE-09 — TV camera (It is recording you now)',
     polaroidCaptured: '\u2605 Polaroid captured',
@@ -336,6 +384,17 @@ const ES: FlowStrings = {
     resetAsk: '\u00bfBorrar esta partida y empezar de nuevo?',
     resetYes: 'S\u00ed, reiniciar',
     resetNo: 'Cancelar',
+    controlsShow: 'Mostrar controles',
+    controlsHide: 'Ocultar controles',
+    controlsLines: ['W A S D: moverse', 'Flechas: moverse', 'Ratón: mirar (después de pulsar la vista)', 'I J K L: mirar con teclado', 'E: interactuar con una estación', 'Espacio: saltar', 'Esc: liberar el ratón', 'M: activar/desactivar audio'],
+    controlsStatus: 'Los mensajes de las estaciones aparecen en la línea de estado inferior.',
+    audioOn: 'AUDIO: SÍ [M]',
+    audioMuted: 'AUDIO: NO [M]',
+    audioLabel: 'Activar o desactivar audio (M)',
+    notesRead: (read, total) => `NOTAS LEÍDAS: ${read} / ${total}`,
+    panelNoticeActive: 'Solicitud enviada. Pulsa la vista o Enter para seguir explorando. Los mensajes aparecen abajo.',
+    panelNoticePassive: 'Solicitud enviada. La vista se reanuda al cerrar el panel. Los mensajes aparecen abajo.',
+    keyboardLookHint: 'La captura del ratón no está disponible. Usa I J K L para mirar y W A S D o las flechas para moverte.',
   },
   inventory: {
     title: 'INVENTARIO DE BOLSILLO',
@@ -356,18 +415,33 @@ const ES: FlowStrings = {
       'token-couch': 'Ficha fría de Sam (30-09-98) — Cayó entre los cojines cuando pidió ayuda por el teléfono del mostrador.',
       'token-turntable': 'Había una ficha escondida bajo la caja de discos del tocadiscos.',
     },
+    tapePickup: {
+      'tape-001': '+ Cinta 01 recogida — Llévala al televisor / VCR [E]',
+      'tape-002': '+ Cinta 02 recogida — Llévala al televisor / VCR [E]',
+      'tape-003': '+ Cinta 03 recogida — Llévala al televisor / VCR [E]',
+    },
   },
   shelf: {
     heading: 'Estante de VHS',
-    intro: 'Recoge una cinta del estante o reproduce una que ya tengas.',
+    deckHeader: 'DECK VCR // KV-1996',
+    slotEmpty: '[ RANURA VACÍA ]',
+    slotReady: '[ CINTA LISTA ]',
+    intro: 'Inserta una cinta que ya recogiste en un estante o abre el Archivo en directo.',
     pickup: 'Recoger y reproducir',
     box: '[ OBJETO FÍSICO ] Caja de Julian y Maya (Cinta oculta FOR J. — Requiere 3 Polaroids)',
     boxLocked: '[ OBJETO FÍSICO ] Caja de Julian y Maya (Cinta oculta FOR J. — Requiere 3 Polaroids)',
     archive: 'Reproducir',
     lockedBy: (act) => act === 2 ? 'Bloqueada — Completa primero SNAKE.EXE (Recuerdo de Maya)' : 'Bloqueada — Completa primero SHADOW FIGHT (Recuerdo de Leo)',
+    insert: 'Insertar',
+    insertButton: '[ ▶ INSERTAR CINTA ]',
+    readyStatus: 'LISTA PARA INSERTAR',
+    replayedStatus: 'REPRODUCIDA',
+    liveStatus: '[ EN VIVO ] GRABANDO AHORA',
     replay: 'Volver a ver',
-    empty: 'Nada que reproducir todav\u00eda.',
-    keyHint: 'Pulsa E para tomar el primer elemento nuevo.',
+    empty: 'No llevas cintas listas. Vuelve al cuarto y busca una en los estantes.',
+    tapeLocation: (act) => act === 1 ? 'Busca la Cinta 01 (brillo cian) en el estante de novedades de la pared izquierda.' : act === 2 ? 'Busca la Cinta 02 (brillo ámbar) en la estantería lateral de la pared izquierda.' : 'Busca la Cinta 03 (brillo rojo) en el archivador metálico del fondo junto al generador.',
+    noTapeReady: 'No hay una cinta nueva lista. Completa primero el capítulo de la recreativa.',
+    keyHint: 'Pulsa E para insertar la primera cinta que ya recogiste.',
     boxLabel: 'Caja de Julian y Maya',
     archiveLabel: '[ EN VIVO ] ARCHIVE-09 — Cámara del televisor (Te está grabando ahora)',
     polaroidCaptured: '\u2605 Polaroid capturada',

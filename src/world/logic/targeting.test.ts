@@ -162,11 +162,11 @@ describe('room layout interactables (task 23.2)', () => {
   const cells = reachableCells(ROOM.start);
   const reachable = (x: number, z: number) => cells.some((c) => Math.abs(c.x - x) < 1e-6 && Math.abs(c.z - z) < 1e-6);
   const pick = (pos: { x: number; z: number }, yaw: number, shifted = false) =>
-    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS, COLLIDERS, undefined, shifted);
+    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box'), COLLIDERS, undefined, shifted);
   const propId = (t: ReturnType<typeof pick>) => (t?.type === 'prop' ? t.prop.id : null);
   const stationId = (t: ReturnType<typeof pick>) => (t?.type === 'station' ? t.station.id : null);
 
-  it('declares eighteen interactables (lamps, manuals, notes, search props and tokens), range 2.2, never Stations', () => {
+  it('declares twenty interactables, including physical tapes and the FOR J. box, range 2.2, never Stations', () => {
     expect(INTERACTABLE_DEFS.map((d) => d.id)).toEqual([
       'desk-lamp-left',
       'desk-lamp-right',
@@ -183,15 +183,25 @@ describe('room layout interactables (task 23.2)', () => {
       'token-filing-a',
       'token-filing-b',
       'token-couch',
+      'tape-001',
+      'tape-002',
+      'tape-003',
+      'julian-maya-box',
       'record-player',
     ]);
     expect(INTERACTABLE_DEFS.filter((d) => d.requiresShift).map((d) => d.id)).toEqual(['poster-shift']);
     for (const d of INTERACTABLE_DEFS) {
-      expect(d.range).toBe(2.2);
+      expect(d.range).toBe(d.kind === 'tape' || d.kind === 'box' ? 1.8 : 2.2);
       expect(STATION_DEFS.some((s) => (s.id as string) === d.id)).toBe(false);
     }
   });
 
+  it('prioritizes a physical tape over the shelf within its comfortable 1.8 m targeting range', () => {
+    const target = selectInteractionTargetAll({ x: -3.8, z: 1.4 }, Math.PI / 2, STATION_DEFS, INTERACTABLE_DEFS, COLLIDERS);
+    expect(target?.type).toBe('prop');
+    expect(target?.type === 'prop' ? target.prop.id : null).toBe('tape-002');
+    expect(INTERACTABLE_DEFS.find((d) => d.id === 'tape-002')?.range).toBe(1.8);
+  });
   it.each([
     ['manual-snake', 1.4],
     ['manual-maze', 1.8],
@@ -267,7 +277,7 @@ describe('readable notes in the room layout (task 24.2)', () => {
   const cells = reachableCells(ROOM.start);
   const reachable = (x: number, z: number) => cells.some((c) => Math.abs(c.x - x) < 1e-6 && Math.abs(c.z - z) < 1e-6);
   const pick = (pos: { x: number; z: number }, yaw: number, shifted = false) =>
-    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS, COLLIDERS, undefined, shifted);
+    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box'), COLLIDERS, undefined, shifted);
   const label = (t: ReturnType<typeof pick>) => (t === null ? null : t.type === 'prop' ? t.prop.id : `station:${t.station.id}`);
   const def = (id: string) => INTERACTABLE_DEFS.find((d) => d.id === id)!;
 
@@ -347,7 +357,7 @@ describe('Club Archive Notice in the Arcade_Area (task 25.2)', () => {
   const cells = reachableCells(ROOM.start);
   const reachable = (x: number, z: number) => cells.some((c) => Math.abs(c.x - x) < 1e-6 && Math.abs(c.z - z) < 1e-6);
   const pick = (pos: { x: number; z: number }, yaw: number, shifted = false) =>
-    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS, COLLIDERS, undefined, shifted);
+    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box'), COLLIDERS, undefined, shifted);
   const label = (t: ReturnType<typeof pick>) => (t === null ? null : t.type === 'prop' ? t.prop.id : `station:${t.station.id}`);
   const def = INTERACTABLE_DEFS.find((d) => d.id === 'poster-archive')!;
 
@@ -499,7 +509,7 @@ describe('floor loudspeaker beside the two-tier console does not disturb targeti
     expect(COLLIDERS).toContain(speaker.box);
     expect(INTERACTABLE_DEFS.some((d) => (d.id as string) === 'loudspeaker')).toBe(false);
     expect(STATION_DEFS.some((s) => (s.id as string) === 'loudspeaker')).toBe(false);
-    expect(INTERACTABLE_DEFS).toHaveLength(16);
+    expect(INTERACTABLE_DEFS).toHaveLength(20);
   });
 
   it('keeps the record player selectable from reachable cells in front of it, and the speaker never blocks the line of sight to it', () => {

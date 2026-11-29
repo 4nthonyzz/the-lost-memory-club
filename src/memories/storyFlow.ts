@@ -1,5 +1,5 @@
 import { MEMORY_ID, SECRET_BOX_ID, type GameEvent, type GameState } from '../core/contracts';
-import { ACT_LINKS, allArcadesWon, canCollectSecretBox, canCollectTape, canRestoreArchive } from '../core/progression';
+import { ACT_LINKS, canRestoreArchive } from '../core/progression';
 import { ACTS, ARCHIVE_TAPE } from './fragments/memoryCatalog';
 import { tapeTitle } from './fragments/narrativeText';
 import type { Language } from './i18n';
@@ -9,10 +9,7 @@ export { isSecretEndingEligible, unlockedEndingIds } from '../core/progression';
 
 /** One thing the TV shelf can offer the player. */
 export type DeckOption =
-  | { kind: 'pickup'; tapeId: string }
-  | { kind: 'locked'; tapeId: string }
-  | { kind: 'box' }
-  | { kind: 'locked-box' }
+  | { kind: 'insert'; tapeId: string }
   | { kind: 'archive' }
   | { kind: 'replay'; tapeId: string };
 
@@ -52,22 +49,14 @@ export function unwatchedHeldTape(state: GameState): TapeDefinition | null {
   return null;
 }
 
-/** Everything the shelf inside the VHS deck can offer right now, in story order. Locked entries stay visible so the next gate is never mysterious. */
+/** The VCR menu only offers tapes already collected in the room, plus the live Archive reel. */
 export function deckOptions(state: GameState): DeckOption[] {
   const options: DeckOption[] = [];
   for (const link of ACT_LINKS) {
-    if (state.collectedTapes.includes(link.tapeId)) continue;
-    options.push(canCollectTape(state, link.tapeId) ? { kind: 'pickup', tapeId: link.tapeId } : { kind: 'locked', tapeId: link.tapeId });
-  }
-  if (allArcadesWon(state) && !state.collectedSecrets.includes(SECRET_BOX_ID)) {
-    options.push(canCollectSecretBox(state) ? { kind: 'box' } : { kind: 'locked-box' });
+    if (!state.collectedTapes.includes(link.tapeId)) continue;
+    options.push(isWatched(state, link.tapeId) ? { kind: 'replay', tapeId: link.tapeId } : { kind: 'insert', tapeId: link.tapeId });
   }
   if (canRestoreArchive(state)) options.push({ kind: 'archive' });
-  for (const link of ACT_LINKS) {
-    if (state.collectedTapes.includes(link.tapeId) && isWatched(state, link.tapeId)) {
-      options.push({ kind: 'replay', tapeId: link.tapeId });
-    }
-  }
   return options;
 }
 
@@ -95,19 +84,14 @@ export function objectiveLine(state: GameState, language: Language): string {
     const number = link.act;
     const game = ACTS.find((act) => act.gameId === link.gameId)?.gameName ?? link.gameId;
     if (!state.collectedTapes.includes(link.tapeId)) {
-      if (link.act === 1) {
-        return es
-          ? '1. Abre la platina del televisor y recoge la primera cinta [E]'
-          : '1. Open the VCR at the TV and take the first tape [E]';
-      }
       return es
-        ? `${number}. Abre la platina y recoge la cinta ${number} [E]`
-        : `${number}. Open the VCR and take tape ${number} [E]`;
+        ? `${number}. Busca la Cinta ${number} ${number === 1 ? 'en el estante de novedades de la pared izquierda' : number === 2 ? 'en la estantería lateral de la pared izquierda' : 'en el archivador metálico del fondo junto al generador'} [E]`
+        : `${number}. Search for Tape ${number} ${number === 1 ? 'on the new-release shelf along the left wall' : number === 2 ? 'on the side shelf along the left wall' : 'on the back metal filing cabinet beside the generator corridor'} [E]`;
     }
     if (!state.discoveredClues.includes(link.clueId)) {
       return es
-        ? `${number}. Reproduce la cinta ${number} y encuentra la pista`
-        : `${number}. Play tape ${number} and find the clue`;
+        ? `${number}. Lleva la Cinta ${number} al televisor y reproduce la cinta para encontrar la pista`
+        : `${number}. Take Tape ${number} to the TV and play it to find the clue`;
     }
     if (!isTapePhotoCaptured(state, link.tapeId)) {
       return es
@@ -119,12 +103,12 @@ export function objectiveLine(state: GameState, language: Language): string {
     }
   }
   if (!state.restoredMemories.includes(MEMORY_ID)) {
-    return es ? '4. Reproduce Archivo 09 en la platina [E]' : '4. Play Archive 09 in the VCR [E]';
+    return es ? '4. Reproduce ARCHIVE-09 en la platina [E]' : '4. Play ARCHIVE-09 in the VCR [E]';
   }
   if (!state.collectedSecrets.includes(SECRET_BOX_ID)) {
     return es
-      ? '5. Busca la caja de Julian y Maya en la platina [E]'
-      : '5. Look for Julian and Maya\u2019s box in the VCR [E]';
+      ? '5. Recoge la caja FOR J. sobre el mostrador junto al televisor o reproduce ARCHIVE-09 [E]'
+      : '5. Pick up the FOR J. box on the counter beside the TV or replay ARCHIVE-09 [E]';
   }
   if (state.chosenEnding === null) {
     return es ? '6. Decide c\u00f3mo termina el club' : '6. Decide how the club ends';

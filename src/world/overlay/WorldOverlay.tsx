@@ -14,6 +14,35 @@ import type { WorldMessage as WorldMessageData } from '../logic/propState';
 import type { InteractionTarget, LampId, ReadableId, TurntableId } from '../worldTypes';
 import './world.css';
 
+export interface WorldHudStrings {
+  language: 'en' | 'es';
+  controlsShow: string;
+  controlsHide: string;
+  controlsLines: readonly string[];
+  controlsStatus: string;
+  audioOn: string;
+  audioMuted: string;
+  audioLabel: string;
+  notesRead: (read: number, total: number) => string;
+  panelNoticeActive: string;
+  panelNoticePassive: string;
+  keyboardLookHint: string;
+}
+
+const DEFAULT_WORLD_HUD: WorldHudStrings = {
+  language: 'en',
+  controlsShow: 'Show controls',
+  controlsHide: 'Hide controls',
+  controlsLines: ['W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with a station', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
+  controlsStatus: 'Station messages appear in the status line at the bottom of the screen.',
+  audioOn: 'AUDIO: ON [M]',
+  audioMuted: 'AUDIO: MUTED [M]',
+  audioLabel: 'Toggle audio (M)',
+  notesRead: (read, total) => `NOTES READ: ${read} / ${total}`,
+  panelNoticeActive: 'Station request sent. Click the view or press Enter to continue exploring. Messages appear at the bottom of the screen.',
+  panelNoticePassive: 'Station request sent. The view resumes when the panel closes. Messages appear at the bottom of the screen.',
+  keyboardLookHint: 'Mouse capture is unavailable. Use I J K L to look around and W A S D or the arrow keys to move.',
+};
 export type OverlayMode = 'capturePending' | 'active' | 'inspecting';
 
 export interface WorldOverlayProps {
@@ -46,25 +75,26 @@ export interface WorldOverlayProps {
   onToggleAudio?: () => void;
   language?: 'en' | 'es';
   notebookLines?: readonly string[];
-  handAction?: 'idle' | 'search' | 'vcr' | 'vcr-eject' | 'coin';
+  hudStrings?: WorldHudStrings;
+  handAction?: 'idle' | 'search' | 'tape-pickup' | 'vcr' | 'vcr-eject' | 'coin';
 }
 
 /** Rendered inside the World_Wrapper; never covers the App status line. */
-export function WorldOverlay({ mode, target = null, lampOn, message = null, card = null, cardPage = 1, onCardPage, track = 0, playingTrack = null, onTrack, notesRead, canResume = true, keyboardLookHint = false, audioMuted = false, onToggleAudio, language = 'en', notebookLines = [], handAction = 'idle' }: WorldOverlayProps) {
+export function WorldOverlay({ mode, target = null, lampOn, message = null, card = null, cardPage = 1, onCardPage, track = 0, playingTrack = null, onTrack, notesRead, canResume = true, keyboardLookHint = false, audioMuted = false, onToggleAudio, language = 'en', notebookLines = [], hudStrings = { ...DEFAULT_WORLD_HUD, language }, handAction = 'idle' }: WorldOverlayProps) {
   const inspecting = mode === 'inspecting';
   return (
     <div className="world-overlay">
-      <WorldMessage message={inspecting ? null : message} />
+      <WorldMessage message={inspecting ? null : message} language={hudStrings.language} />
       <WorldInspectorCard id={inspecting ? null : card} page={cardPage} onPage={onCardPage} track={track} playingTrack={playingTrack} onTrack={onTrack} notebookLines={notebookLines} />
       <InteractionPrompt target={inspecting ? null : target} lampOn={lampOn} playingTrack={playingTrack} language={language} />
       {inspecting ? null : <Crosshair />}
       {mode === 'capturePending' ? <CaptureOverlay /> : null}
-      {inspecting ? <PanelOpenNotice canResume={canResume} /> : null}
-      {keyboardLookHint && !inspecting ? <KeyboardLookHint /> : null}
-      {notesRead !== undefined && !inspecting ? <NotesCounter read={notesRead} /> : null}
-      {onToggleAudio ? <AudioBadge muted={audioMuted} onToggle={onToggleAudio} /> : null}
+      {inspecting ? <PanelOpenNotice canResume={canResume} strings={hudStrings} /> : null}
+      {keyboardLookHint && !inspecting ? <KeyboardLookHint strings={hudStrings} /> : null}
+      {notesRead !== undefined && !inspecting ? <NotesCounter read={notesRead} strings={hudStrings} /> : null}
+      {onToggleAudio ? <AudioBadge muted={audioMuted} onToggle={onToggleAudio} strings={hudStrings} /> : null}
       {handAction === 'coin' ? <div className="world-hand-cue" role="status" translate="no">◉ INSERT COIN</div> : null}
-      <ControlsHint />
+      <ControlsHint strings={hudStrings} />
     </div>
   );
 }

@@ -12,8 +12,10 @@ export const MEMORY_ID = 'archive-09' as const;
 export const SAVE_KEY = 'lost-memory-club.save.v1';
 export const WORLD_SEARCH_IDS = ['desk-notebook', 'filing-cabinet-a', 'filing-cabinet-b', 'couch', 'record-player'] as const;
 export const WORLD_TOKEN_IDS = ['token-filing-a', 'token-filing-b', 'token-couch'] as const;
+export const WORLD_TAPE_IDS = [FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID] as const;
 export type WorldSearchId = typeof WORLD_SEARCH_IDS[number];
 export type WorldTokenId = typeof WORLD_TOKEN_IDS[number];
+export type WorldTapeId = typeof WORLD_TAPE_IDS[number];
 
 export type StationId = 'vhs' | 'arcade';
 export type EndingId = 'bittersweet-dawn' | 'forever-1998' | 'archivists-truth';

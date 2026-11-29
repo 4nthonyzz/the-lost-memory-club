@@ -325,7 +325,7 @@ describe('WorldScene interactable props (task 23.2, 24.2)', () => {
     h.target = 'manual-snake';
     const { wrapper } = renderWorld();
     expect(counter()).toBe('NOTES READ: 0 / 7');
-    expect(document.querySelector('.world-notes')?.getAttribute('aria-label')).toBe('Notes read: 0 of 7');
+    expect(document.querySelector('.world-notes')?.getAttribute('aria-label')).toBe('NOTES READ: 0 / 7');
     pressE(wrapper); // open
     expect(counter()).toBe('NOTES READ: 1 / 7');
     pressE(wrapper); // close
@@ -1009,7 +1009,7 @@ describe('WorldScene procedural audio (task 32.2)', () => {
     expect(badge().textContent).toBe('AUDIO: ON [M]');
     expect(badge().getAttribute('aria-pressed')).toBe('false');
     expect(badge().getAttribute('aria-label')).toBe('Toggle audio (M)');
-    expect(badge().getAttribute('title')).toBe('Late-night synth & room SFX \u2014 press M to mute');
+    expect(badge().getAttribute('title')).toBe('Toggle audio (M)');
     expect(fireEvent.keyDown(wrapper, { code: 'KeyM', key: 'm' })).toBe(false);
     expect(fake.toggleMuted).toHaveBeenCalledTimes(1);
     expect(badge().textContent).toBe('AUDIO: MUTED [M]');

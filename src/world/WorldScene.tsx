@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
 import type { EndingId, StationId } from '../core/contracts';
 import { createWorldAudio } from './audio/engineFactory';
@@ -7,7 +7,7 @@ import { FrameSamplerHost } from './controller/useFrameSampler';
 import { usePlayerRig } from './controller/usePlayerRig';
 import { useWorldInput, type WorldInput } from './controller/useWorldInput';
 import { WebglFallback } from './overlay/WebglFallback';
-import { WorldOverlay } from './overlay/WorldOverlay';
+import { WorldOverlay, type WorldHudStrings } from './overlay/WorldOverlay';
 import {
   initialPropState,
   reduceCardPage,
@@ -20,7 +20,7 @@ import {
 import type { CardPage } from './logic/archiveDocuments';
 import type { CardScroll } from './logic/inputState';
 import { INTERACTABLE_DEFS } from './layout/roomLayout';
-import type { InteractionTarget, PropInteractableId, Vec2 } from './worldTypes';
+import type { InteractionTarget, InteractableDef, PropInteractableId, Vec2 } from './worldTypes';
 import { Effects } from './scene/Effects';
 import { countLampsOn } from './scene/lampCoupling';
 import { Lighting } from './scene/Lighting';
@@ -36,10 +36,13 @@ export interface WorldSceneProps {
   onInspect: (station: StationId) => void;
   onWorldPropInteract?: (id: PropInteractableId) => void;
   collectedWorldTokens?: readonly string[];
+  availableWorldTapes?: readonly string[];
+  availableWorldBox?: boolean;
   handAction?: HandAction;
   handNonce?: number;
   reducedDistortion?: boolean;
   language?: 'en' | 'es';
+  hudStrings?: WorldHudStrings;
   notebookLines?: readonly string[];
   endingCinematic?: EndingId;
   onEndingCinematicDone?: () => void;
@@ -81,6 +84,7 @@ function PlayerRigHost({
   onCardAutoClose,
   onContextLost,
   onContextRestored,
+  interactables,
 }: {
   input: WorldInput;
   getTargetRef: { current: () => InteractionTarget | null };
@@ -90,6 +94,7 @@ function PlayerRigHost({
   onCardAutoClose: () => void;
   onContextLost: () => void;
   onContextRestored: () => void;
+  interactables: readonly InteractableDef[];
 }) {
   const rig = usePlayerRig({
     heldKeysRef: input.heldKeysRef,
@@ -100,6 +105,7 @@ function PlayerRigHost({
     memoryShifted,
     getCardAnchor,
     onCardAutoClose,
+    interactables,
   });
   getTargetRef.current = rig.getTarget;
 
@@ -155,10 +161,13 @@ function WorldInteractive({
   memoryShifted,
   inputEnabled,
   collectedWorldTokens,
+  availableWorldTapes,
+  availableWorldBox,
   handAction,
   handNonce,
   reducedDistortion,
   language,
+  hudStrings,
   notebookLines,
   endingCinematic,
   onEndingCinematicDone,
@@ -283,6 +292,15 @@ function WorldInteractive({
   }, []);
   const restoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const visibleInteractables = useMemo(() => {
+    const availableTapes = new Set(availableWorldTapes ?? []);
+    return INTERACTABLE_DEFS.filter((def) => {
+      if (def.kind === 'tape') return availableTapes.has(def.id);
+      if (def.kind === 'box') return availableWorldBox === true;
+      return true;
+    });
+  }, [availableWorldBox, availableWorldTapes]);
+
   const getTarget = useCallback(() => getTargetRef.current(), []);
   const input = useWorldInput({
     wrapperRef,
@@ -344,7 +362,7 @@ function WorldInteractive({
       <WorldCanvas frameloop={input.mode === 'inspecting' ? 'demand' : 'always'}>
         <Lighting memoryShifted={memoryShifted} lampsOn={countLampsOn(propState.lampOn, DESK_LAMPS.map((l) => l.id))} />
         <Room />
-        <Props lampOn={propState.lampOn} turntablePlaying={audioTrack.playing} turntableTrack={audioTrack.track} collectedWorldTokens={collectedWorldTokens} />
+        <Props lampOn={propState.lampOn} turntablePlaying={audioTrack.playing} turntableTrack={audioTrack.track} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} />
         <Stations />
         <Effects active={input.mode !== 'inspecting'} onAudioTick={onAudioTick} />
         <FrameSamplerHost />
@@ -357,11 +375,12 @@ function WorldInteractive({
           onCardAutoClose={closeCard}
           onContextLost={handleContextLost}
           onContextRestored={clearTimer}
+          interactables={visibleInteractables}
         />
         <FirstPersonHand action={handAction ?? 'idle'} nonce={handNonce ?? 0} reducedDistortion={reducedDistortion} />
         {endingCinematic ? <EndingCinematic endingId={endingCinematic} onDone={onEndingCinematicDone!} /> : null}
       </WorldCanvas>
-      <WorldOverlay mode={input.mode} target={target} lampOn={propState.lampOn} message={propState.message} card={propState.openCard} cardPage={propState.cardPage} onCardPage={onCardPage} track={audioTrack.track} playingTrack={audioTrack.playing ? audioTrack.track : null} onTrack={selectTrack} notesRead={propState.read.size} canResume={inputEnabled === undefined} keyboardLookHint={input.keyboardLookHint} audioMuted={audioMuted} onToggleAudio={onToggleMute} language={language} notebookLines={notebookLines} handAction={handAction} />
+      <WorldOverlay mode={input.mode} target={target} lampOn={propState.lampOn} message={propState.message} card={propState.openCard} cardPage={propState.cardPage} onCardPage={onCardPage} track={audioTrack.track} playingTrack={audioTrack.playing ? audioTrack.track : null} onTrack={selectTrack} notesRead={propState.read.size} canResume={inputEnabled === undefined} keyboardLookHint={input.keyboardLookHint} audioMuted={audioMuted} onToggleAudio={onToggleMute} language={language} notebookLines={notebookLines} hudStrings={hudStrings} handAction={handAction} />
     </div>
   );
 }
@@ -400,7 +419,7 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, handAction, handNonce, reducedDistortion, language, notebookLines, endingCinematic, onEndingCinematicDone }: WorldSceneProps) {
+export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, endingCinematic, onEndingCinematicDone }: WorldSceneProps) {
   const [webgl] = useState(hasWebgl);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -411,7 +430,7 @@ export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inpu
   if (!webgl || failed) return fallback;
   return (
     <WorldErrorBoundary fallback={fallback}>
-      <WorldInteractive onInspect={onInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} notebookLines={notebookLines} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} onFail={fail} getAudio={getAudio} />
+      <WorldInteractive onInspect={onInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} onFail={fail} getAudio={getAudio} />
     </WorldErrorBoundary>
   );
 }

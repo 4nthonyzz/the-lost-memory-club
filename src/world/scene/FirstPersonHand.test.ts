@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { HAND_ACTION_DURATION_MS, easeInOutQuad, easeOutCubic } from './FirstPersonHand';
 
 describe('first-person hand motion', () => {
-  it('uses the one-second coin insertion duration', () => {
-    expect(HAND_ACTION_DURATION_MS.coin).toBe(1000);
-    expect(HAND_ACTION_DURATION_MS['vcr-eject']).toBe(750);
+  it('uses agile action durations for coin, cassette and shelf pickup', () => {
+    expect(HAND_ACTION_DURATION_MS.coin).toBe(650);
+    expect(HAND_ACTION_DURATION_MS.vcr).toBe(650);
+    expect(HAND_ACTION_DURATION_MS['tape-pickup']).toBe(450);
+    expect(HAND_ACTION_DURATION_MS['vcr-eject']).toBe(650);
   });
 
   it('keeps the entry and retreat curves bounded and smooth at the ends', () => {

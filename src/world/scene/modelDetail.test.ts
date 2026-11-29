@@ -68,6 +68,7 @@ import {
   leanFootprint,
   orientedHalfExtents,
   sceneDetailReport,
+  strictWorldTriangleCount,
   shelfContents,
   shelfFrameParts,
   shelfGeometry,
@@ -192,6 +193,11 @@ describe('scene detail budget', () => {
     )
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(report.totalTriangles).toBeGreaterThan(report.baseTriangles)
+  })
+
+  it('includes the visible physical tape and FOR J. JSX meshes in the strict runtime budget', () => {
+    expect(strictWorldTriangleCount()).toBe(19948)
+    expect(strictWorldTriangleCount()).toBeLessThan(19950)
   })
 
   it('keeps draw calls moderate (instanced groups, not one per primitive)', () => {
@@ -737,8 +743,8 @@ describe('arcade manuals on the west bookcase (task 23.2)', () => {
     expect(report.totalTriangles - TASK_24_BASELINE).toBeLessThanOrEqual(100 + TASK_26_1_TRIANGLES + TASK_35_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
-    // Search targets reuse existing furniture geometry; only their interaction definitions change.
-    expect(INTERACTABLE_DEFS).toHaveLength(16) // 25.2 adds the Club Archive Notice, 33.1 the record player, search props and tokens
+    // Search targets, the three physical tapes and FOR J. add interaction definitions without new room colliders.
+    expect(INTERACTABLE_DEFS).toHaveLength(20)
     console.info(`[24.2] triangles ${report.totalTriangles} (delta from 19042 ${report.totalTriangles - TASK_24_BASELINE}), texture memory ${(report.textureMemoryBytes / 1048576).toFixed(3)} MiB`)
   })
 })

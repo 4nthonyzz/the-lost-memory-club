@@ -36,7 +36,7 @@ export interface ArcadeCabinetsProps {
   autoStartGameId?: string | null;
   /** Called when the coin cut finishes and the cabinet starts. */
   onStart?: (gameId: string) => void;
-  /** Quick win for demos. Only the development build shows it. */
+  /** Quick win for demos. App enables it only with ?dev=1. */
   allowSimulation: boolean;
   reducedDistortion?: boolean;
   muted?: boolean;

@@ -57,21 +57,13 @@ describe('collecting objects', () => {
 });
 
 describe('the VHS shelf', () => {
-  it('keeps only the first tape playable on a fresh run and shows the next gates', () => {
-    expect(deckOptions(createInitialState())).toEqual([
-      { kind: 'pickup', tapeId: FIRST_TAPE_ID },
-      { kind: 'locked', tapeId: SECOND_TAPE_ID },
-      { kind: 'locked', tapeId: THIRD_TAPE_ID },
-    ]);
+  it('does not offer uncollected tapes in the VCR menu', () => {
+    expect(deckOptions(createInitialState())).toEqual([]);
   });
 
-  it('keeps the next tape locked until the previous cabinet is won', () => {
+  it('offers only watched tapes already collected for replay', () => {
     const state = play(actOne.slice(0, 2));
-    expect(deckOptions(state)).toEqual([
-      { kind: 'locked', tapeId: SECOND_TAPE_ID },
-      { kind: 'locked', tapeId: THIRD_TAPE_ID },
-      { kind: 'replay', tapeId: FIRST_TAPE_ID },
-    ]);
+    expect(deckOptions(state)).toEqual([{ kind: 'replay', tapeId: FIRST_TAPE_ID }]);
   });
 
   it('does not offer Archive 09 after the first cabinet alone', () => {
@@ -79,9 +71,9 @@ describe('the VHS shelf', () => {
     expect(options.some((option) => option.kind === 'archive')).toBe(false);
   });
 
-  it('offers the box and Archive 09 once every cabinet is beaten', () => {
+  it('offers Archive 09 and only collected replays once every cabinet is beaten', () => {
     const options = deckOptions(play([...actOne, ...actTwo, ...actThree]));
-    expect(options.map((option) => option.kind)).toEqual(expect.arrayContaining(['box', 'archive']));
+    expect(options.map((option) => option.kind)).toEqual(['replay', 'replay', 'replay', 'archive']);
   });
 
   it('plays a held tape that is not watched yet before anything else', () => {
@@ -93,19 +85,19 @@ describe('the VHS shelf', () => {
 
 describe('objective line', () => {
   it('names the next step and never shows a raw id', () => {
-    expect(objectiveLine(createInitialState(), 'en')).toContain('take the first tape');
+    expect(objectiveLine(createInitialState(), 'en')).toContain('Search for Tape 1');
     expect(objectiveLine(play(actOne.slice(0, 1)), 'en')).toContain('find the clue');
     expect(objectiveLine(play(actOne.slice(0, 2)), 'en')).toContain('Capture the Polaroid');
     expect(objectiveLine(play(actOne.slice(0, 3)), 'en')).toContain('Play SNAKE.EXE');
-    expect(objectiveLine(play(actOne), 'en')).toContain('take tape 2');
-    expect(objectiveLine(play([...actOne, ...actTwo, ...actThree]), 'en')).toContain('Play Archive 09');
+    expect(objectiveLine(play(actOne), 'en')).toContain('Search for Tape 2');
+    expect(objectiveLine(play([...actOne, ...actTwo, ...actThree]), 'en')).toContain('Play ARCHIVE-09');
     for (const language of ['en', 'es'] as const) {
       expect(objectiveLine(play(actOne), language)).not.toMatch(/tape-00\d|archive-09|snake-001/);
     }
   });
 
   it('speaks Spanish on request', () => {
-    expect(objectiveLine(play(actOne), 'es')).toContain('recoge la cinta 2');
+    expect(objectiveLine(play(actOne), 'es')).toContain('Busca la Cinta 2');
   });
 });
 

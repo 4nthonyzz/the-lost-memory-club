@@ -124,7 +124,10 @@ function externalEnabled(s: ModeState, value: boolean): ModeResult {
   }
   // value true: first supplied value changes nothing else; false -> true needs a later gesture.
   if (first) return none({ ...s, inputEnabled: true });
-  return none({ ...s, inputEnabled: true, mode: 'capturePending', pointerLocked: false });
+  return {
+    state: { ...s, inputEnabled: true, mode: 'capturePending', pointerLocked: false },
+    effects: [{ type: 'CLEAR_INPUT' }, { type: 'FOCUS_CANVAS' }],
+  };
 }
 
 function resume(s: ModeState, byE: boolean): ModeResult {

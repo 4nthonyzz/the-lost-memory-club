@@ -2137,3 +2137,12 @@ export function sceneDetailReport(): SceneDetailReport {
     textureMemoryBytes: totalTextureMemoryBytes(),
   }
 }
+
+export const PHYSICAL_TAPE_TRIANGLES = GEOMETRY_TRIANGLES.box
+export const PHYSICAL_FOR_J_BOX_TRIANGLES = GEOMETRY_TRIANGLES.plane
+/** The JSX world removes the old three-box tape stack, cable block and three arcade glow decals. */
+export const REMOVED_SECONDARY_DECOR_TRIANGLES = 3 * GEOMETRY_TRIANGLES.box + GEOMETRY_TRIANGLES.box + 3 * GEOMETRY_TRIANGLES.plane
+/** Strict runtime budget: declared legacy detail minus removed JSX decor plus visible physical tape/box meshes. */
+export function strictWorldTriangleCount(): number {
+  return sceneDetailReport().totalTriangles - REMOVED_SECONDARY_DECOR_TRIANGLES + PHYSICAL_TAPE_TRIANGLES + PHYSICAL_FOR_J_BOX_TRIANGLES
+}

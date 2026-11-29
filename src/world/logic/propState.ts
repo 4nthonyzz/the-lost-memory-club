@@ -1,5 +1,6 @@
 // Pure module: world-local state of the interactable props (desk lamps and readable props).
 // Session-only: it lives in React state inside the world, is never persisted and is not part of GameState.
+import { FIRST_TAPE_ID, SECOND_TAPE_ID, SECRET_BOX_ID, THIRD_TAPE_ID } from '../../core/contracts';
 import { READABLE_COUNT, isReadableId, type CardPage } from './archiveDocuments';
 import { MUSIC_CATALOG } from '../audio/worldAudio';
 import type { InteractionTarget, LampId, PropInteractableId, ReadableId, SearchId, TokenId, TurntableId, Vec2 } from '../worldTypes';
@@ -86,7 +87,7 @@ export function reducePropInteract(s: PropState, id: PropInteractableId): PropSt
       message: { id, text: on ? LAMP_MESSAGES[id].on : LAMP_MESSAGES[id].off },
     };
   }
-  if (isSearchId(id) || isTokenId(id)) return { ...s, message: null };
+  if (isSearchId(id) || isTokenId(id) || id === FIRST_TAPE_ID || id === SECOND_TAPE_ID || id === THIRD_TAPE_ID || id === SECRET_BOX_ID) return { ...s, message: null };
   const read = s.read.has(id) ? s.read : new Set<ReadableId>([...s.read, id]);
   return { ...s, message: null, openCard: id, cardPage: 1, read };
 }
@@ -114,34 +115,46 @@ export function reduceTargetChange(s: PropState, target: InteractionTarget | nul
   return { ...s, message: null };
 }
 
-/** Prompt text of the turntable. `track` is the playing MUSIC_CATALOG index, or null when nothing is playing. */
-export function turntablePromptText(track: number | null): string {
+export function turntablePromptText(track: number | null, language: 'en' | 'es' = 'en'): string {
   const title = track === null ? undefined : MUSIC_CATALOG[track]?.title;
+  if (language === 'es') return title ? `Pulsa E para usar el tocadiscos de los 90 · Reproduciendo: ${title}` : 'Pulsa E para usar el tocadiscos de los 90';
   return title ? `Press E to use 1990s Turntable · Now playing: ${title}` : 'Press E to use 1990s Turntable';
 }
 
 /** Prompt text for a prop target given the current lamp state and, for the turntable, the playing track (null = none). */
 export function propPromptText(id: PropInteractableId, lampOn: Readonly<Record<LampId, boolean>>, playingTrack: number | null = null, language: 'en' | 'es' = 'en'): string {
-  if (id === 'record-player') return turntablePromptText(playingTrack);
-  if (isLampId(id)) return lampOn[id] ? 'Press E to turn off desk lamp' : 'Press E to turn on desk lamp';
+  if (id === 'record-player') return turntablePromptText(playingTrack, language);
+  if (isLampId(id)) {
+    if (language === 'es') return lampOn[id] ? 'Pulsa E para apagar la lámpara de escritorio' : 'Pulsa E para encender la lámpara de escritorio';
+    return lampOn[id] ? 'Press E to turn off desk lamp' : 'Press E to turn on desk lamp';
+  }
   if (id === 'filing-cabinet-a' || id === 'filing-cabinet-b') return language === 'es' ? 'Pulsa E para buscar en el archivador' : 'Press E to search the filing cabinet';
   if (id === 'couch') return language === 'es' ? 'Pulsa E para buscar entre los cojines' : 'Press E to search between the cushions';
   if (id === 'token-filing-a' || id === 'token-filing-b' || id === 'token-couch') return language === 'es' ? '[E] Recoger ficha' : '[E] Pick up token';
+  if (id === FIRST_TAPE_ID || id === SECOND_TAPE_ID || id === THIRD_TAPE_ID) {
+    const number = id.slice(-2);
+    return language === 'es' ? `[E] Recoger Cinta ${number}` : `[E] Pick up Tape ${number}`;
+  }
+  if (id === SECRET_BOX_ID) return language === 'es' ? '[E] Recoger caja FOR J.' : '[E] Pick up FOR J. box';
   if (!isReadableId(id)) return '';
+  if (language === 'es') {
+    switch (id) {
+      case 'manual-snake': return 'Pulsa E para leer: Manual de SNAKE.EXE';
+      case 'manual-maze': return 'Pulsa E para leer: Manual de LAST EXIT';
+      case 'manual-frequency': return 'Pulsa E para leer: Manual de DEAD FREQUENCY';
+      case 'desk-notebook': return 'Pulsa E para leer: Cuaderno de turnos';
+      case 'cork-board': return 'Pulsa E para examinar: Tablón de investigación';
+      case 'poster-shift': return "Pulsa E para inspeccionar: Cartel «La señal recuerda»";
+      case 'poster-archive': return 'Pulsa E para leer: Aviso del archivo del club';
+    }
+  }
   switch (id) {
-    case 'manual-snake':
-      return 'Press E to read: SNAKE.EXE Manual';
-    case 'manual-maze':
-      return 'Press E to read: LAST EXIT Manual';
-    case 'manual-frequency':
-      return 'Press E to read: DEAD FREQUENCY Manual';
-    case 'desk-notebook':
-      return 'Press E to read: Shift Log Notebook';
-    case 'cork-board':
-      return 'Press E to examine: Investigation Pinboard';
-    case 'poster-shift':
-      return "Press E to inspect: 'The Signal Remembers' Poster";
-    case 'poster-archive':
-      return 'Press E to read: Club Archive Notice';
+    case 'manual-snake': return 'Press E to read: SNAKE.EXE Manual';
+    case 'manual-maze': return 'Press E to read: LAST EXIT Manual';
+    case 'manual-frequency': return 'Press E to read: DEAD FREQUENCY Manual';
+    case 'desk-notebook': return 'Press E to read: Shift Log Notebook';
+    case 'cork-board': return 'Press E to examine: Investigation Pinboard';
+    case 'poster-shift': return "Press E to inspect: 'The Signal Remembers' Poster";
+    case 'poster-archive': return 'Press E to read: Club Archive Notice';
   }
 }

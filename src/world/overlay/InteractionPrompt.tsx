@@ -7,22 +7,27 @@ export const PROMPT_TEXT: Readonly<Record<StationId, string>> = {
   arcade: 'Press E to use the arcade cabinet',
 };
 
+const PROMPTS: Readonly<Record<'en' | 'es', Readonly<Record<StationId, string>>>> = {
+  en: PROMPT_TEXT,
+  es: {
+    vhs: 'Pulsa E para inspeccionar el televisor CRT',
+    arcade: 'Pulsa E para usar la recreativa',
+  },
+};
+
 const LAMPS_ON: Readonly<Record<LampId, boolean>> = { 'desk-lamp-left': true, 'desk-lamp-right': true };
 
 export interface InteractionPromptProps {
-  /** Station id or combined target currently targeted, or null/undefined when none. */
   target?: StationId | InteractionTarget | null;
-  /** Lamp states, used for the lamp prompt text. Absent means both lamps are on. */
   lampOn?: Readonly<Record<LampId, boolean>>;
-  /** MUSIC_CATALOG index of the track that is playing, or null/absent when none is. Used by the turntable prompt. */
   playingTrack?: number | null;
   language?: 'en' | 'es';
 }
 
 function promptFor(target: StationId | InteractionTarget | null | undefined, lampOn: Readonly<Record<LampId, boolean>>, playingTrack: number | null, language: 'en' | 'es'): string {
   if (!target) return '';
-  if (typeof target === 'string') return PROMPT_TEXT[target];
-  if (target.type === 'station') return PROMPT_TEXT[target.station.id];
+  if (typeof target === 'string') return PROMPTS[language][target];
+  if (target.type === 'station') return PROMPTS[language][target.station.id];
   return propPromptText(target.prop.id, lampOn, playingTrack, language);
 }
 
@@ -30,7 +35,7 @@ function promptFor(target: StationId | InteractionTarget | null | undefined, lam
 export function InteractionPrompt({ target, lampOn = LAMPS_ON, playingTrack = null, language = 'en' }: InteractionPromptProps) {
   const text = promptFor(target, lampOn, playingTrack, language);
   return (
-    <div className="world-prompt-region" role="status" aria-live="polite" aria-atomic="true">
+    <div className="world-prompt-region" role="status" aria-live="polite" aria-atomic="true" lang={language}>
       {text ? <span className="world-chip world-prompt">{text}</span> : null}
     </div>
   );

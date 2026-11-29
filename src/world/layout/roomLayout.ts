@@ -8,13 +8,14 @@
  * (polish pass, task 18.1) and faces +z. The arcade Station stands against the east wall of the
  * Arcade_Area and faces -x, toward both doorways.
  */
+import { FIRST_TAPE_ID, SECOND_TAPE_ID, SECRET_BOX_ID, THIRD_TAPE_ID, type WorldTapeId } from '../../core/contracts';
 import { PLAYER_RADIUS } from '../logic/constants';
 import { overlapsAny } from '../logic/collision';
 import type { Aabb, ArcadeGameKind, Facing, InteractableDef, ManualId, StationDef, Vec2 } from '../worldTypes';
 
 export interface PropDef {
   id: string;
-  kind: 'desk' | 'shelf' | 'station' | 'furniture' | 'detail';
+  kind: 'desk' | 'shelf' | 'station' | 'furniture' | 'detail' | 'tape' | 'box';
   /** Footprint on the floor plane. Doubles as the Collider when `solid`. */
   box: Aabb;
   /** Height of the box in metres (render hint only). */
@@ -107,6 +108,11 @@ const DESK = prop('reception-desk', 'desk', box(-1.5, 1.5, 1.2, 2.0), 1.0);
 const SHELF_A = prop('shelf-a', 'shelf', box(-5, -4.6, -2.6, -0.4), 2.2);
 const SHELF_B = prop('shelf-b', 'shelf', box(-5, -4.6, 0.4, 2.6), 2.2);
 const SHELF_C = prop('shelf-c', 'shelf', box(2, 4, 3.4, 4), 2.2, 3);
+const TAPE_MAYA = prop(FIRST_TAPE_ID, 'tape', box(-4.42, -4.20, -1.65, -1.42), 0.11, 1, false, undefined, { elevation: 1.28, facing: '+x' });
+const TAPE_LEO = prop(SECOND_TAPE_ID, 'tape', box(-4.42, -4.20, 1.25, 1.48), 0.11, 1, false, undefined, { elevation: 1.28, facing: '+x' });
+const TAPE_SAM = prop(THIRD_TAPE_ID, 'tape', box(-1.38, -1.12, -3.34, -3.10), 0.11, 3, false, undefined, { elevation: 1.52, facing: '+z' });
+/** The hidden FOR J. box sits on the visible front lip of the reception desk beside the TV. */
+const FOR_J_BOX = prop(SECRET_BOX_ID, 'box', box(-0.38, 0.38, 1.02, 1.25), 0.28, 1, false, undefined, { elevation: 1.0, facing: '-z' });
 
 /**
  * Central archive island (task 18.1): a wide 1990s wooden media console, 1.8 m x 0.6 m, front on the
@@ -218,6 +224,10 @@ const PROPS: readonly PropDef[] = Object.freeze([
   SHELF_A,
   SHELF_B,
   SHELF_C,
+  TAPE_MAYA,
+  TAPE_LEO,
+  TAPE_SAM,
+  FOR_J_BOX,
   VHS_PROP,
   FILING_A,
   FILING_B,
@@ -406,6 +416,32 @@ function tokenDef(id: 'token-filing-a' | 'token-filing-b' | 'token-couch', paren
   });
 }
 
+function tapeDef(id: WorldTapeId, parentId: string): InteractableDef {
+  const p = propById(id);
+  return Object.freeze({
+    id,
+    kind: 'tape' as const,
+    anchor: Object.freeze({ x: (p.box.minX + p.box.maxX) / 2, z: (p.box.minZ + p.box.maxZ) / 2 }),
+    collider: propById(parentId).box,
+    range: 1.8,
+    height: (p.elevation ?? 0) + p.height,
+    coneDeg: 70,
+  });
+}
+
+function secretBoxDef(): InteractableDef {
+  const p = propById(SECRET_BOX_ID);
+  return Object.freeze({
+    id: SECRET_BOX_ID,
+    kind: 'box' as const,
+    anchor: Object.freeze({ x: (p.box.minX + p.box.maxX) / 2, z: p.box.minZ - 0.04 }),
+    collider: DESK.box,
+    range: 1.8,
+    height: p.height,
+    coneDeg: 70,
+  });
+}
+
 /**
  * World-local interactable props (ten): the two desk lamps, the three manuals, then the desk notebook, the cork
  * board, the Memory_Shift poster, the Arcade_Area Club Archive Notice and the record player (33.1).
@@ -422,6 +458,10 @@ export const INTERACTABLE_DEFS: readonly InteractableDef[] = Object.freeze([
   tokenDef('token-filing-a', 'filing-cabinet-a', { x: -3.25, z: -3.35 }, 1.45),
   tokenDef('token-filing-b', 'filing-cabinet-b', { x: -1.25, z: -3.35 }, 1.45),
   tokenDef('token-couch', 'couch', { x: -3, z: 2.52 }, 0.58),
+  tapeDef(FIRST_TAPE_ID, 'shelf-a'),
+  tapeDef(SECOND_TAPE_ID, 'shelf-b'),
+  tapeDef(THIRD_TAPE_ID, 'filing-cabinet-b'),
+  secretBoxDef(),
   recordPlayerDef(),
 ]);
 /** Rough triangle estimate: 12 per box (walls, props, floor, ceiling). */

@@ -41,10 +41,10 @@ describe('EXTERNAL_ENABLED transitions', () => {
     expect(types(r.effects)).toEqual(['RELEASE_POINTER_LOCK', 'CLEAR_INPUT']);
   });
 
-  it('false -> true enters capturePending with no effects (no REQUEST_POINTER_LOCK)', () => {
+  it('false -> true enters capturePending, clears input, and focuses the world without requesting a lock', () => {
     const r = reduceMode(initialModeState(false), ext(true));
     expect(r.state).toMatchObject({ mode: 'capturePending', inputEnabled: true, pointerLocked: false });
-    expect(r.effects).toEqual([]);
+    expect(r.effects).toEqual([{ type: 'CLEAR_INPUT' }, { type: 'FOCUS_CANVAS' }]);
   });
 
   it('unchanged value is a no-op', () => {
@@ -116,7 +116,7 @@ describe('onInspect with supplied prop', () => {
     expect(r2.state.mode).toBe('inspecting');
     const r3 = reduceMode(r2.state, ext(true));
     expect(r3.state.mode).toBe('capturePending');
-    expect(r3.effects).toEqual([]);
+    expect(r3.effects).toEqual([{ type: 'CLEAR_INPUT' }, { type: 'FOCUS_CANVAS' }]);
   });
 
   it('LOCK_ACQUIRED clears keyboardLookHint', () => {

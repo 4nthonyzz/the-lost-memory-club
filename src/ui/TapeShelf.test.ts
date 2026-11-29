@@ -2,12 +2,12 @@
 import { createElement } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID } from '../core/contracts';
+import { FIRST_TAPE_ID, SECOND_TAPE_ID } from '../core/contracts';
 import type { DeckOption } from '../memories/storyFlow';
 import { TapeShelf } from './TapeShelf';
 
 const options: DeckOption[] = [
-  { kind: 'pickup', tapeId: SECOND_TAPE_ID },
+  { kind: 'replay', tapeId: SECOND_TAPE_ID },
   { kind: 'replay', tapeId: FIRST_TAPE_ID },
 ];
 
@@ -23,21 +23,13 @@ afterEach(() => {
 });
 
 describe('TapeShelf', () => {
-  it('lists the new tape and the replay with readable tape labels', () => {
+  it('lists only tapes already collected in the room', () => {
     renderShelf();
-    expect(screen.getByRole('button', { name: /Take and play: Tape 02/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Watch again: Tape 01/ })).toBeTruthy();
+    expect(screen.getByText('TAPE 02')).toBeTruthy();
+    expect(screen.getByText('TAPE 01')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /INSERT TAPE/ })).toHaveLength(2);
   });
 
-  it('shows blocked tapes as explicit non-interactive gates', () => {
-    renderShelf([
-      { kind: 'locked', tapeId: SECOND_TAPE_ID },
-      { kind: 'locked', tapeId: THIRD_TAPE_ID },
-    ]);
-    expect(screen.getByText(/Locked — Complete SNAKE\.EXE first \(Maya\u2019s memory\)/)).toBeTruthy();
-    expect(screen.getByText(/Locked — Complete SHADOW FIGHT first \(Leo\u2019s memory\)/)).toBeTruthy();
-    expect(screen.queryAllByRole('button', { name: /Locked/ })).toHaveLength(0);
-  });
   it('shows the captured Polaroid badge beside a replay and the pending hint otherwise', () => {
     renderShelf([
       { kind: 'replay', tapeId: FIRST_TAPE_ID },
@@ -47,32 +39,28 @@ describe('TapeShelf', () => {
     expect(screen.getByText(/Polaroid pending/)).toBeTruthy();
   });
 
-  it('takes the option with a click', () => {
+  it('inserts the selected collected tape', () => {
     const { onPick } = renderShelf();
-    fireEvent.click(screen.getByRole('button', { name: /Take and play: Tape 02/ }));
-    expect(onPick).toHaveBeenCalledWith({ kind: 'pickup', tapeId: SECOND_TAPE_ID });
+    fireEvent.click(screen.getAllByRole('button', { name: /INSERT TAPE/ })[0]!);
+    expect(onPick).toHaveBeenCalledWith({ kind: 'replay', tapeId: SECOND_TAPE_ID });
   });
 
-  it('takes the first new item with E, and ignores replays', () => {
-    const { onPick } = renderShelf([{ kind: 'replay', tapeId: FIRST_TAPE_ID }, { kind: 'box' }]);
-    fireEvent.keyDown(document.activeElement!, { key: 'e' });
-    expect(onPick).toHaveBeenCalledWith({ kind: 'box' });
-  });
-
-  it('does nothing on E when only replays are left', () => {
+  it('inserts the first collected tape with E', () => {
     const { onPick } = renderShelf([{ kind: 'replay', tapeId: FIRST_TAPE_ID }]);
     fireEvent.keyDown(document.activeElement!, { key: 'e' });
-    expect(onPick).not.toHaveBeenCalled();
+    expect(onPick).toHaveBeenCalledWith({ kind: 'replay', tapeId: FIRST_TAPE_ID });
   });
 
-  it('says so when nothing is on the shelf', () => {
-    renderShelf([]);
-    expect(screen.getByText('Nothing to play yet.')).toBeTruthy();
+  it('does nothing on E when no collected tapes are ready', () => {
+    const { onPick } = renderShelf([]);
+    fireEvent.keyDown(document.activeElement!, { key: 'e' });
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.getByText(/No collected tapes are ready/)).toBeTruthy();
   });
 
   it('closes from its button', () => {
     const { onClose } = renderShelf();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: /\[ESC\] Close/ }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,17 +1,14 @@
-export const PANEL_NOTICE_TEXT =
-  'Station request sent. Click the view or press Enter to continue exploring. Messages appear at the bottom of the screen.';
-export const PANEL_NOTICE_PASSIVE_TEXT =
-  'Station request sent. The view resumes when the panel closes. Messages appear at the bottom of the screen.';
+import type { WorldHudStrings } from './WorldOverlay';
 
 export interface PanelOpenNoticeProps {
-  /** True when the user can resume by click/Enter (inputEnabled prop absent). */
   canResume?: boolean;
+  strings: WorldHudStrings;
 }
 
-export function PanelOpenNotice({ canResume = true }: PanelOpenNoticeProps) {
+export function PanelOpenNotice({ canResume = true, strings }: PanelOpenNoticeProps) {
   return (
-    <div className="world-panel-notice">
-      <span className="world-chip">{canResume ? PANEL_NOTICE_TEXT : PANEL_NOTICE_PASSIVE_TEXT}</span>
+    <div className="world-panel-notice" lang={strings.language}>
+      <span className="world-chip">{canResume ? strings.panelNoticeActive : strings.panelNoticePassive}</span>
     </div>
   );
 }

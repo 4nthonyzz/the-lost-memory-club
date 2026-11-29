@@ -740,6 +740,38 @@
 .deck-shelf__row--locked { opacity: .82; }
 .deck-shelf__item--box { border-color: #8a5a7a; color: #f7cbe6; line-height: 1.4; }
 .deck-shelf__item--archive { border-color: #5a8a9a; color: #c9ecf7; line-height: 1.4; }
+
+/* -- 1998 VCR deck display --------------------------------------------------------------- */
+.deck-shelf--crt { width: min(620px, 94vw); max-width: min(620px, 94vw); gap: 16px; padding: 18px; border: 1px solid #313b4a; border-radius: 4px; background: #0b0e14; color: #d7e1e5; box-shadow: inset 0 0 0 2px #151d28, 0 0 26px rgba(95, 155, 175, .12); font-family: 'VT323', 'IBM Plex Mono', ui-monospace, monospace; }
+.deck-shelf__display { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 11px; border: 1px solid #39495a; background: #101722; box-shadow: inset 0 0 18px rgba(87, 148, 167, .08); }
+.deck-shelf__display::after { content: ''; position: absolute; pointer-events: none; }
+.deck-shelf__display-title, .deck-shelf__display-status { margin: 0; letter-spacing: .12em; text-transform: uppercase; }
+.deck-shelf__display-title { color: #c2d8df; font-size: 17px; }
+.deck-shelf__display-status { margin-top: 3px; color: #86b5bd; font-size: 13px; }
+.deck-shelf__close { min-height: 34px; padding: 5px 9px; border: 1px solid #66717e; border-radius: 2px; background: #151c25; color: #dce5e9; font: inherit; font-size: 14px; cursor: pointer; }
+.deck-shelf__close:hover, .deck-shelf__close:focus-visible { border-color: #c3e3e7; color: #fff; outline: 2px solid #7ac5cc; outline-offset: 2px; }
+.deck-shelf__title { display: none; }
+.deck-shelf--crt .deck-shelf__intro { color: #869ba4; font: 14px/1.25 'VT323', 'IBM Plex Mono', ui-monospace, monospace; }
+.deck-shelf--crt .deck-shelf__list { gap: 10px; }
+.deck-vhs-card { display: grid; grid-template-columns: 76px 1fr; min-height: 128px; overflow: hidden; border: 1px solid #465360; border-left: 4px solid var(--tape-accent, #8fd4dc); background: #121923; box-shadow: inset 0 0 20px rgba(0, 0, 0, .32); }
+.deck-vhs-card__spine { position: relative; display: grid; place-items: center; border-right: 1px solid #394957; background: linear-gradient(160deg, #e8e4d7, #a8a69e); }
+.deck-vhs-card__stripe { position: absolute; left: 0; right: 0; top: 34%; height: 18px; background: var(--tape-accent, #8fd4dc); box-shadow: 0 0 12px color-mix(in srgb, var(--tape-accent, #8fd4dc) 38%, transparent); }
+.deck-vhs-card__reel { position: absolute; width: 17px; height: 17px; border: 2px solid #4a5054; border-radius: 50%; background: #18212a; box-shadow: inset 0 0 0 3px #a8a69e; }
+.deck-vhs-card__reel--a { left: 16px; top: 13px; }
+.deck-vhs-card__reel--b { right: 16px; bottom: 13px; }
+.deck-vhs-card__body { display: grid; align-content: center; gap: 6px; padding: 12px 14px; }
+.deck-vhs-card__meta { display: flex; justify-content: space-between; gap: 10px; color: #8fa8b0; font-size: 13px; letter-spacing: .12em; }
+.deck-vhs-card__meta strong { color: var(--tape-accent, #8fd4dc); }
+.deck-vhs-card h3 { margin: 0; color: #e6ece9; font: 18px/1.05 'VT323', 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .04em; }
+.deck-vhs-card__status, .deck-vhs-card__photo { color: #9ab4ba; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.deck-vhs-card__photo { color: #f2c978; }
+.deck-vhs-card__insert { justify-self: start; min-height: 34px; padding: 6px 10px; border: 1px solid var(--tape-accent, #8fd4dc); border-radius: 2px; background: rgba(28, 48, 58, .7); color: #e7f4f2; font: 14px 'VT323', 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .08em; cursor: pointer; }
+.deck-vhs-card__insert:hover, .deck-vhs-card__insert:focus-visible { background: var(--tape-accent, #8fd4dc); color: #071016; outline: 2px solid #d5ffff; outline-offset: 2px; }
+.deck-shelf__empty-screen { display: grid; gap: 8px; min-height: 118px; place-items: center; align-content: center; border: 1px solid #304352; background: repeating-linear-gradient(0deg, rgba(111, 185, 199, .05) 0 2px, transparent 2px 6px), #0d1722; color: #83a9b5; text-align: center; }
+.deck-shelf__empty-screen strong { color: #a8d4da; font-size: 18px; letter-spacing: .16em; }
+.deck-shelf__empty-screen span { max-width: 42ch; padding: 0 14px; font: 14px/1.25 'VT323', 'IBM Plex Mono', ui-monospace, monospace; }
+.deck-shelf__key-hint { color: #718691; }
+
 .deck-shelf__item--replay { color: #c9b98f; }
 
 /* -- Arcade cabinets and mini games --------------------------------------------------------- */
@@ -796,6 +828,16 @@
 .inventory-strip__item { padding: 2px 5px; border: 1px solid #75623a; border-radius: 3px; color: #ffe1a1; background: rgba(83, 56, 20, .35); }
 .inventory-strip__empty { color: #6e7a85; }
 .inventory-strip__tokens { color: #88e9d2; }
+
+/* -- High-contrast world HUD -------------------------------------------------------------- */
+.hud-top-center { width: min(700px, calc(100% - 32px)); gap: 9px; }
+.hud-objective, .hud-hint { border: 1px solid #526573; background: rgba(9, 13, 22, .92); color: #edf7f5; font-size: 15px; line-height: 1.35; box-shadow: 0 3px 18px rgba(0, 0, 0, .28); }
+.hud-objective { padding: 9px 16px; }
+.hud-hint { padding: 8px 12px; }
+.operator-badge, .inventory-strip { border: 1px solid #526573; background: rgba(9, 13, 22, .92); color: #edf7f5; font-size: 13px; line-height: 1.35; }
+.operator-badge { border-left: 3px solid #d8a84b; }
+.inventory-strip__title { font-size: 12px; }
+.inventory-strip__item, .inventory-strip__tokens, .inventory-strip__label { font-size: 13px; }
 
 
 /* -- Animated CRT intro --------------------------------------------------------------------- */

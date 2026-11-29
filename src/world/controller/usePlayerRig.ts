@@ -14,7 +14,7 @@ import { CARD_CLOSE_DISTANCE, shouldCloseCard } from '../logic/propState';
 import { stepPlayer } from '../logic/playerStep';
 import { selectInteractionTargetAll } from '../logic/targeting';
 import { COLLIDERS, INTERACTABLE_DEFS, ROOM, STATION_DEFS } from '../layout/roomLayout';
-import type { InteractionTarget, Vec2 } from '../worldTypes';
+import type { InteractionTarget, InteractableDef, Vec2 } from '../worldTypes';
 import type { MouseDelta } from './usePointerLock';
 
 export interface UsePlayerRigOptions {
@@ -27,6 +27,8 @@ export interface UsePlayerRigOptions {
   onTargetChange?: (target: InteractionTarget | null) => void;
   /** True while the Memory_Shift look is on. Props with `requiresShift` (the poster) are targetable only then. */
   memoryShifted?: boolean;
+  /** Available world-local props. Omitted for standalone world tests, where the complete layout is targetable. */
+  interactables?: readonly InteractableDef[];
   /** Anchor of the prop whose Archive Document Card is open, or null. Read from a ref each frame, no React state. */
   getCardAnchor?: () => Vec2 | null;
   /** Called when the player walks beyond CARD_CLOSE_DISTANCE from the open card's anchor. Must be idempotent. */
@@ -71,7 +73,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
   const getTarget = useCallback((): InteractionTarget | null => targetRef.current, []);
 
   useFrame((state, delta) => {
-    const { heldKeysRef, consumeMouseDelta, clearEpochRef, getMode, onTargetChange, memoryShifted, getCardAnchor, onCardAutoClose } = optionsRef.current;
+    const { heldKeysRef, consumeMouseDelta, clearEpochRef, getMode, onTargetChange, memoryShifted, interactables, getCardAnchor, onCardAutoClose } = optionsRef.current;
     const camera = state.camera;
     let pos = posRef.current as Vec2;
 
@@ -117,7 +119,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
     jumpHeldRef.current = jumpHeld;
 
     if (mode !== 'inspecting') {
-      const target = selectInteractionTargetAll(pos, lookRef.current.yaw, STATION_DEFS, INTERACTABLE_DEFS, COLLIDERS, undefined, memoryShifted === true);
+      const target = selectInteractionTargetAll(pos, lookRef.current.yaw, STATION_DEFS, interactables ?? INTERACTABLE_DEFS, COLLIDERS, undefined, memoryShifted === true);
       if (!sameTarget(target, targetRef.current)) {
         targetRef.current = target;
         onTargetChange?.(target);

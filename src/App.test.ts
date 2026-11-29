@@ -30,6 +30,7 @@ vi.mock('./world/WorldScene', async () => {
       inputEnabled?: boolean;
       memoryShifted: boolean;
       onInspect: (station: 'vhs' | 'arcade') => void;
+      onWorldPropInteract?: (id: string) => void;
       endingCinematic?: string;
       onEndingCinematicDone?: () => void;
     }) => {
@@ -45,6 +46,9 @@ vi.mock('./world/WorldScene', async () => {
         { className: 'world-wrapper', tabIndex: 0 },
         ce('button', { type: 'button', onClick: () => props.onInspect('vhs') }, 'stub-vhs'),
         ce('button', { type: 'button', onClick: () => props.onInspect('arcade') }, 'stub-arcade'),
+        ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(FIRST_TAPE_ID) }, 'stub-tape-001'),
+        ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECOND_TAPE_ID) }, 'stub-tape-002'),
+        ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(THIRD_TAPE_ID) }, 'stub-tape-003'),
       );
     },
   };
@@ -196,9 +200,10 @@ describe('VHS shelf and Archive 09', () => {
     vi.useFakeTimers();
     seedRun();
     renderApp();
+    fireEvent.click(screen.getByText('stub-tape-001'));
     fireEvent.click(screen.getByText('stub-vhs'));
-    fireEvent.click(screen.getByRole('button', { name: /Recoger y reproducir: Cinta 01/ }));
-    act(() => vi.advanceTimersByTime(950));
+    fireEvent.click(screen.getByRole('button', { name: /INSERTAR CINTA/ }));
+    act(() => vi.advanceTimersByTime(650));
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Platina VHS');
     expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
   });
@@ -212,15 +217,15 @@ describe('VHS shelf and Archive 09', () => {
     });
     renderApp();
     fireEvent.click(screen.getByText('stub-vhs'));
-    expect(screen.getByRole('button', { name: /Recoger y reproducir: Cinta 02/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Reproducir Archivo 09/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /INSERTAR CINTA/ })[0]!).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /ARCHIVE-09/ })).toBeNull();
   });
 
   it('offers Archive 09 once the whole story is done', () => {
     completedStory({ restored: false, box: false });
     renderApp();
     fireEvent.click(screen.getByText('stub-vhs'));
-    expect(screen.getByRole('button', { name: /ARCHIVE-09/ })).toBeTruthy();
+    expect(screen.getByText('ARCHIVE-09')).toBeTruthy();
   });
 
   it('closes an arcade with Escape and returns focus to the world', () => {

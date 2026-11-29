@@ -202,6 +202,13 @@ export const materials = {
   doorFrame: lambert('#3b2a1d'),
   /** VHS cassettes. Flat colours are the no-canvas fallback; with the vhsShell texture the multiplier is a lifted tone of the same hue (task 22.1). */
   tapeBlack: lambert('#2a2d36'),
+  tapeMaya: lambert('#bd4e71'),
+  tapeLeo: lambert('#4f9eb6'),
+  tapeSam: lambert('#d1773f'),
+  tapeGlowMaya: new MeshBasicMaterial({ color: '#5ce1e6', transparent: true, opacity: 0.92 }),
+  tapeGlowLeo: new MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.92 }),
+  tapeGlowSam: new MeshBasicMaterial({ color: '#ff5c5c', transparent: true, opacity: 0.92 }),
+  forJGlow: new MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.98 }),
   tapeBlue: lambert('#2a4aa0'),
   tapeLabel: lambert('#d8d2b8'),
   cabinet: lambert('#5a1f7a'),
