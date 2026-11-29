@@ -31,7 +31,7 @@ vi.mock('./scene/Room', () => ({ Room: () => null }));
 vi.mock('./scene/Stations', () => ({ Stations: () => null }));
 vi.mock('@react-three/fiber', () => {
   const gl = { domElement: document.createElement('canvas') };
-  return { useThree: (sel: (s: unknown) => unknown) => sel({ gl }) };
+  return { useThree: (sel: (s: unknown) => unknown) => sel({ gl }), useFrame: () => undefined };
 });
 vi.mock('./controller/usePlayerRig', async () => {
   const { useEffect } = await import('react');

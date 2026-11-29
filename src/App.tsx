@@ -12,6 +12,7 @@ import { gameReducer, loadGameState, saveGameState } from './core/gameReducer';
 import {
   ACT_LINKS,
   canChooseEnding,
+  canUnlockArcade,
   isSecretEndingEligible,
   memberTitleKey,
   runSeconds,
@@ -164,7 +165,7 @@ export function App() {
   const introActive = !state.introCompleted && introPhase >= 0 && introPhase < 3;
   const showPlayScreen = introPhase === -1 && !state.introCompleted;
   const archiveRestored = isArchiveRestored(state);
-  const unlockedGames = ACT_LINKS.filter((link, index) => state.discoveredClues.includes(link.clueId) && (index === 0 || state.completedArcades.includes(ACT_LINKS[index - 1]!.gameId))).map((link) => link.gameId);
+  const unlockedGames = ACT_LINKS.filter((link) => canUnlockArcade(state, link.gameId)).map((link) => link.gameId);
   const arcadeDone = state.completedArcades.length > 0;
   const journal = buildJournalModel(state, progressFor(session), language);
   const endings = localizeEndings(unlockedEndingIds(state), language);
@@ -180,6 +181,7 @@ export function App() {
     state.collectedTapes.includes(FIRST_TAPE_ID) ? language === 'es' ? 'Maya no fue la última en salir. La cinta dice que fui yo quien cerró la puerta.' : 'Maya was not the last to leave. The tape says I was the one who locked the door.' : null,
     state.capturedPhotos.length > 0 ? language === 'es' ? `Polaroids reveladas: ${state.capturedPhotos.length}/3. Cada foto contradice la anterior.` : `Polaroids developed: ${state.capturedPhotos.length}/3. Each photo contradicts the last.` : null,
     state.searchedWorldProps.length > 0 ? language === 'es' ? `Muebles inspeccionados: ${state.searchedWorldProps.length}. Las notas nombran a Maya, Leo y Sam.` : `Furniture searched: ${state.searchedWorldProps.length}. The notes name Maya, Leo and Sam.` : null,
+    ...state.worldTokenLoreSeen.map((tokenId) => flow.world.searchFeedback[tokenId]).filter((line): line is string => Boolean(line)),
   ].filter((line): line is string => line !== null);
 
   /* ── Opening sequence: each phase owns its timer, so a phase change never cancels another phase ── */
@@ -291,7 +293,11 @@ export function App() {
     setHandNonce((value) => value + 1);
     const audio = createActionAudio();
     if (!muted) audio.play(action === 'coin' ? 'coin' : action === 'search' ? 'clunk' : 'vcr');
+    const coinDropTimer = action === 'coin' && !muted && !reducedDistortion
+      ? window.setTimeout(() => audio.play('coin-drop'), 720)
+      : null;
     window.setTimeout(() => {
+      if (coinDropTimer !== null) window.clearTimeout(coinDropTimer);
       audio.close();
       setHandAction('idle');
     }, reducedDistortion ? 0 : duration);
@@ -485,14 +491,14 @@ export function App() {
     setStation(null);
     setZoomTarget('arcade');
     setZoomPhase('entering');
-    triggerHand('coin', 900);
+    triggerHand('coin', 1000);
     dispatch({ type: 'ARCADE_STARTED', gameId });
     if (arcadeTimerRef.current) clearTimeout(arcadeTimerRef.current);
     arcadeTimerRef.current = window.setTimeout(() => {
       setHandAction('idle');
       setZoomPhase('held');
       setStation('arcade');
-    }, reducedDistortion ? 250 : 900);
+    }, reducedDistortion ? 250 : 1000);
   }
 
   function loseArcade(gameId: string) {
@@ -664,12 +670,13 @@ export function App() {
       )}
 
       {!showPlayScreen && (
-        <div className="hud-objective" role="status" translate="no">
-          {objective}
+        <div className="hud-top-center">
+          <div className="hud-objective" role="status" translate="no">
+            {objective}
+          </div>
+          {!stationOpen && !introActive && zoomPhase === null && <div className="hud-hint">{flow.hud.hint}</div>}
         </div>
       )}
-
-      {!showPlayScreen && !stationOpen && !introActive && zoomPhase === null && <div className="hud-hint">{flow.hud.hint}</div>}
 
       {notice && (
         <div className="hud-status" role="status">
@@ -763,6 +770,7 @@ export function App() {
               <EndingScreen
                 language={language}
                 reducedDistortion={reducedDistortion}
+                muted={muted}
                 endings={endings}
                 chosenId={state.chosenEnding}
                 secretMissing={secretMissing}

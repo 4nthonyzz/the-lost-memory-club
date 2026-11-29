@@ -1,5 +1,5 @@
 import { MEMORY_ID, SECRET_BOX_ID, type GameEvent, type GameState } from '../core/contracts';
-import { ACT_LINKS, canCollectSecretBox, canCollectTape, canRestoreArchive } from '../core/progression';
+import { ACT_LINKS, allArcadesWon, canCollectSecretBox, canCollectTape, canRestoreArchive } from '../core/progression';
 import { ACTS, ARCHIVE_TAPE } from './fragments/memoryCatalog';
 import { tapeTitle } from './fragments/narrativeText';
 import type { Language } from './i18n';
@@ -10,7 +10,9 @@ export { isSecretEndingEligible, unlockedEndingIds } from '../core/progression';
 /** One thing the TV shelf can offer the player. */
 export type DeckOption =
   | { kind: 'pickup'; tapeId: string }
+  | { kind: 'locked'; tapeId: string }
   | { kind: 'box' }
+  | { kind: 'locked-box' }
   | { kind: 'archive' }
   | { kind: 'replay'; tapeId: string };
 
@@ -50,13 +52,16 @@ export function unwatchedHeldTape(state: GameState): TapeDefinition | null {
   return null;
 }
 
-/** Everything the shelf inside the VHS deck can offer right now, in story order. */
+/** Everything the shelf inside the VHS deck can offer right now, in story order. Locked entries stay visible so the next gate is never mysterious. */
 export function deckOptions(state: GameState): DeckOption[] {
   const options: DeckOption[] = [];
   for (const link of ACT_LINKS) {
-    if (canCollectTape(state, link.tapeId)) options.push({ kind: 'pickup', tapeId: link.tapeId });
+    if (state.collectedTapes.includes(link.tapeId)) continue;
+    options.push(canCollectTape(state, link.tapeId) ? { kind: 'pickup', tapeId: link.tapeId } : { kind: 'locked', tapeId: link.tapeId });
   }
-  if (canCollectSecretBox(state)) options.push({ kind: 'box' });
+  if (allArcadesWon(state) && !state.collectedSecrets.includes(SECRET_BOX_ID)) {
+    options.push(canCollectSecretBox(state) ? { kind: 'box' } : { kind: 'locked-box' });
+  }
   if (canRestoreArchive(state)) options.push({ kind: 'archive' });
   for (const link of ACT_LINKS) {
     if (state.collectedTapes.includes(link.tapeId) && isWatched(state, link.tapeId)) {
@@ -103,6 +108,11 @@ export function objectiveLine(state: GameState, language: Language): string {
       return es
         ? `${number}. Reproduce la cinta ${number} y encuentra la pista`
         : `${number}. Play tape ${number} and find the clue`;
+    }
+    if (!isTapePhotoCaptured(state, link.tapeId)) {
+      return es
+        ? `${number}. Captura la Polaroid del recuerdo de ${number === 1 ? 'Maya' : number === 2 ? 'Leo' : 'Sam'}`
+        : `${number}. Capture the Polaroid of ${number === 1 ? 'Maya' : number === 2 ? 'Leo' : 'Sam'}'s memory`;
     }
     if (!state.completedArcades.includes(link.gameId)) {
       return es ? `${number}. Juega ${game} en la recreativa [E]` : `${number}. Play ${game} in the arcade [E]`;

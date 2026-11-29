@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import type { Mesh, MeshBasicMaterial } from 'three';
 import type { EndingId } from '../../core/contracts';
 
 export const ENDING_CINEMATIC_MS = 2800;
@@ -38,19 +39,47 @@ function Ghost({ name, position, color, strength }: { name: string; position: [n
   );
 }
 
-function CtrScreen({ progress }: { progress: number }) {
-  const shutdown = Math.max(0, (progress - 0.55) / 0.45);
-  const vertical = shutdown < 0.45 ? 1 - shutdown / 0.45 : 0.006;
-  const horizontal = shutdown < 0.72 ? 1 : 1 - Math.min(1, (shutdown - 0.72) / 0.28);
+function CtrScreen({ endingId, startedRef }: { endingId: EndingId; startedRef: { current: number } }) {
+  const meshRef = useRef<Mesh | null>(null);
+  const materialRef = useRef<MeshBasicMaterial | null>(null);
+
+  useFrame(() => {
+    const mesh = meshRef.current;
+    const material = materialRef.current;
+    if (!mesh || !material) return;
+    const progress = Math.min(1, Math.max(0, (performance.now() - startedRef.current) / ENDING_CINEMATIC_MS));
+    const shutdown = endingId === 'bittersweet-dawn' ? Math.max(0, (progress - 0.55) / 0.45) : 0;
+    const vertical = endingId === 'bittersweet-dawn' ? shutdown < 0.45 ? 1 - shutdown / 0.45 : 0.006 : 1;
+    const horizontal = endingId === 'bittersweet-dawn' && shutdown >= 0.72 ? 1 - Math.min(1, (shutdown - 0.72) / 0.28) : 1;
+    const opacity = endingId === 'archivists-truth' ? Math.max(0.2, 0.94 - progress * 0.52) : shutdown >= 0.98 ? 0 : 0.92;
+    mesh.scale.set(horizontal, vertical, 1);
+    material.opacity = opacity;
+    material.color.set(endingId === 'forever-1998' ? '#a72d58' : endingId === 'archivists-truth' ? '#f5d48a' : shutdown < 0.08 ? '#fffdf0' : '#d7f8ff');
+  });
+
   return (
-    <mesh position={[0, 1.25, -1.48]} scale={[horizontal, vertical, 1]}>
+    <mesh ref={meshRef} position={[0, 1.25, -1.48]}>
       <planeGeometry args={[1.28, 0.55]} />
-      <meshBasicMaterial color={shutdown < 0.08 ? '#fffdf0' : '#d7f8ff'} transparent opacity={shutdown >= 0.98 ? 0 : 0.92} />
+      <meshBasicMaterial ref={materialRef} color="#d7f8ff" transparent opacity={0.92} />
     </mesh>
   );
 }
 
-/** World-space ending beat. No HTML panel is used while the room physically reacts. */
+function Interference({ progress }: { progress: number }) {
+  const opacity = 0.2 + Math.abs(Math.sin(progress * 38)) * 0.3;
+  return (
+    <group>
+      {[0.98, 1.1, 1.25, 1.4, 1.54].map((y, index) => (
+        <mesh key={y} position={[index % 2 === 0 ? -0.02 : 0.02, y, -1.455]} scale={[1, 1, 1]}>
+          <planeGeometry args={[1.25, 0.012 + (index % 2) * 0.01]} />
+          <meshBasicMaterial color={index % 2 === 0 ? '#ff315c' : '#24d9ff'} transparent opacity={opacity} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** World-space ending beat. Each ending has its own CRT behavior before the member card appears. */
 export function EndingCinematic({ endingId, onDone }: EndingCinematicProps) {
   const startedRef = useRef(0);
   const { camera } = useThree((state) => ({ camera: state.camera }));
@@ -62,21 +91,20 @@ export function EndingCinematic({ endingId, onDone }: EndingCinematicProps) {
   }, [endingId, onDone]);
 
   useFrame(() => {
-    const progress = Math.min(1, (performance.now() - startedRef.current) / ENDING_CINEMATIC_MS);
-    const target = endingId === 'bittersweet-dawn' ? { x: 0, y: 1.25, z: -0.85 } : { x: 0, y: 1.25, z: -0.95 };
+    const target = { x: 0, y: 1.25, z: endingId === 'bittersweet-dawn' ? -0.85 : -0.95 };
     camera.position.x += (target.x - camera.position.x) * 0.035;
     camera.position.y += (target.y - camera.position.y) * 0.035;
     camera.position.z += (target.z - camera.position.z) * 0.035;
     camera.lookAt(target.x, target.y, target.z - 0.5);
-    void progress;
   });
 
-  const ghostStrength = endingId === 'forever-1998' ? 0.95 : endingId === 'archivists-truth' ? 0.58 : 0;
+  const ghostStrength = endingId === 'forever-1998' ? 0.95 : 0;
   const warm = endingId !== 'forever-1998';
   return (
     <group>
-      <CtrScreen progress={Math.min(1, (performance.now() - startedRef.current) / ENDING_CINEMATIC_MS)} />
-      <pointLight position={[0, 2.4, -0.3]} color={warm ? '#ffd4a0' : '#ff315a'} intensity={endingId === 'bittersweet-dawn' ? 1.8 : 0.9} distance={5} />
+      <CtrScreen endingId={endingId} startedRef={startedRef} />
+      {endingId === 'forever-1998' && <Interference progress={0} />}
+      <pointLight position={[0, 2.4, -0.3]} color={endingId === 'archivists-truth' ? '#ffe1a0' : warm ? '#ffd4a0' : '#ff315a'} intensity={endingId === 'bittersweet-dawn' ? 1.8 : 1.1} distance={5} />
       {endingId === 'forever-1998' && <pointLight position={[1.5, 1.8, -0.7]} color="#24d9ff" intensity={1.2} distance={4} />}
       {FRIENDS.map((friend) => (
         <Ghost key={friend.name} {...friend} strength={ghostStrength} />

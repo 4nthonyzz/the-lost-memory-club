@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import './ui.css';
 import { createIntroAudio } from '../memories/audio/introAudio';
-import { getFlowStrings } from './flowStrings';
+import { getFlowStrings, type ArcadeKind } from './flowStrings';
 import type { Language } from './preferences';
 
 export interface MemoryUnlockedCardProps {
@@ -12,17 +12,61 @@ export interface MemoryUnlockedCardProps {
   onClose: () => void;
 }
 
-const FRIENDS = [
-  { name: 'MAYA', color: '#ff7aa8' },
-  { name: 'LEO', color: '#ffc04d' },
-  { name: 'SAM', color: '#6fe0a8' },
-  { name: 'JULIAN', color: '#7ab8ff' },
-] as const;
+function sceneKindForMachine(machine: string): ArcadeKind {
+  if (machine.includes('SNAKE')) return 'snake';
+  if (machine.includes('SHADOW')) return 'shadow';
+  return 'dead';
+}
 
-/** Evidence card shown after a cabinet win. The reveal is the memory, not a generic success modal. */
+function MemoryScene({ kind }: { kind: ArcadeKind }) {
+  if (kind === 'snake') {
+    return (
+      <div className="memory-scene memory-scene--snake">
+        <div className="memory-scene__window memory-scene__window--one"><i /><i /><i /></div>
+        <div className="memory-scene__window memory-scene__window--two"><i /><i /><i /></div>
+        <div className="memory-scene__tape-reel memory-scene__tape-reel--left" />
+        <div className="memory-scene__tape-reel memory-scene__tape-reel--right" />
+        <div className="memory-scene__tape-strip">REWIND // CUT 1997</div>
+        <div className="memory-scene__edit-mark">JULIAN // OLD FOOTAGE</div>
+      </div>
+    );
+  }
+
+  if (kind === 'shadow') {
+    return (
+      <div className="memory-scene memory-scene--shadow">
+        <div className="memory-scene__corridor-line memory-scene__corridor-line--left" />
+        <div className="memory-scene__corridor-line memory-scene__corridor-line--right" />
+        <div className="memory-scene__back-door">EXIT</div>
+        <div className="memory-scene__generator"><span /><span /><span /></div>
+        <div className="memory-scene__sparks"><i /><i /><i /><i /></div>
+        <div className="memory-scene__silhouette">LEO</div>
+        <div className="memory-scene__warning">DON&apos;T TOUCH THE CABLE</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="memory-scene memory-scene--dead">
+      <div className="memory-scene__smoke memory-scene__smoke--one" />
+      <div className="memory-scene__smoke memory-scene__smoke--two" />
+      <div className="memory-scene__radio">
+        <span className="memory-scene__radio-light memory-scene__radio-light--red" />
+        <span className="memory-scene__radio-light memory-scene__radio-light--green" />
+        <span className="memory-scene__radio-needle" />
+      </div>
+      <div className="memory-scene__call">SAM // HELP</div>
+      <div className="memory-scene__archive-pulse">ARCHIVE-09 ACTIVE</div>
+    </div>
+  );
+}
+
+/** Evidence card shown after a cabinet win. Each chapter has its own visual evidence scene. */
 export function MemoryUnlockedCard({ language, machine, reducedDistortion, muted = false, onClose }: MemoryUnlockedCardProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const strings = getFlowStrings(language);
+  const kind = sceneKindForMachine(machine);
+  const scene = strings.memory.scene[kind];
   useEffect(() => {
     closeRef.current?.focus();
     const audio = createIntroAudio();
@@ -31,31 +75,15 @@ export function MemoryUnlockedCard({ language, machine, reducedDistortion, muted
   }, [muted, reducedDistortion]);
   const spanish = language === 'es';
   return (
-    <section className={`memory-unlocked memory-unlocked--impact${reducedDistortion ? ' memory-unlocked--calm' : ''}`} role="dialog" aria-modal="true" aria-label={spanish ? 'Memoria recuperada' : 'Recovered memory'} lang={language}>
+    <section className={`memory-unlocked memory-unlocked--impact memory-unlocked--${kind}${reducedDistortion ? ' memory-unlocked--calm' : ''}`} role="dialog" aria-modal="true" aria-label={spanish ? 'Memoria recuperada' : 'Recovered memory'} lang={language}>
       <p className="memory-unlocked__stamp" translate="no">{strings.memory.recoveredStamp}</p>
       <p className="memory-unlocked__eyebrow">{spanish ? 'EXPEDIENTE DE EVIDENCIA ANALÓGICA' : 'ANALOG EVIDENCE FILE'}</p>
-      <div className="memory-unlocked__stage" aria-hidden="true">
-        <div className="memory-unlocked__flash" />
-        <div className="memory-unlocked__cabinet">
-          <span className="memory-unlocked__marquee">{machine}</span>
-          <span className="memory-unlocked__screen" />
-        </div>
-        <div className="memory-unlocked__crew">
-          {FRIENDS.map((friend, index) => (
-            <div key={friend.name} className={`memory-unlocked__friend memory-unlocked__friend--${index}`} style={{ ['--friend' as string]: friend.color }}>
-              <span className="memory-unlocked__head" />
-              <span className="memory-unlocked__body" />
-              <span className="memory-unlocked__arm memory-unlocked__arm--l" />
-              <span className="memory-unlocked__arm memory-unlocked__arm--r" />
-              <span className="memory-unlocked__name">{friend.name}</span>
-            </div>
-          ))}
-        </div>
+      <div className="memory-unlocked__stage" aria-label={scene.title} role="img">
+        <MemoryScene kind={kind} />
       </div>
+      <p className="memory-unlocked__scene-title">{scene.title}</p>
       <p className="memory-unlocked__evidence">{strings.memory.evidence(machine)}</p>
-      <p className="memory-unlocked__text">
-        {spanish ? `${machine}: los cuatro gritando el r\u00e9cord, chocando los cinco y abraz\u00e1ndose. Una Polaroid nueva cuelga en el corcho.` : `${machine}: all four shouting the high score, high-fiving and hugging. A new Polaroid is pinned to the cork board.`}
-      </p>
+      <p className="memory-unlocked__scene-caption">{scene.caption}</p>
       <p className="memory-unlocked__lore">{strings.memory.lore(machine)}</p>
       <button ref={closeRef} type="button" className="memory-unlocked__button memory-unlocked__button--neon" onClick={onClose}>
         {spanish ? 'Continuar' : 'Continue'}

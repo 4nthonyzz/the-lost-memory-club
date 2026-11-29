@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import './ui.css';
+import { ACT_LINKS } from '../core/progression';
 import { photoIdForTape, shelfTapeLabel, type DeckOption } from '../memories/storyFlow';
 import { getFlowStrings } from './flowStrings';
 import type { Language } from './preferences';
@@ -18,8 +19,14 @@ function labelFor(option: DeckOption, language: Language): string {
   switch (option.kind) {
     case 'pickup':
       return `${strings.pickup}: ${shelfTapeLabel(option.tapeId, language)}`;
+    case 'locked': {
+      const act = ACT_LINKS.find((link) => link.tapeId === option.tapeId)?.act ?? 0;
+      return strings.lockedBy(act);
+    }
     case 'box':
       return strings.box;
+    case 'locked-box':
+      return strings.boxLocked;
     case 'archive':
       return `${strings.archive}: ${strings.archiveLabel}`;
     case 'replay':
@@ -28,11 +35,15 @@ function labelFor(option: DeckOption, language: Language): string {
 }
 
 function keyOf(option: DeckOption): string {
-  return option.kind === 'pickup' || option.kind === 'replay' ? `${option.kind}:${option.tapeId}` : option.kind;
+  return option.kind === 'pickup' || option.kind === 'replay' || option.kind === 'locked' ? `${option.kind}:${option.tapeId}` : option.kind;
 }
 
 function tapeIdFor(option: DeckOption): string | null {
   return option.kind === 'pickup' || option.kind === 'replay' ? option.tapeId : null;
+}
+
+function isInteractive(option: DeckOption): option is Extract<DeckOption, { kind: 'pickup' | 'box' | 'archive' | 'replay' }> {
+  return option.kind === 'pickup' || option.kind === 'box' || option.kind === 'archive' || option.kind === 'replay';
 }
 
 /** The shelf inside the deck, including the Polaroid state for every tape. */
@@ -45,7 +56,8 @@ export function TapeShelf({ language, options, capturedPhotos = [], onPick, onCl
     firstRef.current?.focus();
   }, []);
 
-  const newOptions = options.filter((option) => option.kind !== 'replay');
+  const newOptions = options.filter((option) => option.kind !== 'replay' && option.kind !== 'locked' && option.kind !== 'locked-box');
+  const firstInteractiveKey = newOptions[0] ? keyOf(newOptions[0]) : null;
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key.toLowerCase() !== 'e') return;
@@ -64,19 +76,25 @@ export function TapeShelf({ language, options, capturedPhotos = [], onPick, onCl
         <p className="deck-shelf__empty">{strings.empty}</p>
       ) : (
         <ul className="deck-shelf__list">
-          {options.map((option, index) => {
+          {options.map((option) => {
             const tapeId = tapeIdFor(option);
             const captured = tapeId !== null && capturedPhotos.includes(photoIdForTape(tapeId));
             return (
-              <li key={keyOf(option)} className="deck-shelf__row">
-                <button
-                  ref={index === 0 ? firstRef : undefined}
-                  type="button"
-                  className={`deck-shelf__item deck-shelf__item--${option.kind}`}
-                  onClick={() => onPick(option)}
-                >
-                  {labelFor(option, language)}
-                </button>
+              <li key={keyOf(option)} className={`deck-shelf__row${isInteractive(option) ? '' : ' deck-shelf__row--locked'}`}>
+                {isInteractive(option) ? (
+                  <button
+                    ref={keyOf(option) === firstInteractiveKey ? firstRef : undefined}
+                    type="button"
+                    className={`deck-shelf__item deck-shelf__item--${option.kind}`}
+                    onClick={() => onPick(option)}
+                  >
+                    {labelFor(option, language)}
+                  </button>
+                ) : (
+                  <div className="deck-shelf__item deck-shelf__item--locked" aria-disabled="true">
+                    {labelFor(option, language)}
+                  </div>
+                )}
                 {tapeId !== null && (
                   <span className={`deck-shelf__polaroid${captured ? ' deck-shelf__polaroid--captured' : ''}`}>
                     {captured ? strings.polaroidCaptured : strings.polaroidPending}

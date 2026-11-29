@@ -34,6 +34,7 @@ export const createInitialState = (): GameState => ({
   collectedSecrets: [],
   searchedWorldProps: [],
   collectedWorldTokens: [],
+  worldTokenLoreSeen: [],
   arcadeTokens: 0,
   calendarDate: CALENDAR_START_DATE,
   introCompleted: false,
@@ -99,6 +100,7 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
       return {
         ...state,
         collectedWorldTokens: [...state.collectedWorldTokens, event.tokenId],
+        worldTokenLoreSeen: state.worldTokenLoreSeen.includes(event.tokenId) ? state.worldTokenLoreSeen : [...state.worldTokenLoreSeen, event.tokenId],
         arcadeTokens: Math.min(3, state.arcadeTokens + 1),
       };
 
@@ -112,8 +114,9 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
       return { ...state, restoredMemories: [...state.restoredMemories, MEMORY_ID], endingUnlocked: true };
 
     case 'PHOTO_CAPTURED': {
+      const link = ACT_LINKS.find((entry) => entry.tapeId === event.tapeId);
       const photo = `${event.tapeId}:${event.photoId}`;
-      if (!state.collectedTapes.includes(event.tapeId) || event.photoId !== `${event.tapeId}-memory`) return state;
+      if (!link || !state.collectedTapes.includes(event.tapeId) || !state.discoveredClues.includes(link.clueId) || event.photoId !== `${event.tapeId}-memory`) return state;
       if (state.capturedPhotos.includes(photo)) return state;
       return { ...state, capturedPhotos: [...state.capturedPhotos, photo] };
     }
@@ -188,6 +191,7 @@ export function parseSave(raw: string | null): GameState {
   const collectedSecrets = isStringList(snapshot.collectedSecrets) ? snapshot.collectedSecrets : [];
   const searchedWorldProps = isStringList(snapshot.searchedWorldProps) ? snapshot.searchedWorldProps : [];
   const collectedWorldTokens = isStringList(snapshot.collectedWorldTokens) ? snapshot.collectedWorldTokens : [];
+  const savedLore = isStringList(snapshot.worldTokenLoreSeen) ? snapshot.worldTokenLoreSeen : [];
   const savedFailures = isRecord(snapshot.arcadeFailures) ? snapshot.arcadeFailures : {};
   const isVersion2 = snapshot.version === 2;
 
@@ -200,11 +204,9 @@ export function parseSave(raw: string | null): GameState {
   for (const link of ACT_LINKS) {
     if (collectedTapes.includes(link.tapeId)) facts.push({ type: 'TAPE_COLLECTED', tapeId: link.tapeId });
     if (discoveredClues.includes(link.clueId)) facts.push({ type: 'VHS_CLUE_FOUND', tapeId: link.tapeId, clueId: link.clueId });
+    const photo = `${link.tapeId}:${link.tapeId}-memory`;
+    if (capturedPhotos.includes(photo) || (snapshot.version === 1 && completedArcades.includes(link.gameId))) facts.push({ type: 'PHOTO_CAPTURED', tapeId: link.tapeId, photoId: `${link.tapeId}-memory` });
     if (completedArcades.includes(link.gameId)) facts.push({ type: 'ARCADE_WON', gameId: link.gameId, score: 0 });
-  }
-  for (const photo of capturedPhotos) {
-    const separator = photo.indexOf(':');
-    if (separator > 0) facts.push({ type: 'PHOTO_CAPTURED', tapeId: photo.slice(0, separator), photoId: photo.slice(separator + 1) });
   }
   if (collectedSecrets.includes(SECRET_BOX_ID)) facts.push({ type: 'SECRET_BOX_COLLECTED', boxId: SECRET_BOX_ID });
   for (const propId of searchedWorldProps) facts.push({ type: 'WORLD_PROP_SEARCHED', propId });
@@ -221,7 +223,7 @@ export function parseSave(raw: string | null): GameState {
     if (ACT_LINKS.some((link) => link.gameId === gameId) && isNumber(count) && count >= 0) arcadeFailures[gameId] = Math.floor(count);
   }
   const savedTokens = isNumber(snapshot.arcadeTokens) ? Math.min(3, Math.max(0, Math.floor(snapshot.arcadeTokens))) : rebuilt.arcadeTokens;
-  return { ...rebuilt, arcadeFailures, arcadeTokens: savedTokens };
+  return { ...rebuilt, capturedPhotos: rebuilt.capturedPhotos.filter((photo) => capturedPhotos.includes(photo)), worldTokenLoreSeen: [...new Set([...rebuilt.worldTokenLoreSeen, ...savedLore])].filter((id) => (WORLD_TOKEN_IDS as readonly string[]).includes(id)), arcadeFailures, arcadeTokens: savedTokens };
 }
 
 export function loadGameState(): GameState {

@@ -48,18 +48,21 @@ describe('story gates', () => {
     expect(ACT_LINKS[2]!.gameId).toBe(DEAD_FREQUENCY_GAME_ID);
   });
 
-  it('offers the first tape at the start and the next tape only after the previous clue', () => {
+  it('offers the next tape only after the previous arcade is won', () => {
     const fresh = createInitialState();
     expect(canCollectTape(fresh, FIRST_TAPE_ID)).toBe(true);
     expect(canCollectTape(fresh, SECOND_TAPE_ID)).toBe(false);
     const afterClueOne = { ...fresh, collectedTapes: [FIRST_TAPE_ID], discoveredClues: ['crt-frequency'] };
-    expect(canCollectTape(afterClueOne, SECOND_TAPE_ID)).toBe(true);
-    expect(canCollectTape(afterClueOne, FIRST_TAPE_ID)).toBe(false);
+    expect(canCollectTape(afterClueOne, SECOND_TAPE_ID)).toBe(false);
+    const afterSnake = { ...afterClueOne, capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`], completedArcades: [SNAKE_GAME_ID] };
+    expect(canCollectTape(afterSnake, SECOND_TAPE_ID)).toBe(true);
+    expect(canCollectTape(afterSnake, FIRST_TAPE_ID)).toBe(false);
   });
 
-  it('unlocks each cabinet only with its own clue', () => {
-    const clueOne = { ...createInitialState(), discoveredClues: ['crt-frequency'] };
-    expect(canUnlockArcade(clueOne, SNAKE_GAME_ID)).toBe(true);
+  it('unlocks each cabinet only after its clue and Polaroid', () => {
+    const clueOne = { ...createInitialState(), collectedTapes: [FIRST_TAPE_ID], discoveredClues: ['crt-frequency'] };
+    expect(canUnlockArcade(clueOne, SNAKE_GAME_ID)).toBe(false);
+    expect(canUnlockArcade({ ...clueOne, capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`] }, SNAKE_GAME_ID)).toBe(true);
     expect(canUnlockArcade(clueOne, DEAD_FREQUENCY_GAME_ID)).toBe(false);
   });
 

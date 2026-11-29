@@ -46,10 +46,11 @@ export interface WorldOverlayProps {
   onToggleAudio?: () => void;
   language?: 'en' | 'es';
   notebookLines?: readonly string[];
+  handAction?: 'idle' | 'search' | 'vcr' | 'vcr-eject' | 'coin';
 }
 
 /** Rendered inside the World_Wrapper; never covers the App status line. */
-export function WorldOverlay({ mode, target = null, lampOn, message = null, card = null, cardPage = 1, onCardPage, track = 0, playingTrack = null, onTrack, notesRead, canResume = true, keyboardLookHint = false, audioMuted = false, onToggleAudio, language = 'en', notebookLines = [] }: WorldOverlayProps) {
+export function WorldOverlay({ mode, target = null, lampOn, message = null, card = null, cardPage = 1, onCardPage, track = 0, playingTrack = null, onTrack, notesRead, canResume = true, keyboardLookHint = false, audioMuted = false, onToggleAudio, language = 'en', notebookLines = [], handAction = 'idle' }: WorldOverlayProps) {
   const inspecting = mode === 'inspecting';
   return (
     <div className="world-overlay">
@@ -62,6 +63,7 @@ export function WorldOverlay({ mode, target = null, lampOn, message = null, card
       {keyboardLookHint && !inspecting ? <KeyboardLookHint /> : null}
       {notesRead !== undefined && !inspecting ? <NotesCounter read={notesRead} /> : null}
       {onToggleAudio ? <AudioBadge muted={audioMuted} onToggle={onToggleAudio} /> : null}
+      {handAction === 'coin' ? <div className="world-hand-cue" role="status" translate="no">◉ INSERT COIN</div> : null}
       <ControlsHint />
     </div>
   );

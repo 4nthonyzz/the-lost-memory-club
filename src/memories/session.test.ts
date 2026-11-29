@@ -47,16 +47,19 @@ function detectionsFrom(actions: TransportAction[]): ClueDetection[] {
 const ACT_ONE: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: FIRST_TAPE_ID, photoId: `${FIRST_TAPE_ID}-memory` },
   { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: DEMO_ARCADE_SCORE },
 ];
 const ACT_TWO: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: SECOND_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: SECOND_TAPE_ID, clueId: SECOND_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: SECOND_TAPE_ID, photoId: `${SECOND_TAPE_ID}-memory` },
   { type: 'ARCADE_WON', gameId: SHADOW_FIGHT_GAME_ID, score: DEMO_ARCADE_SCORE },
 ];
 const ACT_THREE: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: THIRD_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: THIRD_TAPE_ID, clueId: THIRD_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: THIRD_TAPE_ID, photoId: `${THIRD_TAPE_ID}-memory` },
   { type: 'ARCADE_WON', gameId: DEAD_FREQUENCY_GAME_ID, score: DEMO_ARCADE_SCORE },
 ];
 

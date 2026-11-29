@@ -25,16 +25,19 @@ function play(events: GameEvent[]): GameState {
 const actOne: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: FIRST_TAPE_ID, photoId: `${FIRST_TAPE_ID}-memory` },
   { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 10 },
 ];
 const actTwo: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: SECOND_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: SECOND_TAPE_ID, clueId: SECOND_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: SECOND_TAPE_ID, photoId: `${SECOND_TAPE_ID}-memory` },
   { type: 'ARCADE_WON', gameId: SHADOW_FIGHT_GAME_ID, score: 10 },
 ];
 const actThree: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: THIRD_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: THIRD_TAPE_ID, clueId: THIRD_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: THIRD_TAPE_ID, photoId: `${THIRD_TAPE_ID}-memory` },
   { type: 'ARCADE_WON', gameId: DEAD_FREQUENCY_GAME_ID, score: 10 },
 ];
 
@@ -54,14 +57,19 @@ describe('collecting objects', () => {
 });
 
 describe('the VHS shelf', () => {
-  it('offers only the first tape on a fresh run', () => {
-    expect(deckOptions(createInitialState())).toEqual([{ kind: 'pickup', tapeId: FIRST_TAPE_ID }]);
+  it('keeps only the first tape playable on a fresh run and shows the next gates', () => {
+    expect(deckOptions(createInitialState())).toEqual([
+      { kind: 'pickup', tapeId: FIRST_TAPE_ID },
+      { kind: 'locked', tapeId: SECOND_TAPE_ID },
+      { kind: 'locked', tapeId: THIRD_TAPE_ID },
+    ]);
   });
 
-  it('offers the next tape and a replay after the first clue, but no archive', () => {
-    const state = play([...actOne.slice(0, 2)]);
+  it('keeps the next tape locked until the previous cabinet is won', () => {
+    const state = play(actOne.slice(0, 2));
     expect(deckOptions(state)).toEqual([
-      { kind: 'pickup', tapeId: SECOND_TAPE_ID },
+      { kind: 'locked', tapeId: SECOND_TAPE_ID },
+      { kind: 'locked', tapeId: THIRD_TAPE_ID },
       { kind: 'replay', tapeId: FIRST_TAPE_ID },
     ]);
   });
@@ -87,7 +95,8 @@ describe('objective line', () => {
   it('names the next step and never shows a raw id', () => {
     expect(objectiveLine(createInitialState(), 'en')).toContain('take the first tape');
     expect(objectiveLine(play(actOne.slice(0, 1)), 'en')).toContain('find the clue');
-    expect(objectiveLine(play(actOne.slice(0, 2)), 'en')).toContain('Play SNAKE.EXE');
+    expect(objectiveLine(play(actOne.slice(0, 2)), 'en')).toContain('Capture the Polaroid');
+    expect(objectiveLine(play(actOne.slice(0, 3)), 'en')).toContain('Play SNAKE.EXE');
     expect(objectiveLine(play(actOne), 'en')).toContain('take tape 2');
     expect(objectiveLine(play([...actOne, ...actTwo, ...actThree]), 'en')).toContain('Play Archive 09');
     for (const language of ['en', 'es'] as const) {

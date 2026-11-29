@@ -24,7 +24,7 @@ describe('PlayScreen language selector', () => {
 
   it('updates the cover copy when rendered in English', () => {
     render(createElement(PlayScreen, { language: 'en', reducedDistortion: true, onPlay: vi.fn(), onLanguageChange: vi.fn() }));
-    expect(screen.getByText('Some memories should stay forgotten.')).toBeTruthy();
+    expect(screen.getByText(/Ten years after the fire at Midnight Rentals/)).toBeTruthy();
     expect(screen.getByText('Click or press Enter / Space')).toBeTruthy();
   });
 });

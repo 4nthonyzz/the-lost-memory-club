@@ -34,6 +34,14 @@ export const ACT_LINKS: readonly ActLink[] = [
 /** Photos needed for the secret ending. Each tape offers one Polaroid while its clue window plays. */
 export const SECRET_POLAROIDS_REQUIRED = 3;
 
+export function photoIdForTape(tapeId: string): string {
+  return `${tapeId}:${tapeId}-memory`;
+}
+
+export function isTapePhotoCaptured(state: GameState, tapeId: string): boolean {
+  return state.capturedPhotos.includes(photoIdForTape(tapeId));
+}
+
 export type SecretRequirement =
   | { kind: 'tape'; tapeId: string }
   | { kind: 'arcade'; gameId: string }
@@ -55,26 +63,26 @@ export function canRestoreArchive(state: GameState): boolean {
   return allCluesFound(state) && allArcadesWon(state);
 }
 
-/** A tape can be taken only after the clue of the previous act. Already collected tapes cannot be taken again. */
+/** A tape can be taken only after the previous arcade chapter is won. Already collected tapes cannot be taken again. */
 export function canCollectTape(state: GameState, tapeId: string): boolean {
   const index = ACT_LINKS.findIndex((link) => link.tapeId === tapeId);
   if (index < 0 || state.collectedTapes.includes(tapeId)) return false;
   if (index === 0) return true;
-  return state.discoveredClues.includes(ACT_LINKS[index - 1]!.clueId);
+  return state.completedArcades.includes(ACT_LINKS[index - 1]!.gameId);
 }
 
-/** A cabinet is playable once the clue of its act is found. */
+/** A cabinet is playable only after its tape, clue and Polaroid, plus the previous cabinet, are complete. */
 export function canUnlockArcade(state: GameState, gameId: string): boolean {
   const index = ACT_LINKS.findIndex((entry) => entry.gameId === gameId);
   if (index < 0) return false;
   const link = ACT_LINKS[index]!;
-  if (!state.discoveredClues.includes(link.clueId)) return false;
+  if (!state.collectedTapes.includes(link.tapeId) || !state.discoveredClues.includes(link.clueId) || !isTapePhotoCaptured(state, link.tapeId)) return false;
   return index === 0 || state.completedArcades.includes(ACT_LINKS[index - 1]!.gameId);
 }
 
-/** The hidden box appears on the shelf once the three cabinets are beaten. */
+/** The hidden box appears after the three cabinets and all three tape Polaroids are complete. */
 export function canCollectSecretBox(state: GameState): boolean {
-  return allArcadesWon(state) && !state.collectedSecrets.includes(SECRET_BOX_ID);
+  return allArcadesWon(state) && state.capturedPhotos.length >= SECRET_POLAROIDS_REQUIRED && !state.collectedSecrets.includes(SECRET_BOX_ID);
 }
 
 /** Everything still missing for Final 3, in story order. Empty means the secret ending is eligible. */

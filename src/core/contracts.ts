@@ -53,6 +53,7 @@ export interface GameState {
   collectedSecrets: string[];
   searchedWorldProps: string[];
   collectedWorldTokens: string[];
+  worldTokenLoreSeen: string[];
   /** Arcade tokens found in the archive. The first tape reveals three easy tokens. */
   arcadeTokens: number;
   calendarDate: string;

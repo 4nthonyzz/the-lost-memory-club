@@ -1,4 +1,4 @@
-export type ActionCue = 'clunk' | 'polaroid' | 'coin' | 'vcr' | 'error';
+export type ActionCue = 'clunk' | 'polaroid' | 'coin' | 'coin-drop' | 'vcr' | 'error' | 'crt-pop' | 'crt-overload' | 'crt-tune';
 
 export interface ActionTone {
   readonly type: 'tone' | 'noise';
@@ -25,6 +25,29 @@ export function actionCuePlan(cue: ActionCue): readonly ActionTone[] {
       return [
         { type: 'tone', start: 0, duration: 0.12, frequency: 880, gain: 0.18 },
         { type: 'tone', start: 0.11, duration: 0.18, frequency: 1320, gain: 0.14 },
+      ];
+    case 'coin-drop':
+      return [
+        { type: 'noise', start: 0, duration: 0.05, frequency: 140, gain: 0.2 },
+        { type: 'tone', start: 0.02, duration: 0.1, frequency: 1760, gain: 0.12 },
+        { type: 'tone', start: 0.09, duration: 0.14, frequency: 990, gain: 0.1 },
+      ];
+    case 'crt-pop':
+      return [
+        { type: 'noise', start: 0, duration: 0.06, frequency: 1200, gain: 0.12 },
+        { type: 'tone', start: 0.04, duration: 0.22, frequency: 220, gain: 0.2 },
+      ];
+    case 'crt-overload':
+      return [
+        { type: 'noise', start: 0, duration: 0.35, frequency: 2800, gain: 0.12 },
+        { type: 'tone', start: 0.02, duration: 0.24, frequency: 110, gain: 0.16 },
+        { type: 'tone', start: 0.16, duration: 0.3, frequency: 640, gain: 0.1 },
+      ];
+    case 'crt-tune':
+      return [
+        { type: 'noise', start: 0, duration: 0.16, frequency: 1800, gain: 0.08 },
+        { type: 'tone', start: 0.12, duration: 0.32, frequency: 440, gain: 0.1 },
+        { type: 'tone', start: 0.36, duration: 0.5, frequency: 660, gain: 0.1 },
       ];
     case 'error':
       return [

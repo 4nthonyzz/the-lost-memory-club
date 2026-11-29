@@ -358,10 +358,10 @@ function WorldInteractive({
           onContextLost={handleContextLost}
           onContextRestored={clearTimer}
         />
-        {handAction && handAction !== 'idle' ? <FirstPersonHand action={handAction} nonce={handNonce ?? 0} reducedDistortion={reducedDistortion} /> : null}
+        <FirstPersonHand action={handAction ?? 'idle'} nonce={handNonce ?? 0} reducedDistortion={reducedDistortion} />
         {endingCinematic ? <EndingCinematic endingId={endingCinematic} onDone={onEndingCinematicDone!} /> : null}
       </WorldCanvas>
-      <WorldOverlay mode={input.mode} target={target} lampOn={propState.lampOn} message={propState.message} card={propState.openCard} cardPage={propState.cardPage} onCardPage={onCardPage} track={audioTrack.track} playingTrack={audioTrack.playing ? audioTrack.track : null} onTrack={selectTrack} notesRead={propState.read.size} canResume={inputEnabled === undefined} keyboardLookHint={input.keyboardLookHint} audioMuted={audioMuted} onToggleAudio={onToggleMute} language={language} notebookLines={notebookLines} />
+      <WorldOverlay mode={input.mode} target={target} lampOn={propState.lampOn} message={propState.message} card={propState.openCard} cardPage={propState.cardPage} onCardPage={onCardPage} track={audioTrack.track} playingTrack={audioTrack.playing ? audioTrack.track : null} onTrack={selectTrack} notesRead={propState.read.size} canResume={inputEnabled === undefined} keyboardLookHint={input.keyboardLookHint} audioMuted={audioMuted} onToggleAudio={onToggleMute} language={language} notebookLines={notebookLines} handAction={handAction} />
     </div>
   );
 }

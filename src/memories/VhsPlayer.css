@@ -1,4 +1,10 @@
 .vhs-player {
+  position: relative;
+  left: 50%;
+  width: min(560px, 92vw);
+  max-width: min(560px, 92vw);
+  box-sizing: border-box;
+  transform: translateX(-50%);
   --vhs-accent: #8fd4dc;
   --vhs-glow: rgba(120, 190, 230, 0.35);
   display: grid;

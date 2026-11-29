@@ -24,6 +24,7 @@ function play(events: GameEvent[]): GameState {
 
 const collect: GameEvent = { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID };
 const clue: GameEvent = { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID };
+const photoOne: GameEvent = { type: 'PHOTO_CAPTURED', tapeId: FIRST_TAPE_ID, photoId: `${FIRST_TAPE_ID}-memory` };
 const win: GameEvent = { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 10 };
 const restore: GameEvent = { type: 'MEMORY_RESTORED', memoryId: MEMORY_ID };
 
@@ -31,9 +32,11 @@ const restore: GameEvent = { type: 'MEMORY_RESTORED', memoryId: MEMORY_ID };
 const laterActs: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: SECOND_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: SECOND_TAPE_ID, clueId: SECOND_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: SECOND_TAPE_ID, photoId: `${SECOND_TAPE_ID}-memory` },
   { type: 'ARCADE_WON', gameId: SHADOW_FIGHT_GAME_ID, score: 10 },
   { type: 'TAPE_COLLECTED', tapeId: THIRD_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: THIRD_TAPE_ID, clueId: THIRD_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: THIRD_TAPE_ID, photoId: `${THIRD_TAPE_ID}-memory` },
   { type: 'ARCADE_WON', gameId: DEAD_FREQUENCY_GAME_ID, score: 10 },
 ];
 const polaroids: GameEvent[] = [FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID].map((tapeId) => ({
@@ -42,8 +45,8 @@ const polaroids: GameEvent[] = [FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID].ma
   photoId: `${tapeId}-memory`,
 }));
 const box: GameEvent = { type: 'SECRET_BOX_COLLECTED', boxId: SECRET_BOX_ID };
-const archiveOpen: GameEvent[] = [collect, clue, win, ...laterActs, restore];
-const completeStory: GameEvent[] = [collect, clue, win, ...laterActs, restore, box, ...polaroids];
+const archiveOpen: GameEvent[] = [collect, clue, photoOne, win, ...laterActs, restore];
+const completeStory: GameEvent[] = [collect, clue, photoOne, win, ...laterActs, restore, box, ...polaroids];
 
 const allSecrets = ACTS.map((act) => act.secret.id);
 const fullProgress: ExtraProgress = {
@@ -67,7 +70,7 @@ describe('evaluateNarrativeState with GameState v1', () => {
     const statusAfter = (events: GameEvent[]) => evaluateNarrativeState(play(events)).acts[0]!.status;
     expect(statusAfter([collect])).toBe('tape-collected');
     expect(statusAfter([collect, clue])).toBe('clue-found');
-    expect(statusAfter([collect, clue, win])).toBe('completed');
+    expect(statusAfter([collect, clue, photoOne, win])).toBe('completed');
   });
 
   it('unlocks the journal fragments as progress is recorded', () => {
@@ -87,7 +90,7 @@ describe('evaluateNarrativeState with GameState v1', () => {
 
   it('opens act 2 only after act 1 is completed', () => {
     expect(evaluateNarrativeState(play([collect, clue])).acts[1]!.status).toBe('locked');
-    const completed = evaluateNarrativeState(play([collect, clue, win]));
+    const completed = evaluateNarrativeState(play([collect, clue, photoOne, win]));
     expect(completed.acts.map((entry) => entry.status)).toEqual(['completed', 'available', 'locked']);
     expect(completed.nextObjective).toContain('23:41');
   });
@@ -119,14 +122,14 @@ describe('evaluateNarrativeState with GameState v1', () => {
   });
 
   it('is deterministic', () => {
-    const state = play([collect, clue, win]);
+    const state = play([collect, clue, photoOne, win]);
     expect(evaluateNarrativeState(state, fullProgress)).toEqual(evaluateNarrativeState(state, fullProgress));
   });
 });
 
 describe('evaluateNarrativeState with extra progress', () => {
   it('completes acts 2 and 3 from the extra progress', () => {
-    const result = evaluateNarrativeState(play([collect, clue, win]), fullProgress);
+    const result = evaluateNarrativeState(play([collect, clue, photoOne, win]), fullProgress);
     expect(result.acts.map((entry) => entry.status)).toEqual(['completed', 'completed', 'completed']);
     expect(result.nextObjective).toBe('Restore Archive 09 at the CRT.');
   });
@@ -152,7 +155,7 @@ describe('evaluateNarrativeState with extra progress', () => {
   });
 
   it('does not unlock the secret ending before archive-09 is restored', () => {
-    const result = evaluateNarrativeState(play([collect, clue, win]), fullProgress);
+    const result = evaluateNarrativeState(play([collect, clue, photoOne, win]), fullProgress);
     expect(result.unlockedEndings).toEqual([]);
     expect(result.secrets.eligible).toBe(false);
   });
@@ -195,12 +198,12 @@ describe('narrativeFor', () => {
     expect(stage([])).toBe('dormant');
     expect(stage([collect])).toBe('stirring');
     expect(stage([collect, clue])).toBe('watching');
-    expect(stage([collect, clue, win])).toBe('shifted');
+    expect(stage([collect, clue, photoOne, win])).toBe('shifted');
     expect(stage(archiveOpen)).toBe('archive-open');
   });
 
   it('never decreases distortion as progress grows and stays within 0..1', () => {
-    const chain: GameEvent[][] = [[], [collect], [collect, clue], [collect, clue, win], archiveOpen];
+    const chain: GameEvent[][] = [[], [collect], [collect, clue], [collect, clue, photoOne, win], archiveOpen];
     const values = chain.map((events) => narrativeFor(play(events)).distortion);
     expect(values[0]).toBe(0);
     for (let index = 1; index < values.length; index += 1) {

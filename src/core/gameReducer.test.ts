@@ -23,18 +23,21 @@ const apply = (state: GameState, events: readonly GameEvent[]): GameState =>
 const ACT_ONE: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: FIRST_TAPE_ID, photoId: `${FIRST_TAPE_ID}-memory` },
   { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-couch' },
   { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 1200 },
 ];
 const ACT_TWO: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: SECOND_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: SECOND_TAPE_ID, clueId: SECOND_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: SECOND_TAPE_ID, photoId: `${SECOND_TAPE_ID}-memory` },
   { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-filing-a' },
   { type: 'ARCADE_WON', gameId: SHADOW_FIGHT_GAME_ID, score: 900 },
 ];
 const ACT_THREE: GameEvent[] = [
   { type: 'TAPE_COLLECTED', tapeId: THIRD_TAPE_ID },
   { type: 'VHS_CLUE_FOUND', tapeId: THIRD_TAPE_ID, clueId: THIRD_CLUE_ID },
+  { type: 'PHOTO_CAPTURED', tapeId: THIRD_TAPE_ID, photoId: `${THIRD_TAPE_ID}-memory` },
   { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-filing-b' },
   { type: 'ARCADE_WON', gameId: DEAD_FREQUENCY_GAME_ID, score: 800 },
 ];
@@ -70,6 +73,7 @@ describe('game foundation state contracts', () => {
     state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-couch' });
     expect(state.arcadeTokens).toBe(1);
     state = gameReducer(state, { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID });
+    state = gameReducer(state, { type: 'PHOTO_CAPTURED', tapeId: FIRST_TAPE_ID, photoId: `${FIRST_TAPE_ID}-memory` });
     state = gameReducer(state, { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 10 });
     expect(state.arcadeTokens).toBe(0);
   });
@@ -81,6 +85,7 @@ describe('game foundation state contracts', () => {
   it('spends a token on a failed cabinet and lets the return slot restore one', () => {
     let state = gameReducer(createInitialState(), { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID });
     state = gameReducer(state, { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID });
+    state = gameReducer(state, { type: 'PHOTO_CAPTURED', tapeId: FIRST_TAPE_ID, photoId: `${FIRST_TAPE_ID}-memory` });
     state = gameReducer(state, { type: 'WORLD_TOKEN_COLLECTED', tokenId: 'token-couch' });
     state = gameReducer(state, { type: 'ARCADE_FAILED', gameId: SNAKE_GAME_ID });
     expect(state.arcadeTokens).toBe(0);
@@ -121,7 +126,7 @@ describe('game foundation state contracts', () => {
   });
 
   it('accepts only the Polaroid id each tape offers', () => {
-    const withTape = apply(createInitialState(), ACT_ONE.slice(0, 1));
+    const withTape = apply(createInitialState(), ACT_ONE.slice(0, 2));
     expect(gameReducer(withTape, { type: 'PHOTO_CAPTURED', tapeId: FIRST_TAPE_ID, photoId: 'friends' })).toEqual(withTape);
     const shot = gameReducer(withTape, { type: 'PHOTO_CAPTURED', tapeId: FIRST_TAPE_ID, photoId: `${FIRST_TAPE_ID}-memory` });
     expect(shot.capturedPhotos).toEqual([`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`]);

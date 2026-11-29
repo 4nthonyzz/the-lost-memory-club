@@ -100,13 +100,13 @@ function seedRun(overrides: Record<string, unknown> = {}): void {
 }
 
 /** Every gate open except the optional extras, which the test turns off one by one. */
-function completedStory(extra: { photos?: boolean; box?: boolean; restored?: boolean } = {}): void {
+function completedStory(extra: { box?: boolean; restored?: boolean } = {}): void {
   seedRun({
     collectedTapes: TAPES,
     discoveredClues: CLUES,
     completedArcades: GAMES,
     restoredMemories: extra.restored === false ? [] : [MEMORY_ID],
-    capturedPhotos: extra.photos === false ? [] : PHOTOS,
+    capturedPhotos: PHOTOS,
     collectedSecrets: extra.box === false ? [] : [SECRET_BOX_ID],
     calendarDate: '31-09-98',
   });
@@ -146,7 +146,7 @@ describe('opening sequence', () => {
   it('switches the cover language before starting the run', () => {
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'ENGLISH' }));
-    expect(screen.getByText('Some memories should stay forgotten.')).toBeTruthy();
+    expect(screen.getByText(/Ten years after the fire at Midnight Rentals/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'ENGLISH' }).getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -165,7 +165,7 @@ describe('opening sequence', () => {
     act(() => {
       vi.advanceTimersByTime(2200);
     });
-    expect(screen.getByText(/volviste a olvidar/)).toBeTruthy();
+    expect(screen.getByText(/Julian, otra vez aquí/)).toBeTruthy();
     expect(world.inputEnabled).toBe(false);
 
     act(() => {
@@ -208,6 +208,7 @@ describe('VHS shelf and Archive 09', () => {
       collectedTapes: [FIRST_TAPE_ID],
       discoveredClues: [FIRST_CLUE_ID],
       completedArcades: [SNAKE_GAME_ID],
+      capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`],
     });
     renderApp();
     fireEvent.click(screen.getByText('stub-vhs'));
@@ -216,14 +217,14 @@ describe('VHS shelf and Archive 09', () => {
   });
 
   it('offers Archive 09 once the whole story is done', () => {
-    completedStory({ restored: false, photos: false, box: false });
+    completedStory({ restored: false, box: false });
     renderApp();
     fireEvent.click(screen.getByText('stub-vhs'));
-    expect(screen.getByRole('button', { name: /Reproducir Archivo 09/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /ARCHIVE-09/ })).toBeTruthy();
   });
 
   it('closes an arcade with Escape and returns focus to the world', () => {
-    seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID] });
+    seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID], capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`] });
     renderApp();
     fireEvent.click(screen.getByText('stub-arcade'));
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Recreativas');
@@ -235,11 +236,10 @@ describe('VHS shelf and Archive 09', () => {
 
 describe('endings, Final 3 and the member card', () => {
   it('lists the secret ending as locked with readable missing items, never raw ids', () => {
-    completedStory({ photos: false, box: false });
+    completedStory({ box: false });
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
     const locked = document.querySelector('.ending__choice--locked')?.textContent ?? '';
-    expect(locked).toContain('3 Polaroids an\u00f3malas (0/3)');
     expect(locked).toContain('Caja de Julian y Maya');
     expect(locked).not.toMatch(/tape-00\d/);
     expect(locked).not.toMatch(/julian-maya-box/);
@@ -247,12 +247,13 @@ describe('endings, Final 3 and the member card', () => {
 
   it('keeps the chosen scene on screen until the player continues to the card', () => {
     vi.useFakeTimers();
-    completedStory({ photos: false, box: false });
+    completedStory({ box: false });
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
     fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
     act(() => vi.advanceTimersByTime(2800));
     expect(screen.getByRole('heading', { name: '1 de Octubre' })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1800));
     expect(screen.queryByRole('dialog', { name: 'Credencial de socio' })).toBeNull();
     expect(savedState().chosenEnding).toBe('bittersweet-dawn');
 
@@ -268,6 +269,7 @@ describe('endings, Final 3 and the member card', () => {
     fireEvent.click(screen.getByRole('button', { name: /Escuchar el mensaje de FOR J/ }));
     act(() => vi.advanceTimersByTime(2800));
     expect(screen.getByRole('heading', { name: 'Lo que dec\u00eda FOR J.' })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1800));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar a la credencial' }));
     expect(document.querySelector('.member-card__title')?.textContent).toContain('El Que Escuch\u00f3 FOR J.');
     expect(savedState().chosenEnding).toBe('archivists-truth');

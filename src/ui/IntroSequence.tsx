@@ -116,8 +116,7 @@ function drawWake(context: CanvasRenderingContext2D, elapsed: number, reducedDis
 
 /** Canvas CRT intro: the DOM subtitle and skip control remain accessible over the animation. */
 export function IntroSequence({ phase, language, reducedDistortion, onSkip }: IntroSequenceProps) {
-  const flow = getFlowStrings(language);
-  const strings = flow.intro;
+  const strings = getFlowStrings(language).intro;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const className = ['intro-sequence', `intro-sequence--${phase}`, reducedDistortion ? 'intro-sequence--reduced' : ''].filter(Boolean).join(' ');
 
@@ -144,13 +143,14 @@ export function IntroSequence({ phase, language, reducedDistortion, onSkip }: In
       <button type="button" className="intro-skip" onClick={onSkip}>
         {strings.skip}
       </button>
+      <p className="intro-scene-label" lang={language}>{strings.sceneLabels[phase]}</p>
       <div className="intro-sequence__crt" aria-label={phase === 0 ? strings.rec : phase === 1 ? 'KV-1996' : strings.thought} role="img">
         <canvas ref={canvasRef} className="intro-sequence__canvas" width={WIDTH} height={HEIGHT} aria-hidden="true" />
         <div className="intro-sequence__glass" aria-hidden="true" />
       </div>
-      {phase === 2 && <p className="intro-thought" lang={language}>{strings.thought}</p>}
-      {phase === 2 && <p className="intro-operator" lang={language}>{flow.operator.bio}</p>}
-      {phase === 2 && <p className="intro-guide" role="status">{strings.guide}</p>}
+      <p className="intro-caption" lang={language}>
+        {phase === 0 ? strings.beatOne : phase === 1 ? strings.beatTwo : strings.thought}
+      </p>
     </div>
   );
 }

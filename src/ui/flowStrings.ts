@@ -13,6 +13,9 @@ export interface FlowStrings {
     cast: string;
     sparks: string;
     thought: string;
+    beatOne: string;
+    beatTwo: string;
+    sceneLabels: readonly [string, string, string];
     guide: string;
   };
   operator: {
@@ -21,6 +24,7 @@ export interface FlowStrings {
     lastShift: string;
     bio: string;
   };
+  coverHook: string;
   cinematic: {
     'bittersweet-dawn': string;
     'forever-1998': string;
@@ -50,7 +54,9 @@ export interface FlowStrings {
     intro: string;
     pickup: string;
     box: string;
+    boxLocked: string;
     archive: string;
+    lockedBy: (act: number) => string;
     replay: string;
     empty: string;
     keyHint: string;
@@ -97,12 +103,14 @@ export interface FlowStrings {
   memory: {
     lore: (machine: string) => string;
     evidence: (machine: string) => string;
+    scene: Record<ArcadeKind, { title: string; caption: string }>;
     recoveredStamp: string;
   };
   endings: {
     continue: string;
     lockedName: string;
     missingPrefix: string;
+    voice: string;
   };
   secret: {
     polaroids: (have: number, need: number) => string;
@@ -129,7 +137,10 @@ const EN: FlowStrings = {
     rec: 'REC \u25cf 1997',
     cast: 'MAYA \u00b7 LEO \u00b7 SAM \u00b7 JULIAN',
     sparks: '\u26a1',
-    thought: 'If you\u2019re watching this, you forgot again. Don\u2019t look at the clock. Don\u2019t let it pass 23:59\u2026 and don\u2019t trust Tape 01.',
+    thought: 'Julian, you came back. The shop has been abandoned for a decade, but the machines are still on. Find the three tapes, photograph what really happened, and pull your friends out of the static.',
+    beatOne: 'LAST NIGHT AT MIDNIGHT RENTALS. MAYA, LEO AND SAM CAME TO SAY GOODBYE BEFORE CLOSING.',
+    beatTwo: 'JULIAN REFUSED TO LET THEM GO. THE CLOCK FROZE AT 31-09-98.',
+    sceneLabels: ['30-09-1998 • LAST SHIFT AT MIDNIGHT RENTALS', '30-09-1998 • GENERATOR SHORT CIRCUIT', 'TODAY • 03:12 AM • THE RETURN'],
     guide: 'The television is waiting at the counter.',
   },
   operator: {
@@ -143,6 +154,7 @@ const EN: FlowStrings = {
     'forever-1998': 'Julian presses PLAY again. The three friends return as static silhouettes, watching him from the impossible 31st of September.',
     'archivists-truth': 'Maya\u2019s voice says: Never blame yourself, Julian. Leave and live. The ghosts fade, and the CRT goes dark in peace.',
   },
+  coverHook: 'Ten years after the fire at Midnight Rentals, someone left an unlabeled tape and a burned token at your door. Your three friends are still trapped in the last shift: 31-09-98.',
   hud: {
     hint: 'Enter captures the mouse, then WASD moves. E interacts.',
     endings: 'View endings',
@@ -167,9 +179,9 @@ const EN: FlowStrings = {
       couch: 'Between the red couch cushions, you find dust, a burnt key and one cold token.',
       'record-player': 'The turntable needle points at an empty groove. Sam\'s voice is scratched into the label: DO NOT REWIND.',
       'token-desk': 'You lift a gold token from beside Julian\'s shift log.',
-      'token-filing-a': 'You lift a tarnished token from the filing cabinet dust.',
-      'token-filing-b': 'A silver token was wedged behind the TAPES 01-40 folders.',
-      'token-couch': 'A token rolls out from beneath the red couch.',
+      'token-filing-a': 'A brass token from Maya (30-09-98): it was taped beneath the sales log. She wanted to close the shop on time.',
+      'token-filing-b': 'Leo\'s scratched token (30-09-98): the L was cut with a knife. He tried to disconnect the generator when he saw the smoke.',
+      'token-couch': 'Sam\'s cold token (30-09-98): it fell between the cushions while he called for help from the counter phone.',
       'token-turntable': 'A token was hiding beneath the turntable\'s record crate.',
     },
   },
@@ -177,13 +189,15 @@ const EN: FlowStrings = {
     heading: 'VHS shelf',
     intro: 'Take a tape from the shelf, or play one you already hold.',
     pickup: 'Take and play',
-    box: 'Take Julian and Maya\u2019s box',
-    archive: 'Play Archive 09',
+    box: '[ PHYSICAL OBJECT ] Julian and Maya\u2019s box (Hidden FOR J. tape \u2014 Requires 3 Polaroids)',
+    boxLocked: '[ PHYSICAL OBJECT ] Julian and Maya\u2019s box (Hidden FOR J. tape \u2014 Requires 3 Polaroids)',
+    archive: 'Play',
+    lockedBy: (act) => act === 2 ? 'Locked \u2014 Complete SNAKE.EXE first (Maya\u2019s memory)' : 'Locked \u2014 Complete SHADOW FIGHT first (Leo\u2019s memory)',
     replay: 'Watch again',
     empty: 'Nothing to play yet.',
     keyHint: 'Press E to take the first new item.',
     boxLabel: 'Julian and Maya\u2019s box',
-    archiveLabel: 'Archive 09 \u00b7 Master Reel',
+    archiveLabel: '[ LIVE ] ARCHIVE-09 — TV camera (It is recording you now)',
     polaroidCaptured: '\u2605 Polaroid captured',
     polaroidPending: '\u25cb Polaroid pending \u2014 press Space during the anomaly',
   },
@@ -196,7 +210,7 @@ const EN: FlowStrings = {
     back: 'Back to the cabinets',
     done: 'Completed',
     ready: 'Ready',
-    lockedBy: (act) => act === 1 ? `Locked: find the clue on tape 01 first.` : `Locked: complete Level ${pad(act - 1)} first.`,
+    lockedBy: (act) => act === 1 ? `Locked: watch Tape 01 and capture Maya\u2019s Polaroid first.` : act === 2 ? `Locked: complete Tape 01 and capture Leo\u2019s Polaroid first.` : `Locked: complete Tape 02 and capture Sam\u2019s Polaroid first.` ,
     help: {
       snake: 'Eat five apples. Arrows or WASD turn the snake. Walls and your own body end the run.',
       shadow: 'Repeat the shadow\u2019s stance with the arrows or WASD. A wrong key resets the round.',
@@ -246,15 +260,21 @@ const EN: FlowStrings = {
     lore: (machine) => machine.includes('SNAKE')
       ? `Julian found Maya\u2019s high score still breathing inside ${machine}.`
       : machine.includes('SHADOW')
-        ? `Julian found Sam\u2019s reflection moving after the screen stopped.`
+        ? `Julian found Leo\u2019s reflection moving after the screen stopped.`
         : `Julian found the dead channel repeating 31-09-98 through ${machine}.`,
     evidence: (machine) => `Recovered evidence: ${machine} was still recording after the fire.`,
+    scene: {
+      snake: { title: 'MAYA // REWOUND TAPE', caption: 'The rewind reveals boarded windows from 1997. Julian had been editing old footage long before the fire.' },
+      shadow: { title: 'LEO // BACK CORRIDOR', caption: 'The rear generator spits sparks. Leo\u2019s silhouette points at the cable and warns Julian not to touch it.' },
+      dead: { title: 'SAM // DEAD FREQUENCY', caption: 'A red-green radio dial catches Sam\u2019s emergency call through the smoke and wakes ARCHIVE-09.' },
+    },
     recoveredStamp: '[ RECOVERED MEMORY // 31-09-98 ]',
   },
   endings: {
     continue: 'Continue to the member card',
     lockedName: '\ud83d\udd12 What FOR J. Said',
     missingPrefix: 'Missing: ',
+    voice: 'Maya: Never blame yourself, Julian. Leave and live.',
   },
   secret: {
     polaroids: (have, need) => `${need} anomalous Polaroids (${have}/${need})`,
@@ -289,7 +309,10 @@ const ES: FlowStrings = {
     rec: 'REC \u25cf 1997',
     cast: 'MAYA \u00b7 LEO \u00b7 SAM \u00b7 JULIAN',
     sparks: '\u26a1',
-    thought: '\u00abSi est\u00e1s viendo esto, ya volviste a olvidar. No mires el reloj. No dejes que pase de las 23:59\u2026 y no conf\u00edes en la Cinta 01.\u00bb',
+    thought: 'Julian, otra vez aquí... El local lleva una década abandonado, pero las máquinas siguen encendidas. Encuentra las 3 cintas, fotografía la verdad de aquella noche y libera a tus amigos de la estática.',
+    beatOne: 'ÚLTIMA NOCHE EN MIDNIGHT RENTALS. MAYA, LEO Y SAM VINIERON A DESPEDIRSE ANTES DEL CIERRE.',
+    beatTwo: 'JULIAN SE NEGÓ A DEJARLOS IR. EL RELOJ SE CONGELÓ EN 31-09-98.',
+    sceneLabels: ['30-09-1998 • ÚLTIMO TURNO EN MIDNIGHT RENTALS', '30-09-1998 • CORTOCIRCUITO EN EL GENERADOR', 'HOY • 03:12 AM • EL REGRESO'],
     guide: 'El televisor te espera en el mostrador.',
   },
   operator: {
@@ -303,8 +326,9 @@ const ES: FlowStrings = {
     'forever-1998': 'Julian pulsa PLAY otra vez. Los tres amigos regresan como siluetas de estática y lo observan desde el imposible 31 de septiembre.',
     'archivists-truth': 'La voz de Maya dice: Nunca te culpes, Julian. Sal y vive. Los fantasmas desaparecen y la CRT se apaga en paz.',
   },
+  coverHook: 'Diez años después del incendio en Midnight Rentals, alguien dejó una cinta sin etiqueta y una ficha quemada frente a tu puerta. Tus tres amigos siguen atrapados en el último turno: 31-09-98.',
   hud: {
-    hint: 'Enter captura el rat\u00f3n; despu\u00e9s WASD mueve. E interact\u00faa.',
+    hint: 'Pulsa Enter para capturar el ratón; después muévete con WASD. E interactúa.',
     endings: 'Ver finales',
     credential: 'Credencial de socio',
     power: '[ POWER \u23fb ]',
@@ -327,9 +351,9 @@ const ES: FlowStrings = {
       couch: 'Entre los cojines rojos encontraste polvo, una llave quemada y 1 ficha fría.',
       'record-player': 'La aguja apunta a un surco vacío. La voz de Sam está arañada en la etiqueta: NO REBOBINES.',
       'token-desk': 'Levantaste una ficha dorada junto al bloc de turnos de Julian.',
-      'token-filing-a': 'Levantaste una ficha oxidada del polvo del archivador.',
-      'token-filing-b': 'Había una ficha plateada detrás de las carpetas TAPES 01-40.',
-      'token-couch': 'Una ficha salió rodando de debajo del sofá rojo.',
+      'token-filing-a': 'Ficha de Maya (30-09-98) — Estaba pegada bajo el registro de ventas; ella quería cerrar el local a tiempo.',
+      'token-filing-b': 'Ficha rayada de Leo (30-09-98) — Tiene una «L» grabada con navaja; intentó desconectar el generador al ver el humo.',
+      'token-couch': 'Ficha fría de Sam (30-09-98) — Cayó entre los cojines cuando pidió ayuda por el teléfono del mostrador.',
       'token-turntable': 'Había una ficha escondida bajo la caja de discos del tocadiscos.',
     },
   },
@@ -337,13 +361,15 @@ const ES: FlowStrings = {
     heading: 'Estante de VHS',
     intro: 'Recoge una cinta del estante o reproduce una que ya tengas.',
     pickup: 'Recoger y reproducir',
-    box: 'Recoger la caja de Julian y Maya',
-    archive: 'Reproducir Archivo 09',
+    box: '[ OBJETO FÍSICO ] Caja de Julian y Maya (Cinta oculta FOR J. — Requiere 3 Polaroids)',
+    boxLocked: '[ OBJETO FÍSICO ] Caja de Julian y Maya (Cinta oculta FOR J. — Requiere 3 Polaroids)',
+    archive: 'Reproducir',
+    lockedBy: (act) => act === 2 ? 'Bloqueada — Completa primero SNAKE.EXE (Recuerdo de Maya)' : 'Bloqueada — Completa primero SHADOW FIGHT (Recuerdo de Leo)',
     replay: 'Volver a ver',
     empty: 'Nada que reproducir todav\u00eda.',
     keyHint: 'Pulsa E para tomar el primer elemento nuevo.',
     boxLabel: 'Caja de Julian y Maya',
-    archiveLabel: 'Archivo 09 \u00b7 Cinta maestra',
+    archiveLabel: '[ EN VIVO ] ARCHIVE-09 — Cámara del televisor (Te está grabando ahora)',
     polaroidCaptured: '\u2605 Polaroid capturada',
     polaroidPending: '\u25cb Polaroid pendiente \u2014 pulsa Espacio en la anomal\u00eda',
   },
@@ -356,7 +382,7 @@ const ES: FlowStrings = {
     back: 'Volver a las recreativas',
     done: 'Completada',
     ready: 'Disponible',
-    lockedBy: (act) => act === 1 ? 'Bloqueada: encuentra primero la pista de la cinta 01.' : `Bloqueada: completa antes el Nivel ${pad(act - 1)}.`,
+    lockedBy: (act) => act === 1 ? 'Bloqueada: reproduce la Cinta 01 y captura primero la Polaroid de Maya.' : act === 2 ? 'Bloqueada: completa la Cinta 01 y captura primero la Polaroid de Leo.' : 'Bloqueada: completa la Cinta 02 y captura primero la Polaroid de Sam.',
     help: {
       snake: 'Come cinco manzanas. Las flechas o WASD giran la serpiente. Las paredes y tu propio cuerpo terminan la partida.',
       shadow: 'Repite la postura de la sombra con las flechas o WASD. Una tecla err\u00f3nea reinicia la ronda.',
@@ -406,15 +432,21 @@ const ES: FlowStrings = {
     lore: (machine) => machine.includes('SNAKE')
       ? `Julian descubri\u00f3 que el r\u00e9cord de Maya segu\u00eda latiendo dentro de ${machine}.`
       : machine.includes('SHADOW')
-        ? 'Julian descubri\u00f3 que el reflejo de Sam se mov\u00eda cuando la pantalla ya estaba quieta.'
+        ? 'Julian descubri\u00f3 que la silueta de Leo se mov\u00eda cuando la pantalla ya estaba quieta.'
         : `Julian descubri\u00f3 que el canal muerto repet\u00eda 31-09-98 a trav\u00e9s de ${machine}.`,
     evidence: (machine) => `Prueba recuperada: ${machine} segu\u00eda grabando despu\u00e9s del incendio.`,
+    scene: {
+      snake: { title: 'MAYA // CINTA REBOBINADA', caption: 'El rebobinado revela las ventanas tapiadas de 1997. Julian editaba v\u00eddeos viejos mucho antes del incendio.' },
+      shadow: { title: 'LEO // PASILLO TRASERO', caption: 'El generador lanza chispas. La silueta de Leo se\u00f1ala el cable y advierte a Julian que no lo toque.' },
+      dead: { title: 'SAM // FRECUENCIA MUERTA', caption: 'Un dial de radio rojo y verde capta la llamada de auxilio de Sam entre el humo y despierta ARCHIVE-09.' },
+    },
     recoveredStamp: '[ MEMORIA RECUPERADA // 31-09-98 ]',
   },
   endings: {
     continue: 'Continuar a la credencial',
     lockedName: '\ud83d\udd12 Lo que dec\u00eda FOR J.',
     missingPrefix: 'Faltan: ',
+    voice: 'Maya: Nunca te culpes, Julian. Sal y vive.',
   },
   secret: {
     polaroids: (have, need) => `${need} Polaroids an\u00f3malas (${have}/${need})`,

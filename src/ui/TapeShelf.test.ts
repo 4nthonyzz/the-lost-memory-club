@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FIRST_TAPE_ID, SECOND_TAPE_ID } from '../core/contracts';
+import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID } from '../core/contracts';
 import type { DeckOption } from '../memories/storyFlow';
 import { TapeShelf } from './TapeShelf';
 
@@ -29,6 +29,15 @@ describe('TapeShelf', () => {
     expect(screen.getByRole('button', { name: /Watch again: Tape 01/ })).toBeTruthy();
   });
 
+  it('shows blocked tapes as explicit non-interactive gates', () => {
+    renderShelf([
+      { kind: 'locked', tapeId: SECOND_TAPE_ID },
+      { kind: 'locked', tapeId: THIRD_TAPE_ID },
+    ]);
+    expect(screen.getByText(/Locked — Complete SNAKE\.EXE first \(Maya\u2019s memory\)/)).toBeTruthy();
+    expect(screen.getByText(/Locked — Complete SHADOW FIGHT first \(Leo\u2019s memory\)/)).toBeTruthy();
+    expect(screen.queryAllByRole('button', { name: /Locked/ })).toHaveLength(0);
+  });
   it('shows the captured Polaroid badge beside a replay and the pending hint otherwise', () => {
     renderShelf([
       { kind: 'replay', tapeId: FIRST_TAPE_ID },

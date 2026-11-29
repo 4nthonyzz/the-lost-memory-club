@@ -50,6 +50,6 @@ describe('cabinet names and copy', () => {
   });
 
   it('builds the lock message from the tape number', () => {
-    expect(getFlowStrings('en').arcade.lockedBy(3)).toBe('Locked: complete Level 02 first.');
+    expect(getFlowStrings('en').arcade.lockedBy(3)).toBe('Locked: complete Tape 02 and capture Sam\u2019s Polaroid first.');
   });
 });

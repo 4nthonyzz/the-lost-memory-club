@@ -78,7 +78,7 @@ export function PlayScreen({ language, reducedDistortion, onPlay, onLanguageChan
       <div className="play-screen__bezel" aria-hidden="true" />
       <div className="play-screen__content">
         <p className="play-screen__title" translate="no">MIDNIGHT RENTALS</p>
-        <p className="play-screen__sub">{es ? 'Algunos recuerdos deber\u00edan quedar olvidados.' : 'Some memories should stay forgotten.'}</p>
+        <p className="play-screen__sub">{flow.coverHook}</p>
         <div className="play-screen__casefile">
           <strong>{flow.operator.cover}</strong>
           <span>{flow.operator.role}</span>
