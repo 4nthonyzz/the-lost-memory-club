@@ -35,9 +35,13 @@ describe('cabinet names and copy', () => {
     const es = getFlowStrings('es');
     expect(es.hud.reset).toBe('\u21bb Reiniciar');
     expect(en.hud.reset).toBe('\u21bb Reset');
+    expect(es.operator.cover).toContain('JULIAN REYES');
+    expect(es.operator.lastShift).toContain('30-09-1998');
     expect(es.endings.missingPrefix).toBe('Faltan: ');
     expect(en.endings.missingPrefix).toBe('Missing: ');
     expect(es.arcade.lore.shadow).toContain('LAST EXIT');
+    expect(es.arcade.failureLines.snake).toHaveLength(3);
+    expect(en.arcade.failureLines.dead[2]).toContain('other side');
   });
 
   it('builds the cabinet-specific atmospheric toast', () => {

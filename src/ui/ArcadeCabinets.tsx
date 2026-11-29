@@ -22,7 +22,6 @@ import {
 } from '../memories/minigames/deadFrequency';
 import { createActionAudio } from '../memories/audio/actionAudio';
 import { getFlowStrings, type ArcadeKind, cabinetLabel } from './flowStrings';
-import { PhysicalActionOverlay } from './PhysicalActionOverlay';
 import type { Language } from './preferences';
 import { getUiStrings } from './strings';
 
@@ -33,6 +32,7 @@ export interface ArcadeCabinetsProps {
   /** Game ids already beaten. */
   completed: readonly string[];
   arcadeTokens?: number;
+  arcadeFailures?: Readonly<Record<string, number>>;
   /** Called when the coin cut finishes and the cabinet starts. */
   onStart?: (gameId: string) => void;
   /** Quick win for demos. Only the development build shows it. */
@@ -294,10 +294,9 @@ function DeadGame({ language, onWin, onLose }: GameProps) {
  * The three cabinets. A cabinet opens once its clue is found. The player plays its mini game here,
  * and a development build can also record a quick win. Each win reports the real game id.
  */
-export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, onStart, onLose, onRefund, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
+export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, arcadeFailures = {}, onStart, onLose, onRefund, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [coinPulse, setCoinPulse] = useState(false);
-  const [pendingCoin, setPendingCoin] = useState<string | null>(null);
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
   const strings = getFlowStrings(language).arcade;
   const closeLabel = getUiStrings(language).shell.deck.close;
@@ -327,16 +326,11 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
 
   function startGame(gameId: string): void {
     setFailedGameId(null);
-    setSelected(null);
-    setPendingCoin(gameId);
-  }
-
-  function completeCoin(): void {
-    const gameId = pendingCoin;
-    setPendingCoin(null);
-    if (!gameId) return;
+    const audio = createActionAudio();
+    if (!muted) audio.play('coin');
+    window.setTimeout(() => audio.close(), 360);
     onStart?.(gameId);
-    setCoinPulse(true);
+    setCoinPulse(!reducedDistortion);
     setSelected(gameId);
     window.setTimeout(() => setCoinPulse(false), 300);
   }
@@ -346,8 +340,8 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
     return (
       <section ref={rootRef} tabIndex={-1} role="region" className="arcade-failure" aria-label={strings.failureHeading} lang={language} onKeyDown={onKeyDown}>
         <p className="arcade-failure__stamp" translate="no">{strings.failureHeading}</p>
-        <h2>{strings.failureLines[failedKind]}</h2>
-        <p>{strings.misses(3)}</p>
+        <h2>{strings.failureLines[failedKind][Math.min(2, Math.max(0, (arcadeFailures[failedGameId] ?? 1) - 1))]}</h2>
+        <div className={`arcade-failure__specter arcade-failure__specter--${failedKind} arcade-failure__specter--${Math.min(3, arcadeFailures[failedGameId] ?? 1)}`} aria-hidden="true" />
         {arcadeTokens > 0 ? (
           <button type="button" onClick={() => startGame(failedGameId)}>{strings.retry}</button>
         ) : (
@@ -385,17 +379,6 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
       <p>{strings.intro}</p>
       <p className="arcade-tokens">◉ {strings.tokens(arcadeTokens)}</p>
       {arcadeTokens === 0 && <p className="arcade-cabinets__no-tokens" role="status">{strings.noTokens}</p>}
-      {pendingCoin !== null && (
-        <PhysicalActionOverlay
-          kind="insert-coin"
-          language={language}
-          reducedDistortion={reducedDistortion}
-          muted={muted}
-          skipAnimation={import.meta.env.MODE === 'test'}
-          machine={cabinetLabel(pendingCoin, language)}
-          onDone={completeCoin}
-        />
-      )}
       <ul className="arcade-cabinets__list">
         {CABINETS.map((cabinet) => {
           const isUnlocked = unlocked.includes(cabinet.gameId);

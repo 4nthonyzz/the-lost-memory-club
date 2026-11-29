@@ -15,6 +15,12 @@ export interface FlowStrings {
     thought: string;
     guide: string;
   };
+  operator: {
+    cover: string;
+    role: string;
+    lastShift: string;
+    bio: string;
+  };
   hud: {
     hint: string;
     endings: string;
@@ -30,6 +36,9 @@ export interface FlowStrings {
     tapes: string;
     tokens: (count: number) => string;
     foundTokens: string;
+  };
+  world: {
+    searchFeedback: Record<string, string>;
   };
   shelf: {
     heading: string;
@@ -71,7 +80,7 @@ export interface FlowStrings {
     retry: string;
     returnSlot: string;
     returnMessage: string;
-    failureLines: Record<ArcadeKind, string>;
+    failureLines: Record<ArcadeKind, readonly string[]>;
     escape: string;
   };
   action: {
@@ -119,6 +128,12 @@ const EN: FlowStrings = {
     thought: 'If you\u2019re watching this, you forgot again. Don\u2019t look at the clock. Don\u2019t let it pass 23:59\u2026 and don\u2019t trust Tape 01.',
     guide: 'The television is waiting at the counter.',
   },
+  operator: {
+    cover: 'OPERATOR: JULIAN REYES // LAST SHIFT: 30-09-1998',
+    role: 'Night-shift manager, Midnight Rentals',
+    lastShift: 'LAST SHIFT: 30-09-1998',
+    bio: 'Julian Reyes, former night-shift manager, returned to the condemned rental shop to reconstruct what happened on September 30, 1998.',
+  },
   hud: {
     hint: 'Enter captures the mouse, then WASD moves. E interacts.',
     endings: 'View endings',
@@ -134,6 +149,15 @@ const EN: FlowStrings = {
     tapes: 'Tapes',
     tokens: (count) => `Tokens: ${count}`,
     foundTokens: 'Three arcade tokens are tucked under the VHS shelf.',
+  },
+  world: {
+    searchFeedback: {
+      'desk-notebook': 'Julian\'s shift log is still open: Maya was the last name written before the smoke alarm.',
+      'filing-cabinet-a': 'You search beside the filing cabinet and find one tarnished token under the dust.',
+      'filing-cabinet-b': 'Behind the TAPES 01-40 folders, Julian wrote: LEO SAID THE MIRROR WAS LATE.',
+      couch: 'Between the red couch cushions, you find dust, a burnt key and one cold token.',
+      'record-player': 'The turntable needle points at an empty groove. Sam\'s voice is scratched into the label: DO NOT REWIND.',
+    },
   },
   shelf: {
     heading: 'VHS shelf',
@@ -192,9 +216,9 @@ const EN: FlowStrings = {
     returnSlot: '[ Check the return slot ]',
     returnMessage: 'A warm token falls into the return tray.',
     failureLines: {
-      snake: 'YOU CANNOT SAVE SOMEONE ON A TAPE.',
-      shadow: 'WHY DO YOU KEEP FIGHTING THE ONLY ONE WHO SURVIVED?',
-      dead: 'THE SIGNAL WAS LOST IN THE SMOKE...',
+      snake: ['Julian... the door is still open. Leave before midnight.', 'You cannot lock me inside a tape, Julian.', 'The clock never marked September 31st... accept what happened.'],
+      shadow: ['You told us it would only be one more night, Julian.', 'Why do you keep fighting your own reflection?', 'No one stayed in the club after closing. Only you.'],
+      dead: ['Can you hear me, Julian? The counter line went dead...', 'The smoke is coming through the back door. Get out!', 'There is no one on the other side of the tape, Julian.'],
     },
     escape: 'Esc returns to the cabinets.',
   },
@@ -255,6 +279,12 @@ const ES: FlowStrings = {
     thought: '\u00abSi est\u00e1s viendo esto, ya volviste a olvidar. No mires el reloj. No dejes que pase de las 23:59\u2026 y no conf\u00edes en la Cinta 01.\u00bb',
     guide: 'El televisor te espera en el mostrador.',
   },
+  operator: {
+    cover: 'OPERADOR: JULIAN REYES // ÚLTIMO TURNO: 30-09-1998',
+    role: 'Exencargado del turno nocturno, Midnight Rentals',
+    lastShift: 'ÚLTIMO TURNO: 30-09-1998',
+    bio: 'Julian Reyes, exencargado del turno nocturno, ha vuelto al videoclub clausurado para reconstruir qué ocurrió la noche del 30 de septiembre de 1998.',
+  },
   hud: {
     hint: 'Enter captura el rat\u00f3n; despu\u00e9s WASD mueve. E interact\u00faa.',
     endings: 'Ver finales',
@@ -270,6 +300,15 @@ const ES: FlowStrings = {
     tapes: 'Cintas',
     tokens: (count) => `Fichas: ${count}`,
     foundTokens: 'Hay tres fichas de recreativa bajo el estante de VHS.',
+  },
+  world: {
+    searchFeedback: {
+      'desk-notebook': 'El bloc de turnos de Julian sigue abierto: Maya fue el último nombre antes de la alarma de humo.',
+      'filing-cabinet-a': 'Rebuscaste junto al archivador y encontraste 1 ficha oxidada entre el polvo.',
+      'filing-cabinet-b': 'Detrás de las carpetas TAPES 01-40, Julian escribió: LEO DIJO QUE EL REFLEJO LLEGABA TARDE.',
+      couch: 'Entre los cojines rojos encontraste polvo, una llave quemada y 1 ficha fría.',
+      'record-player': 'La aguja apunta a un surco vacío. La voz de Sam está arañada en la etiqueta: NO REBOBINES.',
+    },
   },
   shelf: {
     heading: 'Estante de VHS',
@@ -328,9 +367,9 @@ const ES: FlowStrings = {
     returnSlot: '[ Revisar ranura de devolución ]',
     returnMessage: 'Una ficha tibia cayó en la bandeja de devolución...',
     failureLines: {
-      snake: 'NO PUEDES GUARDAR A ALGUIEN EN UNA CINTA.',
-      shadow: '¿POR QUÉ SIGUES PELEANDO CON EL ÚNICO QUE SOBREVIVIÓ?',
-      dead: 'LA SEÑAL SE PERDIÓ ENTRE EL HUMO...',
+      snake: ['Julian... la puerta sigue abierta. Sal antes de medianoche.', 'No puedes encerrarme dentro de un casete, Julian.', 'El reloj nunca marcó el 31 de septiembre... acepta lo que pasó.'],
+      shadow: ['Nos dijiste que solo sería una noche más, Julian.', '¿Por qué sigues peleando contra tu propio reflejo?', 'Nadie se quedó en el club después del cierre. Solo tú.'],
+      dead: ['¿Me escuchas, Julian? La línea del mostrador se cortó...', 'El humo está entrando por la puerta trasera. ¡Sal de ahí!', 'No hay nadie al otro lado de la cinta, Julian.'],
     },
     escape: 'Esc vuelve a las recreativas.',
   },

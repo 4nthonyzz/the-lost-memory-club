@@ -28,6 +28,7 @@ export interface ShellStrings {
     calendarShifted: string;
     arcadeAwakened: string;
     arcadeFailed: string;
+    worldSearch: string;
     polaroidDeveloped: string;
     tokensFound: string;
   };
@@ -167,6 +168,7 @@ const EN: UiStrings = {
       calendarShifted: 'The wall clock has stopped at 31-09-98.',
       arcadeAwakened: 'A cabinet has just switched on by itself.',
       arcadeFailed: 'The CRT signal collapses. The room keeps the mistake.',
+      worldSearch: 'You searched the room and found a memory.',
       polaroidDeveloped: 'The Polaroid develops. Something is watching from the frame.',
       tokensFound: 'Three arcade tokens are tucked under the VHS shelf.',
     },
@@ -266,6 +268,7 @@ const ES: UiStrings = {
       calendarShifted: 'El reloj de la pared acaba de detenerse en 31-09-98.',
       arcadeAwakened: 'Una cabina acaba de encenderse sola.',
       arcadeFailed: 'La señal CRT se derrumba. La habitación guarda el error.',
+      worldSearch: 'Has buscado en la habitación y encontrado un recuerdo.',
       polaroidDeveloped: 'La Polaroid se revela. Algo observa desde el encuadre.',
       tokensFound: 'Hay tres fichas de recreativa bajo el estante de VHS.',
     },

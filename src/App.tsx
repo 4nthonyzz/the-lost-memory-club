@@ -60,12 +60,10 @@ import { getUiStrings, type SaveStatus, type ShellNotice } from './ui/strings';
 import { usePreferences } from './ui/usePreferences';
 import type { EndingSceneId } from './ui/viewModels';
 import { ZoomTransition, type ZoomTransitionPhase } from './ui/ZoomTransition';
-import { PhysicalActionOverlay, type PhysicalActionKind } from './ui/PhysicalActionOverlay';
 import { WorldScene } from './world/WorldScene';
 
 type Panel = StationId | 'ending' | 'memory' | 'member' | null;
 type ViewZoomPhase = ZoomTransitionPhase | 'held' | null;
-type PhysicalActionState = { kind: PhysicalActionKind; label?: string; machine?: string } | null;
 
 /** -1 play screen, 0 to 2 opening sequence, 3 the world is running. */
 type IntroPhase = -1 | IntroPhaseIndex | 3;
@@ -134,7 +132,6 @@ export function App() {
   const [shutdownActive, setShutdownActive] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
   const [zoomPhase, setZoomPhase] = useState<ViewZoomPhase>(null);
-  const [physicalAction, setPhysicalAction] = useState<PhysicalActionState>(null);
   const pendingTapeRef = useRef<TapeDefinition | null>(null);
   const exitStationRef = useRef<Panel>(null);
   const shellRef = useRef<HTMLElement | null>(null);
@@ -211,7 +208,7 @@ export function App() {
       setNoticeDetail(null);
       return undefined;
     }
-    if (notice !== 'arcadeAwakened') setNoticeDetail(null);
+    if (notice !== 'arcadeAwakened' && notice !== 'worldSearch') setNoticeDetail(null);
     const timer = window.setTimeout(() => {
       setNotice(null);
       setNoticeDetail(null);
@@ -292,29 +289,16 @@ export function App() {
     pendingTapeRef.current = tape;
     setDeckTape(null);
     setStation(null);
-    setPhysicalAction({ kind: 'insert-tape', label: getFlowStrings(language).action.tapeLabel(tape.id) });
     setZoomPhase('entering');
   }
 
-  function finishPhysicalAction(): void {
-    const action = physicalAction;
-    setPhysicalAction(null);
-    if (action?.kind === 'insert-tape') {
-      const tape = pendingTapeRef.current;
-      pendingTapeRef.current = null;
-      if (tape) {
-        setDeckTape(tape);
-        setStation('vhs');
-        setZoomPhase('held');
-      }
-      return;
-    }
-    if (action?.kind === 'eject-tape' && zoomPhase === null) completeVhsExit();
-  }
-
   function completeVhsEntry(): void {
+    const tape = pendingTapeRef.current;
+    pendingTapeRef.current = null;
+    if (!tape) return;
+    setDeckTape(tape);
+    setStation('vhs');
     setZoomPhase('held');
-    if (reducedDistortion) finishPhysicalAction();
   }
 
   function beginVhsExit(nextStation: Panel = null): void {
@@ -325,10 +309,6 @@ export function App() {
   }
 
   function completeVhsExit(): void {
-    if (physicalAction?.kind === 'eject-tape') {
-      setZoomPhase(null);
-      return;
-    }
     const nextStation = exitStationRef.current;
     exitStationRef.current = null;
     setZoomPhase(null);
@@ -339,7 +319,6 @@ export function App() {
   function closePanel() {
     if (station === 'vhs' && zoomPhase === 'held') {
       const nextStation = deckTape?.id === MEMORY_ID && archiveRestored ? 'ending' : null;
-      setPhysicalAction({ kind: 'eject-tape', label: deckTape ? flow.action.tapeLabel(deckTape.id) : undefined });
       beginVhsExit(nextStation);
       return;
     }
@@ -417,6 +396,14 @@ export function App() {
       setNotice('arcadeAwakened');
       setNoticeDetail(arcadeAwakenedNotice(gameId, language));
     }
+  }
+
+  function handleWorldPropInteract(propId: string) {
+    const event = { type: 'WORLD_PROP_SEARCHED' as const, propId };
+    if (gameReducer(state, event) === state) return;
+    dispatch(event);
+    setNotice('worldSearch');
+    setNoticeDetail(flow.world.searchFeedback[propId] ?? (language === 'es' ? 'Encontraste una nota bajo el polvo.' : 'You found a note under the dust.'));
   }
 
   function captureEvidence(detection: ClueDetection, image: string) {
@@ -501,7 +488,6 @@ export function App() {
     setIntroPhase(-1);
     setResetArmed(false);
     setZoomPhase(null);
-    setPhysicalAction(null);
     pendingTapeRef.current = null;
     exitStationRef.current = null;
     setNotice('reset');
@@ -527,7 +513,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} />
+          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onWorldPropInteract={handleWorldPropInteract} />
         </div>
       )}
 
@@ -537,6 +523,13 @@ export function App() {
 
       {!showPlayScreen && (
         <InventoryStrip language={language} tapeIds={state.collectedTapes.filter((id) => id !== MEMORY_ID)} arcadeTokens={state.arcadeTokens} />
+      )}
+
+      {!showPlayScreen && (
+        <div className="operator-badge" aria-label={flow.operator.cover}>
+          <span>{flow.operator.cover}</span>
+          <small>{flow.operator.role}</small>
+        </div>
       )}
 
       {!showPlayScreen && (
@@ -656,6 +649,7 @@ export function App() {
                 unlocked={unlockedGames}
                 completed={state.completedArcades}
                 arcadeTokens={state.arcadeTokens}
+                arcadeFailures={state.arcadeFailures}
                 onStart={startArcade}
                 allowSimulation={SHOW_DEV_TOOLS}
                 reducedDistortion={reducedDistortion}
@@ -693,19 +687,6 @@ export function App() {
             )}
           </div>
         </div>
-      )}
-
-      {physicalAction && (
-        <PhysicalActionOverlay
-          kind={physicalAction.kind}
-          language={language}
-          reducedDistortion={reducedDistortion}
-          muted={muted}
-          skipAnimation={import.meta.env.MODE === 'test'}
-          label={physicalAction.label}
-          machine={physicalAction.machine}
-          onDone={finishPhysicalAction}
-        />
       )}
 
       {zoomPhase === 'entering' && (

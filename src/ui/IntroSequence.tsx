@@ -116,7 +116,8 @@ function drawWake(context: CanvasRenderingContext2D, elapsed: number, reducedDis
 
 /** Canvas CRT intro: the DOM subtitle and skip control remain accessible over the animation. */
 export function IntroSequence({ phase, language, reducedDistortion, onSkip }: IntroSequenceProps) {
-  const strings = getFlowStrings(language).intro;
+  const flow = getFlowStrings(language);
+  const strings = flow.intro;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const className = ['intro-sequence', `intro-sequence--${phase}`, reducedDistortion ? 'intro-sequence--reduced' : ''].filter(Boolean).join(' ');
 
@@ -148,6 +149,7 @@ export function IntroSequence({ phase, language, reducedDistortion, onSkip }: In
         <div className="intro-sequence__glass" aria-hidden="true" />
       </div>
       {phase === 2 && <p className="intro-thought" lang={language}>{strings.thought}</p>}
+      {phase === 2 && <p className="intro-operator" lang={language}>{flow.operator.bio}</p>}
       {phase === 2 && <p className="intro-guide" role="status">{strings.guide}</p>}
     </div>
   );

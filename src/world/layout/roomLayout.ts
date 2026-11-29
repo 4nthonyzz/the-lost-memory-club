@@ -232,7 +232,13 @@ const PROPS: readonly PropDef[] = Object.freeze([
   CHAIR,
   COUCH,
   ...DETAILS,
-]);
+]); 
+
+function propById(id: string): PropDef {
+  const found = PROPS.find((entry) => entry.id === id);
+  if (!found) throw new Error(`Missing prop ${id}`);
+  return found;
+}
 
 export const ROOM = Object.freeze({
   bounds: BOUNDS,
@@ -376,6 +382,19 @@ function recordPlayerDef(): InteractableDef {
   });
 }
 
+function searchDef(id: 'filing-cabinet-a' | 'filing-cabinet-b' | 'couch'): InteractableDef {
+  const p = propById(id);
+  const z = id === 'couch' ? p.box.minZ - 0.08 : p.box.maxZ + 0.08;
+  return Object.freeze({
+    id,
+    kind: 'search' as const,
+    anchor: Object.freeze({ x: (p.box.minX + p.box.maxX) / 2, z }),
+    collider: p.box,
+    range: PROP_INTERACTION_RANGE,
+    height: id === 'couch' ? 0.5 : 1.0,
+  });
+}
+
 /**
  * World-local interactable props (ten): the two desk lamps, the three manuals, then the desk notebook, the cork
  * board, the Memory_Shift poster, the Arcade_Area Club Archive Notice and the record player (33.1).
@@ -386,6 +405,9 @@ export const INTERACTABLE_DEFS: readonly InteractableDef[] = Object.freeze([
   lampDef('desk-lamp-right'),
   ...MANUAL_PLACEMENT.books.map((m) => manualDef(m.id, m.z)),
   ...noteDefs(),
+  searchDef('filing-cabinet-a'),
+  searchDef('filing-cabinet-b'),
+  searchDef('couch'),
   recordPlayerDef(),
 ]);
 /** Rough triangle estimate: 12 per box (walls, props, floor, ceiling). */

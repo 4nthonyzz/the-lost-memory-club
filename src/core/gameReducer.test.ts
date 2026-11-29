@@ -82,6 +82,15 @@ describe('game foundation state contracts', () => {
     expect(state.arcadeTokens).toBe(3);
     expect(gameReducer(state, { type: 'TOKEN_RECOVERED' }).arcadeTokens).toBe(3);
   });
+  it('records a furniture search, reveals a token without exceeding three, and ignores repeats', () => {
+    let state = gameReducer(createInitialState(), { type: 'WORLD_PROP_SEARCHED', propId: 'filing-cabinet-a' });
+    expect(state.searchedWorldProps).toEqual(['filing-cabinet-a']);
+    expect(state.arcadeTokens).toBe(1);
+    state = gameReducer(state, { type: 'WORLD_PROP_SEARCHED', propId: 'filing-cabinet-a' });
+    expect(state).toEqual(gameReducer(state, { type: 'WORLD_PROP_SEARCHED', propId: 'unknown-furniture' }));
+    state = { ...state, arcadeTokens: 3 };
+    expect(gameReducer(state, { type: 'WORLD_PROP_SEARCHED', propId: 'couch' }).arcadeTokens).toBe(3);
+  });
   it('refuses Archive 09 until all clues are found and all cabinets are beaten', () => {
     expect(gameReducer(createInitialState(), { type: 'MEMORY_RESTORED', memoryId: MEMORY_ID }).endingUnlocked).toBe(false);
     const onlySnake = apply(createInitialState(), ACT_ONE);

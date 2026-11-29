@@ -2,7 +2,7 @@
 // Session-only: it lives in React state inside the world, is never persisted and is not part of GameState.
 import { READABLE_COUNT, isReadableId, type CardPage } from './archiveDocuments';
 import { MUSIC_CATALOG } from '../audio/worldAudio';
-import type { InteractionTarget, LampId, PropInteractableId, ReadableId, TurntableId, Vec2 } from '../worldTypes';
+import type { InteractionTarget, LampId, PropInteractableId, ReadableId, SearchId, TurntableId, Vec2 } from '../worldTypes';
 
 
 export interface WorldMessage {
@@ -59,6 +59,10 @@ export function isLampId(id: PropInteractableId): id is LampId {
   return id === 'desk-lamp-left' || id === 'desk-lamp-right';
 }
 
+export function isSearchId(id: PropInteractableId): id is SearchId {
+  return id === 'filing-cabinet-a' || id === 'filing-cabinet-b' || id === 'couch';
+}
+
 /**
  * Applies one E press on a prop. One action per press:
  *  - a card is open: the card closes and nothing else happens (also on a lamp);
@@ -78,6 +82,7 @@ export function reducePropInteract(s: PropState, id: PropInteractableId): PropSt
       message: { id, text: on ? LAMP_MESSAGES[id].on : LAMP_MESSAGES[id].off },
     };
   }
+  if (isSearchId(id)) return { ...s, message: null };
   const read = s.read.has(id) ? s.read : new Set<ReadableId>([...s.read, id]);
   return { ...s, message: null, openCard: id, cardPage: 1, read };
 }
@@ -115,6 +120,8 @@ export function turntablePromptText(track: number | null): string {
 export function propPromptText(id: PropInteractableId, lampOn: Readonly<Record<LampId, boolean>>, playingTrack: number | null = null): string {
   if (id === 'record-player') return turntablePromptText(playingTrack);
   if (isLampId(id)) return lampOn[id] ? 'Press E to turn off desk lamp' : 'Press E to turn on desk lamp';
+  if (id === 'filing-cabinet-a' || id === 'filing-cabinet-b') return 'Press E to search the filing cabinet';
+  if (id === 'couch') return 'Press E to search between the cushions';
   if (!isReadableId(id)) return '';
   switch (id) {
     case 'manual-snake':

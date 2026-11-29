@@ -190,7 +190,6 @@ describe('VHS shelf and Archive 09', () => {
     renderApp();
     fireEvent.click(screen.getByText('stub-vhs'));
     fireEvent.click(screen.getByRole('button', { name: /Recoger y reproducir: Cinta 01/ }));
-    expect(screen.getByRole('dialog', { name: 'Platina VHS' })).toBeTruthy();
     act(() => vi.advanceTimersByTime(650));
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Platina VHS');
     expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);

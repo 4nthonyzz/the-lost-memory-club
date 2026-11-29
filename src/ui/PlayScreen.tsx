@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './ui.css';
+import { getFlowStrings } from './flowStrings';
 import type { Language } from './preferences';
 
 export interface PlayScreenProps {
@@ -15,6 +16,7 @@ export function PlayScreen({ language, reducedDistortion, onPlay, onLanguageChan
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [blink, setBlink] = useState(true);
   const es = language === 'es';
+  const flow = getFlowStrings(language);
 
   useEffect(() => {
     btnRef.current?.focus();
@@ -77,6 +79,11 @@ export function PlayScreen({ language, reducedDistortion, onPlay, onLanguageChan
       <div className="play-screen__content">
         <p className="play-screen__title" translate="no">MIDNIGHT RENTALS</p>
         <p className="play-screen__sub">{es ? 'Algunos recuerdos deber\u00edan quedar olvidados.' : 'Some memories should stay forgotten.'}</p>
+        <div className="play-screen__casefile">
+          <strong>{flow.operator.cover}</strong>
+          <span>{flow.operator.role}</span>
+          <small>{flow.operator.bio}</small>
+        </div>
         <button
           ref={btnRef}
           type="button"

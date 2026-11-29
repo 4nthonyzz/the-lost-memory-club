@@ -15,6 +15,8 @@ describe('PlayScreen language selector', () => {
     expect(screen.getByRole('button', { name: 'ESPAÑOL' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'ENGLISH' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('button', { name: /PLAY/ })).toBeTruthy();
+    expect(screen.getByText(/OPERADOR: JULIAN REYES/)).toBeTruthy();
+    expect(screen.getByText(/Exencargado del turno nocturno/)).toBeTruthy();
     expect(screen.getByText('Haz clic o pulsa Enter / Espacio')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'ENGLISH' }));
     expect(onLanguageChange).toHaveBeenCalledWith('en');

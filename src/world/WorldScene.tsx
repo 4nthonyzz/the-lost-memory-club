@@ -32,6 +32,7 @@ import { WorldCanvas } from './scene/WorldCanvas';
 
 export interface WorldSceneProps {
   onInspect: (station: StationId) => void;
+  onWorldPropInteract?: (id: PropInteractableId) => void;
   memoryShifted: boolean;
   /** Optional. Absent behaves as before. When supplied, false suspends world input. */
   inputEnabled?: boolean;
@@ -140,6 +141,7 @@ function playStationSfx(audio: WorldAudioEngine, id: StationId): void {
 
 function WorldInteractive({
   onInspect,
+  onWorldPropInteract,
   memoryShifted,
   inputEnabled,
   onFail,
@@ -191,6 +193,7 @@ function WorldInteractive({
         cardPageRef.current = 1;
       }
       setPropState((s) => reducePropInteract(s, id));
+      onWorldPropInteract?.(id);
     },
     [getAudio],
   );
@@ -377,7 +380,7 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-export function WorldScene({ onInspect, memoryShifted, inputEnabled }: WorldSceneProps) {
+export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inputEnabled }: WorldSceneProps) {
   const [webgl] = useState(hasWebgl);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -388,7 +391,7 @@ export function WorldScene({ onInspect, memoryShifted, inputEnabled }: WorldScen
   if (!webgl || failed) return fallback;
   return (
     <WorldErrorBoundary fallback={fallback}>
-      <WorldInteractive onInspect={onInspect} memoryShifted={memoryShifted} inputEnabled={inputEnabled} onFail={fail} getAudio={getAudio} />
+      <WorldInteractive onInspect={onInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} onFail={fail} getAudio={getAudio} />
     </WorldErrorBoundary>
   );
 }

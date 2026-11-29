@@ -737,8 +737,8 @@ describe('arcade manuals on the west bookcase (task 23.2)', () => {
     expect(report.totalTriangles - TASK_24_BASELINE).toBeLessThanOrEqual(100 + TASK_26_1_TRIANGLES + TASK_35_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
-    // Nine of the ten interactables add no geometry (the notes reuse existing parts); the tenth is the 33.1 record player.
-    expect(INTERACTABLE_DEFS).toHaveLength(10) // 25.2 adds the Club Archive Notice, 33.1 the record player
+    // Search targets reuse existing furniture geometry; only their interaction definitions change.
+    expect(INTERACTABLE_DEFS).toHaveLength(13) // 25.2 adds the Club Archive Notice, 33.1 the record player and the search props
     console.info(`[24.2] triangles ${report.totalTriangles} (delta from 19042 ${report.totalTriangles - TASK_24_BASELINE}), texture memory ${(report.textureMemoryBytes / 1048576).toFixed(3)} MiB`)
   })
 })

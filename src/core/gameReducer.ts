@@ -3,6 +3,7 @@ import {
   MEMORY_ID,
   SAVE_KEY,
   SECRET_BOX_ID,
+  WORLD_SEARCH_IDS,
   type EndingId,
   type GameEvent,
   type GameState,
@@ -26,9 +27,11 @@ export const createInitialState = (): GameState => ({
   collectedTapes: [],
   discoveredClues: [],
   completedArcades: [],
+  arcadeFailures: {},
   restoredMemories: [],
   capturedPhotos: [],
   collectedSecrets: [],
+  searchedWorldProps: [],
   arcadeTokens: 0,
   calendarDate: CALENDAR_START_DATE,
   introCompleted: false,
@@ -72,10 +75,22 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
 
     case 'ARCADE_FAILED':
       if (!canUnlockArcade(state, event.gameId) || state.arcadeTokens < 1) return state;
-      return { ...state, arcadeTokens: state.arcadeTokens - 1 };
+      return {
+        ...state,
+        arcadeTokens: state.arcadeTokens - 1,
+        arcadeFailures: { ...state.arcadeFailures, [event.gameId]: (state.arcadeFailures[event.gameId] ?? 0) + 1 },
+      };
 
     case 'TOKEN_RECOVERED':
       return state.arcadeTokens >= 3 ? state : { ...state, arcadeTokens: state.arcadeTokens + 1 };
+
+    case 'WORLD_PROP_SEARCHED':
+      if (!(WORLD_SEARCH_IDS as readonly string[]).includes(event.propId) || state.searchedWorldProps.includes(event.propId)) return state;
+      return {
+        ...state,
+        searchedWorldProps: [...state.searchedWorldProps, event.propId],
+        arcadeTokens: Math.min(3, state.arcadeTokens + 1),
+      };
 
     case 'MEMORY_RESTORED':
       if (event.memoryId !== MEMORY_ID || state.restoredMemories.includes(MEMORY_ID)) return state;
@@ -157,6 +172,8 @@ export function parseSave(raw: string | null): GameState {
   }
   const capturedPhotos = isStringList(snapshot.capturedPhotos) ? snapshot.capturedPhotos : [];
   const collectedSecrets = isStringList(snapshot.collectedSecrets) ? snapshot.collectedSecrets : [];
+  const searchedWorldProps = isStringList(snapshot.searchedWorldProps) ? snapshot.searchedWorldProps : [];
+  const savedFailures = isRecord(snapshot.arcadeFailures) ? snapshot.arcadeFailures : {};
   const isVersion2 = snapshot.version === 2;
 
   const facts: GameEvent[] = [];
@@ -170,6 +187,7 @@ export function parseSave(raw: string | null): GameState {
     if (separator > 0) facts.push({ type: 'PHOTO_CAPTURED', tapeId: photo.slice(0, separator), photoId: photo.slice(separator + 1) });
   }
   if (collectedSecrets.includes(SECRET_BOX_ID)) facts.push({ type: 'SECRET_BOX_COLLECTED', boxId: SECRET_BOX_ID });
+  for (const propId of searchedWorldProps) facts.push({ type: 'WORLD_PROP_SEARCHED', propId });
   if (snapshot.calendarDate === CALENDAR_SHIFTED_DATE) facts.push({ type: 'CALENDAR_SHIFTED', date: CALENDAR_SHIFTED_DATE });
   if (restoredMemories.includes(MEMORY_ID)) facts.push({ type: 'MEMORY_RESTORED', memoryId: MEMORY_ID });
   if (isVersion2 && snapshot.introCompleted === true) facts.push({ type: 'INTRO_COMPLETED' });
@@ -177,7 +195,13 @@ export function parseSave(raw: string | null): GameState {
   if (isVersion2 && isNumber(snapshot.finishedAt)) facts.push({ type: 'RUN_FINISHED', at: snapshot.finishedAt });
   if (isVersion2 && isEndingId(snapshot.chosenEnding)) facts.push({ type: 'ENDING_CHOSEN', endingId: snapshot.chosenEnding });
 
-  return facts.reduce((current, fact) => gameReducer(current, fact), createInitialState());
+  const rebuilt = facts.reduce((current, fact) => gameReducer(current, fact), createInitialState());
+  const arcadeFailures: Record<string, number> = {};
+  for (const [gameId, count] of Object.entries(savedFailures)) {
+    if (ACT_LINKS.some((link) => link.gameId === gameId) && isNumber(count) && count >= 0) arcadeFailures[gameId] = Math.floor(count);
+  }
+  const savedTokens = isNumber(snapshot.arcadeTokens) ? Math.min(3, Math.max(0, Math.floor(snapshot.arcadeTokens))) : rebuilt.arcadeTokens;
+  return { ...rebuilt, arcadeFailures, arcadeTokens: savedTokens };
 }
 
 export function loadGameState(): GameState {
