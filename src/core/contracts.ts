@@ -23,6 +23,8 @@ export type GameEvent =
   | { type: 'VHS_CLUE_FOUND'; tapeId: string; clueId: string }
   | { type: 'ARCADE_STARTED'; gameId: string }
   | { type: 'ARCADE_WON'; gameId: string; score: number }
+  | { type: 'ARCADE_FAILED'; gameId: string }
+  | { type: 'TOKEN_RECOVERED' }
   | { type: 'MEMORY_RESTORED'; memoryId: string }
   | { type: 'PHOTO_CAPTURED'; tapeId: string; photoId: string }
   | { type: 'SECRET_BOX_COLLECTED'; boxId: string }
@@ -41,6 +43,8 @@ export interface GameState {
   restoredMemories: string[];
   capturedPhotos: string[];
   collectedSecrets: string[];
+  /** Arcade tokens found in the archive. The first tape reveals three easy tokens. */
+  arcadeTokens: number;
   calendarDate: string;
   introCompleted: boolean;
   endingUnlocked: boolean;

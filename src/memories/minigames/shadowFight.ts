@@ -21,7 +21,7 @@ export interface ShadowFightState {
   readonly entered: readonly Move[];
   readonly misses: number;
   readonly seed: number;
-  readonly status: 'running' | 'won';
+  readonly status: 'running' | 'won' | 'lost';
 }
 
 function lengthForRound(round: number): number {
@@ -46,7 +46,8 @@ export function createShadowFight(seed = 7): ShadowFightState {
 export function press(state: ShadowFightState, move: Move): ShadowFightState {
   if (state.status !== 'running') return state;
   if (move !== state.sequence[state.entered.length]) {
-    return { ...state, entered: [], misses: state.misses + 1 };
+    const misses = state.misses + 1;
+    return { ...state, entered: [], misses, status: misses >= 3 ? 'lost' : 'running' };
   }
   const entered = [...state.entered, move];
   if (entered.length < state.sequence.length) return { ...state, entered };

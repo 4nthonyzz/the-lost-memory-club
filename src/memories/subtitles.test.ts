@@ -41,8 +41,8 @@ describe('subtitles', () => {
 
   it('switches language instantly and returns null between cues', () => {
     const first = ACTS[0]!.tape.id;
-    expect(subtitleAt(first, 3, 'en')).toContain('Rolling!');
-    expect(subtitleAt(first, 3, 'es')).toContain('Grabando');
+    expect(subtitleAt(first, 3, 'en')).toContain('23:14');
+    expect(subtitleAt(first, 3, 'es')).toContain('23:14');
     expect(subtitleAt(first, 0, 'en')).toBeNull();
     expect(subtitleAt('unknown-tape', 3, 'en')).toBeNull();
   });

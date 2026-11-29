@@ -23,7 +23,7 @@ describe('IntroSequence', () => {
   it('renders the wake subtitle and guide pulse in both languages', () => {
     const onSkip = vi.fn();
     render(createElement(IntroSequence, { phase: 2, language: 'en', reducedDistortion: true, onSkip }));
-    expect(screen.getByText(/Where am I/)).toBeTruthy();
+    expect(screen.getByText(/forgot again/)).toBeTruthy();
     expect(screen.getByText('The television is waiting at the counter.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
     expect(onSkip).toHaveBeenCalledTimes(1);

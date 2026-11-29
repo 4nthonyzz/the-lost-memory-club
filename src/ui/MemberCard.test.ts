@@ -29,7 +29,7 @@ afterEach(() => {
 describe('MemberCard', () => {
   it('shows the dynamic title, the counts and the run time from the start of the run', () => {
     renderCard();
-    expect(document.querySelector('.member-card__title')?.textContent).toContain('Relentless Archivist');
+    expect(document.querySelector('.member-card__title')?.textContent).toContain('The One Who Heard FOR J.');
     expect(document.querySelector('.member-card__stats')?.textContent).toContain('2/3');
     expect(document.querySelector('.member-card__stats')?.textContent).toContain('3/3');
     expect(document.querySelector('.member-card__stats')?.textContent).toContain('1:30');
@@ -51,7 +51,7 @@ describe('MemberCard', () => {
 
   it('uses Spanish copy when asked', () => {
     renderCard({ language: 'es', titleKey: 'first-friday' });
-    expect(document.querySelector('.member-card__title')?.textContent).toContain('El Primer Viernes');
+    expect(document.querySelector('.member-card__title')?.textContent).toContain('El Que Abri\u00f3 la Puerta');
     expect(screen.getByRole('button', { name: 'Cerrar credencial' })).toBeTruthy();
   });
 });

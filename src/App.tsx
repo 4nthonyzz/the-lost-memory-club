@@ -46,9 +46,9 @@ import { AccessibilitySettings } from './ui/AccessibilitySettings';
 import { ArcadeCabinets } from './ui/ArcadeCabinets';
 import { CrtShutdown } from './ui/CrtShutdown';
 import { EndingScreen } from './ui/EndingScreen';
-import { ActionCutscene, type ActionCutsceneKind } from './ui/ActionCutscene';
 import { arcadeAwakenedNotice, cabinetLabel, cabinetName, formatSecretRequirement, getFlowStrings } from './ui/flowStrings';
 import { IntroSequence, type IntroPhaseIndex } from './ui/IntroSequence';
+import { InventoryStrip } from './ui/InventoryStrip';
 import { MemberCard } from './ui/MemberCard';
 import { MemoryJournal } from './ui/MemoryJournal';
 import { MemoryUnlockedCard } from './ui/MemoryUnlockedCard';
@@ -59,14 +59,13 @@ import { TapeShelf } from './ui/TapeShelf';
 import { getUiStrings, type SaveStatus, type ShellNotice } from './ui/strings';
 import { usePreferences } from './ui/usePreferences';
 import type { EndingSceneId } from './ui/viewModels';
+import { ZoomTransition, type ZoomTransitionPhase } from './ui/ZoomTransition';
+import { PhysicalActionOverlay, type PhysicalActionKind } from './ui/PhysicalActionOverlay';
 import { WorldScene } from './world/WorldScene';
 
 type Panel = StationId | 'ending' | 'memory' | 'member' | null;
-type PendingAction = {
-  kind: ActionCutsceneKind;
-  label?: string;
-  machine?: string;
-} | null;
+type ViewZoomPhase = ZoomTransitionPhase | 'held' | null;
+type PhysicalActionState = { kind: PhysicalActionKind; label?: string; machine?: string } | null;
 
 /** -1 play screen, 0 to 2 opening sequence, 3 the world is running. */
 type IntroPhase = -1 | IntroPhaseIndex | 3;
@@ -134,9 +133,10 @@ export function App() {
   const [evidence, setEvidence] = useState<Readonly<Record<string, string>>>({});
   const [shutdownActive, setShutdownActive] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
-  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const [zoomPhase, setZoomPhase] = useState<ViewZoomPhase>(null);
+  const [physicalAction, setPhysicalAction] = useState<PhysicalActionState>(null);
   const pendingTapeRef = useRef<TapeDefinition | null>(null);
-  const lastPhotoTapeRef = useRef<string | null>(null);
+  const exitStationRef = useRef<Panel>(null);
   const shellRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const wasOpen = useRef(false);
@@ -234,7 +234,6 @@ export function App() {
   /* ── Escape closes panels. The VHS deck handles its own keys once a tape is loaded. ── */
   useEffect(() => {
     if (!stationOpen) return undefined;
-    if (pendingAction) return undefined;
     if (station === 'vhs' && deckTape) return undefined;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
@@ -243,7 +242,7 @@ export function App() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stationOpen, station, deckTape, archiveRestored, pendingAction]);
+  }, [stationOpen, station, deckTape, archiveRestored]);
 
   /* ── Focus: dialogs focus their first control, and closing a dialog returns focus to the world ── */
   useEffect(() => {
@@ -288,28 +287,68 @@ export function App() {
     setIntroPhase(0);
   }
 
-  function closePanel() {
-    // Archive 09 leads straight to the endings.
-    if (station === 'vhs' && deckTape?.id === MEMORY_ID && archiveRestored) {
-      setDeckTape(null);
-      setStation('ending');
+  function beginVhsEntry(tape: TapeDefinition | null): void {
+    if (!tape) return;
+    pendingTapeRef.current = tape;
+    setDeckTape(null);
+    setStation(null);
+    setPhysicalAction({ kind: 'insert-tape', label: getFlowStrings(language).action.tapeLabel(tape.id) });
+    setZoomPhase('entering');
+  }
+
+  function finishPhysicalAction(): void {
+    const action = physicalAction;
+    setPhysicalAction(null);
+    if (action?.kind === 'insert-tape') {
+      const tape = pendingTapeRef.current;
+      pendingTapeRef.current = null;
+      if (tape) {
+        setDeckTape(tape);
+        setStation('vhs');
+        setZoomPhase('held');
+      }
       return;
     }
-    if (station === 'vhs' && deckTape && lastPhotoTapeRef.current === deckTape.id) {
-      const gameId = ACT_LINKS.find((link) => link.tapeId === deckTape.id)?.gameId;
-      setDeckTape(null);
-      setStation(null);
-      if (gameId) {
-        setPendingAction({ kind: 'clue-to-arcade', machine: cabinetLabel(gameId, language) });
-      }
-      lastPhotoTapeRef.current = null;
+    if (action?.kind === 'eject-tape' && zoomPhase === null) completeVhsExit();
+  }
+
+  function completeVhsEntry(): void {
+    setZoomPhase('held');
+    if (reducedDistortion) finishPhysicalAction();
+  }
+
+  function beginVhsExit(nextStation: Panel = null): void {
+    exitStationRef.current = nextStation;
+    setDeckTape(null);
+    setStation(null);
+    setZoomPhase('exiting');
+  }
+
+  function completeVhsExit(): void {
+    if (physicalAction?.kind === 'eject-tape') {
+      setZoomPhase(null);
+      return;
+    }
+    const nextStation = exitStationRef.current;
+    exitStationRef.current = null;
+    setZoomPhase(null);
+    setStation(nextStation);
+    window.setTimeout(focusWorld, 0);
+  }
+
+  function closePanel() {
+    if (station === 'vhs' && zoomPhase === 'held') {
+      const nextStation = deckTape?.id === MEMORY_ID && archiveRestored ? 'ending' : null;
+      setPhysicalAction({ kind: 'eject-tape', label: deckTape ? flow.action.tapeLabel(deckTape.id) : undefined });
+      beginVhsExit(nextStation);
       return;
     }
     setDeckTape(null);
     setStation(null);
+    focusWorld();
   }
 
-  /** The TV plays an unwatched tape first. Otherwise it opens the shelf with the next new items. */
+  /** The TV plays an unwatched tape first. Otherwise it opens the compact physical tape selector. */
   function interact(next: StationId) {
     if (next === 'arcade') {
       if (unlockedGames.length === 0) {
@@ -321,8 +360,7 @@ export function App() {
     }
     const held = unwatchedHeldTape(state);
     if (held) {
-      setDeckTape(held);
-      setStation('vhs');
+      beginVhsEntry(held);
       return;
     }
     if (deckOptions(state).length === 0) {
@@ -339,9 +377,8 @@ export function App() {
         const tape = tapeById(option.tapeId);
         if (!tape) return;
         dispatch({ type: 'TAPE_COLLECTED', tapeId: option.tapeId });
-        setNotice('tapeCollected');
-        pendingTapeRef.current = tape;
-        setPendingAction({ kind: 'insert-tape', label: flow.action.tapeLabel(option.tapeId) });
+        setNotice(option.tapeId === FIRST_TAPE_ID ? 'tokensFound' : 'tapeCollected');
+        beginVhsEntry(tape);
         return;
       }
       case 'box':
@@ -351,28 +388,12 @@ export function App() {
       case 'archive':
         dispatch({ type: 'MEMORY_RESTORED', memoryId: MEMORY_ID });
         setNotice('archiveLoaded');
-        pendingTapeRef.current = ARCHIVE_TAPE;
-        setPendingAction({ kind: 'insert-tape', label: flow.action.tapeLabel(MEMORY_ID) });
+        beginVhsEntry(ARCHIVE_TAPE);
         return;
       case 'replay':
-        setDeckTape(tapeById(option.tapeId));
-        setStation('vhs');
+        beginVhsEntry(tapeById(option.tapeId));
         return;
     }
-  }
-
-  function finishPendingAction() {
-    if (!pendingAction) return;
-    if (pendingAction.kind === 'insert-tape' && pendingTapeRef.current) {
-      setDeckTape(pendingTapeRef.current);
-      pendingTapeRef.current = null;
-      setStation('vhs');
-    }
-    if (pendingAction.kind === 'clue-to-arcade') {
-      setNotice('polaroidDeveloped');
-      focusWorld();
-    }
-    setPendingAction(null);
   }
 
   function handleDetection(detection: ClueDetection) {
@@ -390,16 +411,32 @@ export function App() {
   }
 
   function handlePhotoCaptured(tapeId: string, photoId: string) {
-    lastPhotoTapeRef.current = tapeId;
+    const gameId = ACT_LINKS.find((link) => link.tapeId === tapeId)?.gameId;
     dispatch({ type: 'PHOTO_CAPTURED', tapeId, photoId });
-    setNotice('polaroidDeveloped');
+    if (gameId) {
+      setNotice('arcadeAwakened');
+      setNoticeDetail(arcadeAwakenedNotice(gameId, language));
+    }
   }
 
   function captureEvidence(detection: ClueDetection, image: string) {
     setEvidence((current) => ({ ...current, [`${detection.tapeId}:${detection.clueId}`]: image }));
   }
 
-  /** A win comes with the real game id of the cabinet. The first win of each cabinet shows the unlock card. */
+  function startArcade(gameId: string) {
+    dispatch({ type: 'ARCADE_STARTED', gameId });
+  }
+
+  function loseArcade(gameId: string) {
+    dispatch({ type: 'ARCADE_FAILED', gameId });
+    setNotice('arcadeFailed');
+  }
+
+  function recoverArcadeToken() {
+    dispatch({ type: 'TOKEN_RECOVERED' });
+    setNotice('tokensFound');
+  }
+
   function winArcade(gameId: string, score: number) {
     const firstWin = !state.completedArcades.includes(gameId);
     dispatch({ type: 'ARCADE_WON', gameId, score });
@@ -463,9 +500,10 @@ export function App() {
     setDrawerOpen(false);
     setIntroPhase(-1);
     setResetArmed(false);
-    setPendingAction(null);
+    setZoomPhase(null);
+    setPhysicalAction(null);
     pendingTapeRef.current = null;
-    lastPhotoTapeRef.current = null;
+    exitStationRef.current = null;
     setNotice('reset');
   }
 
@@ -488,11 +526,17 @@ export function App() {
       )}
 
       {!showPlayScreen && (
-        <WorldScene inputEnabled={!stationOpen && !introActive} memoryShifted={arcadeDone} onInspect={interact} />
+        <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
+          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} />
+        </div>
       )}
 
       {introActive && !showPlayScreen && (
         <IntroSequence phase={introPhase as IntroPhaseIndex} language={language} reducedDistortion={reducedDistortion} onSkip={skipIntro} />
+      )}
+
+      {!showPlayScreen && (
+        <InventoryStrip language={language} tapeIds={state.collectedTapes.filter((id) => id !== MEMORY_ID)} arcadeTokens={state.arcadeTokens} />
       )}
 
       {!showPlayScreen && (
@@ -536,7 +580,7 @@ export function App() {
         </div>
       )}
 
-      {!showPlayScreen && !stationOpen && !introActive && <div className="hud-hint">{flow.hud.hint}</div>}
+      {!showPlayScreen && !stationOpen && !introActive && zoomPhase === null && <div className="hud-hint">{flow.hud.hint}</div>}
 
       {notice && (
         <div className="hud-status" role="status">
@@ -611,15 +655,19 @@ export function App() {
                 language={language}
                 unlocked={unlockedGames}
                 completed={state.completedArcades}
+                arcadeTokens={state.arcadeTokens}
+                onStart={startArcade}
                 allowSimulation={SHOW_DEV_TOOLS}
                 reducedDistortion={reducedDistortion}
                 muted={muted}
                 onWin={winArcade}
+                onLose={loseArcade}
+                onRefund={recoverArcadeToken}
                 onClose={closePanel}
               />
             )}
             {station === 'memory' && (
-              <MemoryUnlockedCard language={language} machine={memoryMachine} reducedDistortion={reducedDistortion} onClose={closePanel} />
+              <MemoryUnlockedCard language={language} machine={memoryMachine} reducedDistortion={reducedDistortion} muted={muted} onClose={closePanel} />
             )}
             {station === 'ending' && archiveRestored && (
               <EndingScreen
@@ -647,17 +695,24 @@ export function App() {
         </div>
       )}
 
-      {pendingAction && (
-        <ActionCutscene
-          kind={pendingAction.kind}
+      {physicalAction && (
+        <PhysicalActionOverlay
+          kind={physicalAction.kind}
           language={language}
           reducedDistortion={reducedDistortion}
           muted={muted}
           skipAnimation={import.meta.env.MODE === 'test'}
-          label={pendingAction.label}
-          machine={pendingAction.machine}
-          onDone={finishPendingAction}
+          label={physicalAction.label}
+          machine={physicalAction.machine}
+          onDone={finishPhysicalAction}
         />
+      )}
+
+      {zoomPhase === 'entering' && (
+        <ZoomTransition phase="entering" reducedDistortion={reducedDistortion} muted={muted} onDone={completeVhsEntry} />
+      )}
+      {zoomPhase === 'exiting' && (
+        <ZoomTransition phase="exiting" reducedDistortion={reducedDistortion} muted={muted} onDone={completeVhsExit} />
       )}
 
       {shutdownActive && <CrtShutdown reducedDistortion={reducedDistortion} onDone={onShutdownDone} />}
@@ -675,7 +730,10 @@ export function App() {
                 nextGameId={unlockedGames.find((id) => !state.completedArcades.includes(id)) ?? null}
                 onWinNext={() => {
                   const next = unlockedGames.find((id) => !state.completedArcades.includes(id));
-                  if (next) winArcade(next, DEMO_ARCADE_SCORE);
+                  if (next) {
+                    startArcade(next);
+                    winArcade(next, DEMO_ARCADE_SCORE);
+                  }
                 }}
                 onToggleSecret={(secretId) => setSession((current) => toggleMinigameSecret(current, secretId))}
                 onResetSession={() => setSession(EMPTY_SESSION)}

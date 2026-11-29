@@ -1,4 +1,4 @@
-export type ActionCue = 'clunk' | 'polaroid' | 'coin';
+export type ActionCue = 'clunk' | 'polaroid' | 'coin' | 'vcr' | 'error';
 
 export interface ActionTone {
   readonly type: 'tone' | 'noise';
@@ -25,6 +25,18 @@ export function actionCuePlan(cue: ActionCue): readonly ActionTone[] {
       return [
         { type: 'tone', start: 0, duration: 0.12, frequency: 880, gain: 0.18 },
         { type: 'tone', start: 0.11, duration: 0.18, frequency: 1320, gain: 0.14 },
+      ];
+    case 'error':
+      return [
+        { type: 'noise', start: 0, duration: 0.18, frequency: 90, gain: 0.2 },
+        { type: 'tone', start: 0.03, duration: 0.16, frequency: 72, gain: 0.2 },
+        { type: 'tone', start: 0.2, duration: 0.22, frequency: 38, gain: 0.18 },
+      ];
+    case 'vcr':
+      return [
+        { type: 'noise', start: 0, duration: 0.08, frequency: 180, gain: 0.12 },
+        { type: 'tone', start: 0.08, duration: 0.42, frequency: 72, gain: 0.1 },
+        { type: 'tone', start: 0.58, duration: 0.1, frequency: 105, gain: 0.22 },
       ];
   }
 }

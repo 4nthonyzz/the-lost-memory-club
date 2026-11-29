@@ -13,6 +13,7 @@ export const LOCK_MS = 1500;
 export const DEAD_PERFECT_SCORE = 1000;
 export const DEAD_ADJUSTMENT_PENALTY = 10;
 export const DEAD_MIN_SCORE = 100;
+export const DEAD_MAX_ADJUSTMENTS = 24;
 
 export interface DeadFrequencyState {
   readonly dial: number;
@@ -34,7 +35,8 @@ export function tune(state: DeadFrequencyState, direction: -1 | 1): DeadFrequenc
   if (state.status !== 'running') return state;
   const dial = Math.min(DIAL_MAX, Math.max(DIAL_MIN, state.dial + direction * DIAL_STEP));
   if (dial === state.dial) return state;
-  return { ...state, dial, adjustments: state.adjustments + 1 };
+  const adjustments = state.adjustments + 1;
+  return { ...state, dial, adjustments, status: 'running' };
 }
 
 export function setHolding(state: DeadFrequencyState, holding: boolean): DeadFrequencyState {
@@ -51,6 +53,10 @@ export function tick(state: DeadFrequencyState, elapsedMs: number): DeadFrequenc
   const lockedMs = state.lockedMs + Math.max(0, elapsedMs);
   if (lockedMs >= LOCK_MS) return { ...state, lockedMs: LOCK_MS, status: 'won' };
   return { ...state, lockedMs };
+}
+
+export function deadFrequencyFailed(state: DeadFrequencyState): boolean {
+  return state.status === 'running' && state.adjustments >= DEAD_MAX_ADJUSTMENTS;
 }
 
 export function deadFrequencyScore(state: DeadFrequencyState): number {

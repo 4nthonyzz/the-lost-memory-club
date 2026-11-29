@@ -55,9 +55,13 @@ describe('intro cue plans', () => {
     expect(reduced).toBeLessThan(normal);
     expect(reduced).toBeGreaterThan(0);
   });
-});
 
-describe('createIntroAudio', () => {
+  it('plans the low procedural impact used by a recovered memory', () => {
+    const reveal = planIntroCue('memory-reveal', false);
+    expect(reveal.some((step) => step.kind === 'noise')).toBe(true);
+    expect(reveal.some((step) => step.kind === 'tone' && step.frequency < 100)).toBe(true);
+  });
+
   it('is a silent no-op when the browser has no audio context', () => {
     const audio = createIntroAudio(() => null);
     expect(() => {

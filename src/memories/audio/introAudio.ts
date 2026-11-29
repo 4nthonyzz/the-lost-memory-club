@@ -3,7 +3,7 @@
  * oscillators and generated noise. The plan for each cue is pure data, so it can be tested without audio.
  */
 
-export type IntroCue = 'cassette-click' | 'static-burst' | 'soft-thunder';
+export type IntroCue = 'cassette-click' | 'static-burst' | 'soft-thunder' | 'memory-reveal';
 
 export interface ToneStep {
   readonly kind: 'tone';
@@ -37,6 +37,12 @@ export function planIntroCue(cue: IntroCue, reducedDistortion: boolean): readonl
       return [{ kind: 'noise', start: 0, duration: 0.7, gain: reducedDistortion ? 0.04 : 0.12, filter: 'bandpass', frequency: 2400 }];
     case 'soft-thunder':
       return [{ kind: 'noise', start: 0.2, duration: 2.2, gain: 0.18, filter: 'lowpass', frequency: 160 }];
+    case 'memory-reveal':
+      return [
+        { kind: 'noise', start: 0, duration: 0.16, gain: reducedDistortion ? 0.04 : 0.12, filter: 'lowpass', frequency: 130 },
+        { kind: 'tone', start: 0.04, duration: 0.8, frequency: 58, gain: 0.22 },
+        { kind: 'tone', start: 0.36, duration: 0.42, frequency: 116, gain: 0.1 },
+      ];
   }
 }
 

@@ -61,11 +61,27 @@ describe('game foundation state contracts', () => {
     expect(gameReducer(afterActOne, { type: 'TAPE_COLLECTED', tapeId: THIRD_TAPE_ID }).collectedTapes).toEqual([FIRST_TAPE_ID]);
   });
 
+  it('reveals three arcade tokens with the first tape and spends one per cabinet win', () => {
+    let state = gameReducer(createInitialState(), { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID });
+    expect(state.arcadeTokens).toBe(3);
+    state = gameReducer(state, { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID });
+    state = gameReducer(state, { type: 'ARCADE_WON', gameId: SNAKE_GAME_ID, score: 10 });
+    expect(state.arcadeTokens).toBe(2);
+  });
   it('refuses a cabinet win before its clue is found', () => {
     const afterTapeOne = apply(createInitialState(), ACT_ONE.slice(0, 1));
     expect(gameReducer(afterTapeOne, { type: 'ARCADE_WON', gameId: SHADOW_FIGHT_GAME_ID, score: 10 }).completedArcades).toEqual([]);
   });
 
+  it('spends a token on a failed cabinet and lets the return slot restore one', () => {
+    let state = gameReducer(createInitialState(), { type: 'TAPE_COLLECTED', tapeId: FIRST_TAPE_ID });
+    state = gameReducer(state, { type: 'VHS_CLUE_FOUND', tapeId: FIRST_TAPE_ID, clueId: FIRST_CLUE_ID });
+    state = gameReducer(state, { type: 'ARCADE_FAILED', gameId: SNAKE_GAME_ID });
+    expect(state.arcadeTokens).toBe(2);
+    state = gameReducer(state, { type: 'TOKEN_RECOVERED' });
+    expect(state.arcadeTokens).toBe(3);
+    expect(gameReducer(state, { type: 'TOKEN_RECOVERED' }).arcadeTokens).toBe(3);
+  });
   it('refuses Archive 09 until all clues are found and all cabinets are beaten', () => {
     expect(gameReducer(createInitialState(), { type: 'MEMORY_RESTORED', memoryId: MEMORY_ID }).endingUnlocked).toBe(false);
     const onlySnake = apply(createInitialState(), ACT_ONE);

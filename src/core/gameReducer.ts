@@ -29,6 +29,7 @@ export const createInitialState = (): GameState => ({
   restoredMemories: [],
   capturedPhotos: [],
   collectedSecrets: [],
+  arcadeTokens: 0,
   calendarDate: CALENDAR_START_DATE,
   introCompleted: false,
   endingUnlocked: false,
@@ -49,7 +50,11 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
 
     case 'TAPE_COLLECTED':
       if (!canCollectTape(state, event.tapeId)) return state;
-      return { ...state, collectedTapes: [...state.collectedTapes, event.tapeId] };
+      return {
+        ...state,
+        collectedTapes: [...state.collectedTapes, event.tapeId],
+        arcadeTokens: event.tapeId === FIRST_TAPE_ID && state.collectedTapes.length === 0 ? state.arcadeTokens + 3 : state.arcadeTokens,
+      };
 
     case 'VHS_CLUE_FOUND': {
       const link = ACT_LINKS.find((entry) => entry.tapeId === event.tapeId && entry.clueId === event.clueId);
@@ -62,8 +67,15 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
 
     case 'ARCADE_WON':
       if (!Number.isFinite(event.score) || event.score < 0) return state;
-      if (!canUnlockArcade(state, event.gameId) || state.completedArcades.includes(event.gameId)) return state;
-      return { ...state, completedArcades: [...state.completedArcades, event.gameId] };
+      if (!canUnlockArcade(state, event.gameId) || state.completedArcades.includes(event.gameId) || state.arcadeTokens < 1) return state;
+      return { ...state, completedArcades: [...state.completedArcades, event.gameId], arcadeTokens: state.arcadeTokens - 1 };
+
+    case 'ARCADE_FAILED':
+      if (!canUnlockArcade(state, event.gameId) || state.arcadeTokens < 1) return state;
+      return { ...state, arcadeTokens: state.arcadeTokens - 1 };
+
+    case 'TOKEN_RECOVERED':
+      return state.arcadeTokens >= 3 ? state : { ...state, arcadeTokens: state.arcadeTokens + 1 };
 
     case 'MEMORY_RESTORED':
       if (event.memoryId !== MEMORY_ID || state.restoredMemories.includes(MEMORY_ID)) return state;

@@ -6,8 +6,8 @@ import { EndingScreen } from './EndingScreen';
 import type { EndingView } from './viewModels';
 
 const endings: EndingView[] = [
-  { id: 'bittersweet-dawn', title: 'The First Friday', choiceLabel: 'Release Memories', text: 'Morning light cuts through the shop.' },
-  { id: 'archivists-truth', title: 'The Memory That Lives', choiceLabel: 'Watch the Last Frame', text: 'The final frame holds still.' },
+  { id: 'bittersweet-dawn', title: 'October 1st', choiceLabel: 'Turn off the television and open the door', text: 'Morning light cuts through the shop.' },
+  { id: 'archivists-truth', title: 'What FOR J. Said', choiceLabel: 'Listen to the FOR J. message', text: 'The final frame holds still.' },
 ];
 
 function renderScreen(props: Partial<Parameters<typeof EndingScreen>[0]> = {}) {
@@ -40,7 +40,7 @@ afterEach(() => {
 describe('EndingScreen choice', () => {
   it('lists the unlocked endings and reports the chosen one', () => {
     const { onChosen, onFinish } = renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: /Watch the Last Frame/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Listen to the FOR J/ }));
     expect(onChosen).toHaveBeenCalledWith('archivists-truth');
     expect(onFinish).not.toHaveBeenCalled();
   });
@@ -53,22 +53,22 @@ describe('EndingScreen choice', () => {
 
   it('explains that nothing is unlocked yet when the list is empty', () => {
     renderScreen({ endings: [] });
-    expect(screen.getByText('Restore Archive 09 to reach the ending.')).toBeTruthy();
+    expect(screen.getByText('Restore ARCHIVE 09 to see what the camera recorded.')).toBeTruthy();
   });
 });
 
 describe('EndingScreen chosen scene', () => {
   it('keeps the chosen scene on screen until the player continues', () => {
     const { onFinish } = renderScreen({ chosenId: 'bittersweet-dawn' });
-    expect(screen.getByRole('heading', { name: 'The First Friday' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'October 1st' })).toBeTruthy();
     expect(screen.getByText('Morning light cuts through the shop.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Release Memories/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Turn off the television/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Continue to the member card' }));
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to the choice list when the chosen id is not unlocked', () => {
     renderScreen({ chosenId: 'forever-1998' });
-    expect(screen.getByRole('button', { name: /Release Memories/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Turn off the television/ })).toBeTruthy();
   });
 });

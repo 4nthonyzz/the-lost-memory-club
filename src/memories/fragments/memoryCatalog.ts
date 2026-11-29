@@ -43,7 +43,7 @@ export const ACTS: readonly ActDefinition[] = [
     act: 1,
     tape: {
       id: FIRST_TAPE_ID,
-      title: 'Summer \u201997 \u2014 High Score',
+      title: '23:14 \u2014 The Party That Never Existed',
       duration: 84,
       idealTracking: 62,
       initialTracking: 50,
@@ -52,17 +52,17 @@ export const ACTS: readonly ActDefinition[] = [
     clueId: FIRST_CLUE_ID,
     gameId: SNAKE_GAME_ID,
     gameName: 'SNAKE.EXE',
-    secret: { id: 'secret-snake-093198', label: 'Secret code 09-31-98' },
+    secret: { id: 'secret-snake-093198', label: 'The sentence under the score: NO ONE LEAVES CLEAN' },
     memoryText:
-      'Maya leans over the cabinet at Midnight Rentals, tongue between her teeth, chasing a high score while Leo narrates like a sports announcer. Sam keeps the tally on a rental receipt. Julian holds the camera and laughs so hard the picture shakes. It is the best afternoon of the summer.',
+      'The tape insists it is 23:14. Maya, Leo and Sam celebrate in front of SNAKE.EXE while Julian laughs behind the camera. The picture is warm, the music is bright, and everyone looks exactly where they should. Then the first Polaroid develops: every window is boarded shut, every glass is furred with dust, and the three friends are only old 1997 footage Julian edited together to make the club feel occupied.',
     clueText:
-      'Halfway through the replay, every reflection in the shop turns toward the lens and becomes an eye. In the static, a code is scratched into the glass: 09-31-98. Steady the tracking and the CRT locks onto a frequency that was never meant to carry a picture. SNAKE.EXE answers.',
+      'The score rolls backward. Each point SNAKE.EXE devours removes a detail from the room. The screen prints: NO PUEDES GUARDAR A ALGUIEN EN UNA CINTA. Under the static, the date 31-09-98 appears for one frame. The cabinet wakes as if it heard you remember it.',
   },
   {
     act: 2,
     tape: {
       id: SECOND_TAPE_ID,
-      title: 'Oct 30 \u2014 The Mirror Match',
+      title: '23:41 \u2014 The Key on the Counter',
       duration: 60,
       idealTracking: 38,
       initialTracking: 50,
@@ -71,17 +71,17 @@ export const ACTS: readonly ActDefinition[] = [
     clueId: SECOND_CLUE_ID,
     gameId: SHADOW_FIGHT_GAME_ID,
     gameName: 'SHADOW FIGHT',
-    secret: { id: 'secret-shadow-self', label: 'The question: "Why are you fighting yourself?"' },
+    secret: { id: 'secret-shadow-self', label: 'FOR J. / The key left under the counter' },
     memoryText:
-      'The night before Halloween, Sam and Leo play a mirror match on the shop\u2019s fighting cabinet, wearing matching costumes. Maya keeps score on her arm in marker. Sam wins, spins around and takes a bow.',
+      'At 23:41, Maya comes in through the storm to return her employee key. She tells Julian the club is closed, the others are gone, and they have to stop pretending. She leaves a tape marked FOR J. on the counter. The door reflection shows headlights in the rain before the image cuts to a wall of static.',
     clueText:
-      'On the paused frame, Sam\u2019s shadow keeps bowing. Its face has been smoothed away like wax. Under the hiss, a voice asks: "Why are you fighting yourself?" Lock the tracking and the shadow shows a stance nobody ever played. SHADOW FIGHT boots.',
+      'LAST EXIT is corrupt. It projects a silhouette that repeats your movements one beat too late. The cabinet asks: WHY DO YOU KEEP FIGHTING THE ONLY ONE WHO SURVIVED? The shadow wins when you stop looking at it.',
   },
   {
     act: 3,
     tape: {
       id: THIRD_TAPE_ID,
-      title: 'Oct 31, 23:58 \u2014 Last Broadcast',
+      title: '23:58 \u2014 The Sabotage',
       duration: 60,
       idealTracking: 81,
       initialTracking: 50,
@@ -90,17 +90,17 @@ export const ACTS: readonly ActDefinition[] = [
     clueId: THIRD_CLUE_ID,
     gameId: DEAD_FREQUENCY_GAME_ID,
     gameName: 'DEAD FREQUENCY',
-    secret: { id: 'secret-dead-frequency', label: 'The face in the radio waves' },
+    secret: { id: 'secret-dead-frequency', label: 'Emergency radio / Get out before the smoke reaches you' },
     memoryText:
-      'Two minutes before midnight on Halloween 1998. The party spills across the shop floor and Julian\u2019s radio is still tuned to the late show. Everyone counts down together, and for one minute nobody is afraid.',
+      'At 23:58, Julian tears the cables from the digital clock and bridges the generator. He cannot let the calendar reach 01-10-98. The lights become a white wound. The archive camera falls sideways. Smoke crawls under the door while the clock keeps trying to become tomorrow.',
     clueText:
-      'On the paused frame, the radio waves bend into a face that is patient and familiar. The dead channel is not empty. It is waiting. DEAD FREQUENCY tunes in.',
+      'DEAD FREQUENCY catches an emergency transmission dated September 30. Maya is shouting from the opposite cabinet: GET OUT. THE SMOKE IS ALREADY INSIDE. The channel collapses before she can say whether she is outside the room or trapped in the recording.',
   },
 ];
 
 export const ARCHIVE_TAPE: TapeDefinition = {
   id: MEMORY_ID,
-  title: 'Archive 09 \u2014 Master Reel',
+  title: 'Archive 09 \u2014 REC \u25cf LIVE',
   duration: 60,
   idealTracking: 100,
   initialTracking: 50,
@@ -108,29 +108,29 @@ export const ARCHIVE_TAPE: TapeDefinition = {
 };
 
 export const ARCHIVE_MEMORY_TEXT =
-  'Archive 09 opens. Three voices ask the same question in the dark: do you let us go, or do you stay?';
+  'ARCHIVE 09 is not a master reel. It is the television recording you now, in real time. The clock behind you says 23:59. The camera angle is yours. You survived the fire in 1998, but every year you return to this ruin and invent a 31st of September so you never have to face October.';
 
 export const ARCHIVE_TRUTH_TEXT =
-  'Julian never made it out of 1998. Every tape in this archive was recorded by someone who could not bear to watch the ending. Leo has spent years rewinding the club and deleting the one frame that shows why. Leo is The Archivist.';
+  'The final Polaroid contains the message Maya hid in the tape marked FOR J. She never blamed you. She knew the fire was an accident, knew you were alive, and left one sentence where you would eventually find it: forgive yourself, then leave. The label on the box reads ARCHIVE-10: MAYA.';
 
 export const ENDINGS: readonly EndingDefinition[] = [
   {
     id: 'bittersweet-dawn',
-    title: 'The First Friday',
-    choiceLabel: 'Release Memories',
-    text: 'You let the tapes run out. Maya, Sam and Julian wave from the doorway as the CRT fades, and morning light cuts through Midnight Rentals. It hurts. It is also over.',
+    title: 'October 1st',
+    choiceLabel: 'Turn off the television and open the door',
+    text: 'You press POWER. The CRT goes dark. When you open the front door, the dawn outside is real: October 1st, 1998, cold air, no neon, no voices calling your name. You step over the threshold before the clock can invent another day.',
   },
   {
     id: 'forever-1998',
-    title: 'Forever 1998',
-    choiceLabel: 'Stay in the Tape',
-    text: 'You press record. The countdown starts again and the party never ends. Somewhere outside the frame, the world forgets you were ever there.',
+    title: '31-09-98 Eternal',
+    choiceLabel: 'Press PLAY again',
+    text: 'You press PLAY. The neon returns, but your friends are only silhouettes of static now, their smiles frozen between frames. They stay with you because the tape has nowhere else to put them. Neither do you.',
   },
   {
     id: 'archivists-truth',
-    title: 'The Memory That Lives',
-    choiceLabel: 'Watch the Last Frame',
-    text: 'The final frame holds still and the picture finally shows who has been holding the remote. Julian died in 1998. Leo became The Archivist to erase his guilt, one rewound minute at a time. This time the tape plays through to the end.',
+    title: 'What FOR J. Said',
+    choiceLabel: 'Listen to the FOR J. message',
+    text: 'Maya never blamed you. Her voice comes through the final tape without distortion: leave the club, forgive yourself, live somewhere the calendar moves forward. On the box, a last label waits: ARCHIVE-10: MAYA.',
   },
 ];
 

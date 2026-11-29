@@ -12,6 +12,7 @@ import {
   DIAL_MIN,
   DIAL_TARGET,
   DIAL_TOLERANCE,
+  deadFrequencyFailed,
   deadFrequencyScore,
   LOCK_MS,
   setHolding,
@@ -19,8 +20,9 @@ import {
   tune,
   type DeadFrequencyState,
 } from '../memories/minigames/deadFrequency';
+import { createActionAudio } from '../memories/audio/actionAudio';
 import { getFlowStrings, type ArcadeKind, cabinetLabel } from './flowStrings';
-import { ActionCutscene } from './ActionCutscene';
+import { PhysicalActionOverlay } from './PhysicalActionOverlay';
 import type { Language } from './preferences';
 import { getUiStrings } from './strings';
 
@@ -30,14 +32,16 @@ export interface ArcadeCabinetsProps {
   unlocked: readonly string[];
   /** Game ids already beaten. */
   completed: readonly string[];
+  arcadeTokens?: number;
+  /** Called when the coin cut finishes and the cabinet starts. */
+  onStart?: (gameId: string) => void;
   /** Quick win for demos. Only the development build shows it. */
   allowSimulation: boolean;
-  /** Reduced distortion skips the fast visual cut but keeps the transition. */
   reducedDistortion?: boolean;
   muted?: boolean;
-  /** Test mode can skip the 1.1 second action cut. */
-  skipActionAnimations?: boolean;
   onWin: (gameId: string, score: number) => void;
+  onLose?: (gameId: string) => void;
+  onRefund?: () => void;
   onClose: () => void;
 }
 
@@ -86,13 +90,15 @@ const ARROW_SYMBOL: Readonly<Record<Move, string>> = {
 interface GameProps {
   language: Language;
   onWin: (score: number) => void;
+  onLose: () => void;
 }
 
 /** SNAKE.EXE: eat the apples, avoid the walls and the body. */
-function SnakeGame({ language, onWin }: GameProps) {
+function SnakeGame({ language, onWin, onLose }: GameProps) {
   const strings = getFlowStrings(language).arcade;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const reported = useRef(false);
+  const reportedLoss = useRef(false);
   const [runs, setRuns] = useState(0);
   const [game, setGame] = useState<SnakeState>(() => createSnake(SNAKE_SEED));
 
@@ -112,6 +118,13 @@ function SnakeGame({ language, onWin }: GameProps) {
       onWin(snakeScore(game));
     }
   }, [game, onWin]);
+
+  useEffect(() => {
+    if (game.status === 'lost' && !reportedLoss.current) {
+      reportedLoss.current = true;
+      onLose();
+    }
+  }, [game.status, onLose]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const move = MOVE_KEYS[event.key];
@@ -153,10 +166,11 @@ function SnakeGame({ language, onWin }: GameProps) {
 }
 
 /** SHADOW FIGHT: repeat the stance the shadow shows, with the arrow keys or WASD. */
-function ShadowGame({ language, onWin }: GameProps) {
+function ShadowGame({ language, onWin, onLose }: GameProps) {
   const strings = getFlowStrings(language).arcade;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const reported = useRef(false);
+  const reportedLoss = useRef(false);
   const [game, setGame] = useState<ShadowFightState>(() => createShadowFight(SHADOW_SEED));
 
   useEffect(() => {
@@ -169,6 +183,13 @@ function ShadowGame({ language, onWin }: GameProps) {
       onWin(shadowScore(game));
     }
   }, [game, onWin]);
+
+  useEffect(() => {
+    if (game.status === 'lost' && !reportedLoss.current) {
+      reportedLoss.current = true;
+      onLose();
+    }
+  }, [game.status, onLose]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const move = MOVE_KEYS[event.key];
@@ -194,10 +215,11 @@ function ShadowGame({ language, onWin }: GameProps) {
 }
 
 /** DEAD FREQUENCY: tune the dial into the band and hold the lock until it catches. */
-function DeadGame({ language, onWin }: GameProps) {
+function DeadGame({ language, onWin, onLose }: GameProps) {
   const strings = getFlowStrings(language).arcade;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const reported = useRef(false);
+  const reportedLoss = useRef(false);
   const [game, setGame] = useState<DeadFrequencyState>(createDeadFrequency);
 
   useEffect(() => {
@@ -216,6 +238,13 @@ function DeadGame({ language, onWin }: GameProps) {
       onWin(deadFrequencyScore(game));
     }
   }, [game, onWin]);
+
+  useEffect(() => {
+    if (deadFrequencyFailed(game) && !reportedLoss.current) {
+      reportedLoss.current = true;
+      onLose();
+    }
+  }, [game, onLose]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
@@ -265,9 +294,11 @@ function DeadGame({ language, onWin }: GameProps) {
  * The three cabinets. A cabinet opens once its clue is found. The player plays its mini game here,
  * and a development build can also record a quick win. Each win reports the real game id.
  */
-export function ArcadeCabinets({ language, unlocked, completed, allowSimulation, reducedDistortion = false, muted = false, skipActionAnimations = import.meta.env.MODE === 'test', onWin, onClose }: ArcadeCabinetsProps) {
+export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, onStart, onLose, onRefund, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
   const [selected, setSelected] = useState<string | null>(null);
-  const [actionGameId, setActionGameId] = useState<string | null>(null);
+  const [coinPulse, setCoinPulse] = useState(false);
+  const [pendingCoin, setPendingCoin] = useState<string | null>(null);
+  const [failedGameId, setFailedGameId] = useState<string | null>(null);
   const strings = getFlowStrings(language).arcade;
   const closeLabel = getUiStrings(language).shell.deck.close;
   const rootRef = useRef<HTMLElement | null>(null);
@@ -284,17 +315,61 @@ export function ArcadeCabinets({ language, unlocked, completed, allowSimulation,
     else onClose();
   }
 
+  function handleLose(gameId: string): void {
+    if (!muted) {
+      const audio = createActionAudio();
+      audio.play('error');
+      window.setTimeout(() => audio.close(), 360);
+    }
+    setFailedGameId(gameId);
+    onLose?.(gameId);
+  }
+
+  function startGame(gameId: string): void {
+    setFailedGameId(null);
+    setSelected(null);
+    setPendingCoin(gameId);
+  }
+
+  function completeCoin(): void {
+    const gameId = pendingCoin;
+    setPendingCoin(null);
+    if (!gameId) return;
+    onStart?.(gameId);
+    setCoinPulse(true);
+    setSelected(gameId);
+    window.setTimeout(() => setCoinPulse(false), 300);
+  }
+
+  if (failedGameId !== null && selected === failedGameId) {
+    const failedKind = KIND_BY_GAME[failedGameId];
+    return (
+      <section ref={rootRef} tabIndex={-1} role="region" className="arcade-failure" aria-label={strings.failureHeading} lang={language} onKeyDown={onKeyDown}>
+        <p className="arcade-failure__stamp" translate="no">{strings.failureHeading}</p>
+        <h2>{strings.failureLines[failedKind]}</h2>
+        <p>{strings.misses(3)}</p>
+        {arcadeTokens > 0 ? (
+          <button type="button" onClick={() => startGame(failedGameId)}>{strings.retry}</button>
+        ) : (
+          <button type="button" onClick={() => onRefund?.()}>{strings.returnSlot}</button>
+        )}
+        {arcadeTokens === 0 && <p role="status" className="arcade-failure__return-message">{strings.returnMessage}</p>}
+        <button type="button" className="secondary" onClick={() => { setFailedGameId(null); setSelected(null); }}>{strings.back}</button>
+      </section>
+    );
+  }
+
   if (selected !== null) {
     const kind = KIND_BY_GAME[selected];
     const name = cabinetLabel(selected, language);
     const report = (score: number) => onWin(selected, score);
     return (
-      <section ref={rootRef} tabIndex={-1} role="region" className="arcade-cabinets arcade-cabinets--playing" aria-label={name} lang={language} onKeyDown={onKeyDown}>
+      <section ref={rootRef} tabIndex={-1} role="region" className={`arcade-cabinets arcade-cabinets--playing${coinPulse ? ' arcade-cabinets--coin-pulse' : ''}`} aria-label={name} lang={language} onKeyDown={onKeyDown}>
         <p className="eyebrow" translate="no">{name}</p>
         <p className="fineprint">{kind ? strings.help[kind] : ''}</p>
-        {kind === 'snake' && <SnakeGame key={selected} language={language} onWin={report} />}
-        {kind === 'shadow' && <ShadowGame key={selected} language={language} onWin={report} />}
-        {kind === 'dead' && <DeadGame key={selected} language={language} onWin={report} />}
+        {kind === 'snake' && <SnakeGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
+        {kind === 'shadow' && <ShadowGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
+        {kind === 'dead' && <DeadGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
         <p className="fineprint">{strings.escape}</p>
         <button type="button" className="secondary" onClick={() => setSelected(null)}>
           {strings.back}
@@ -308,19 +383,17 @@ export function ArcadeCabinets({ language, unlocked, completed, allowSimulation,
       <p className="eyebrow">{language === 'es' ? 'ARCADE / MÓDULO 02' : 'ARCADE / MODULE 02'}</p>
       <h2 id="arcade-cabinets-title">{strings.heading}</h2>
       <p>{strings.intro}</p>
-      {actionGameId !== null && (
-        <ActionCutscene
+      <p className="arcade-tokens">◉ {strings.tokens(arcadeTokens)}</p>
+      {arcadeTokens === 0 && <p className="arcade-cabinets__no-tokens" role="status">{strings.noTokens}</p>}
+      {pendingCoin !== null && (
+        <PhysicalActionOverlay
           kind="insert-coin"
           language={language}
           reducedDistortion={reducedDistortion}
           muted={muted}
-          skipAnimation={skipActionAnimations}
-          machine={cabinetLabel(actionGameId, language)}
-          onDone={() => {
-            const nextGame = actionGameId;
-            setActionGameId(null);
-            setSelected(nextGame);
-          }}
+          skipAnimation={import.meta.env.MODE === 'test'}
+          machine={cabinetLabel(pendingCoin, language)}
+          onDone={completeCoin}
         />
       )}
       <ul className="arcade-cabinets__list">
@@ -336,11 +409,14 @@ export function ArcadeCabinets({ language, unlocked, completed, allowSimulation,
               <span className="arcade-cabinet__name" translate="no">{strings.label[cabinet.kind]}</span>
               <span className="arcade-cabinet__status">{status}</span>
               <span className="arcade-cabinet__actions">
-                <button type="button" disabled={!isUnlocked} onClick={() => setActionGameId(cabinet.gameId)}>
+                <button type="button" disabled={!isUnlocked || arcadeTokens < 1} onClick={() => startGame(cabinet.gameId)}>
                   {strings.play}
                 </button>
-                {allowSimulation && isUnlocked && !isDone && (
-                  <button type="button" className="secondary" onClick={() => onWin(cabinet.gameId, DEMO_ARCADE_SCORE)}>
+                {allowSimulation && isUnlocked && !isDone && arcadeTokens > 0 && (
+                  <button type="button" className="secondary" onClick={() => {
+                    onStart?.(cabinet.gameId);
+                    onWin(cabinet.gameId, DEMO_ARCADE_SCORE);
+                  }}>
                     {strings.simulate}
                   </button>
                 )}

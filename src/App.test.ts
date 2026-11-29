@@ -157,7 +157,7 @@ describe('opening sequence', () => {
     act(() => {
       vi.advanceTimersByTime(2200);
     });
-    expect(screen.getByText(/¿Dónde estoy/)).toBeTruthy();
+    expect(screen.getByText(/volviste a olvidar/)).toBeTruthy();
     expect(world.inputEnabled).toBe(false);
 
     act(() => {
@@ -184,11 +184,14 @@ describe('opening sequence', () => {
 });
 
 describe('VHS shelf and Archive 09', () => {
-  it('offers the first tape on the shelf and plays it straight away when taken', () => {
+  it('offers the first tape on the shelf and opens the VHS deck after the CRT zoom', () => {
+    vi.useFakeTimers();
     seedRun();
     renderApp();
     fireEvent.click(screen.getByText('stub-vhs'));
     fireEvent.click(screen.getByRole('button', { name: /Recoger y reproducir: Cinta 01/ }));
+    expect(screen.getByRole('dialog', { name: 'Platina VHS' })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(650));
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Platina VHS');
     expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
   });
@@ -239,8 +242,8 @@ describe('endings, Final 3 and the member card', () => {
     completedStory({ photos: false, box: false });
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Liberar recuerdos/ }));
-    expect(screen.getByRole('heading', { name: 'El primer viernes' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
+    expect(screen.getByRole('heading', { name: '1 de Octubre' })).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Credencial de socio' })).toBeNull();
     expect(savedState().chosenEnding).toBe('bittersweet-dawn');
 
@@ -252,10 +255,10 @@ describe('endings, Final 3 and the member card', () => {
     completedStory();
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Ver el último fotograma/ }));
-    expect(screen.getByRole('heading', { name: 'El recuerdo que vive' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Escuchar el mensaje de FOR J/ }));
+    expect(screen.getByRole('heading', { name: 'Lo que dec\u00eda FOR J.' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar a la credencial' }));
-    expect(document.querySelector('.member-card__title')?.textContent).toContain('Archivista Implacable');
+    expect(document.querySelector('.member-card__title')?.textContent).toContain('El Que Escuch\u00f3 FOR J.');
     expect(savedState().chosenEnding).toBe('archivists-truth');
   });
 

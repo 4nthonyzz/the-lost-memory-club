@@ -54,6 +54,7 @@ export function MemberCard({ language, titleKey, polaroidCount, arcadeCount, pla
           </div>
         </dl>
         <p className="member-card__title">{title ? `\u{1F3F7} ${title}` : ''}</p>
+        {titleKey !== null && <p className="member-card__note">{strings.stamps[titleKey]}</p>}
       </div>
       <div className="member-card__actions">
         <button type="button" className="secondary" onClick={onClose}>

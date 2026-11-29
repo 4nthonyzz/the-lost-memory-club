@@ -27,7 +27,9 @@ export interface ShellStrings {
     reset: string;
     calendarShifted: string;
     arcadeAwakened: string;
+    arcadeFailed: string;
     polaroidDeveloped: string;
+    tokensFound: string;
   };
   progress: {
     eyebrow: string;
@@ -80,6 +82,8 @@ export interface UiStrings {
     unavailable: string;
     newBadge: string;
     secretUnlocked: string;
+    signal: string;
+    afterglow: string;
     restart: string;
     archiveReady: string;
     frozenStamp: string;
@@ -112,14 +116,16 @@ const EN: UiStrings = {
     kinds: { memory: 'Memory', clue: 'Clue', archive: 'Archive', truth: 'Truth' },
   },
   endings: {
-    heading: 'Choose how the club ends',
-    intro: 'Archive 09 is open. Three voices are waiting.',
-    unavailable: 'Restore Archive 09 to reach the ending.',
-    newBadge: 'NEW',
-    secretUnlocked: 'A hidden tape has surfaced.',
-    restart: 'Return to the archive',
+    heading: 'Choose what happens after 23:59',
+    intro: 'ARCHIVE 09 is live. The door, the loop and Maya\'s message are waiting.',
+    unavailable: 'Restore ARCHIVE 09 to see what the camera recorded.',
+    newBadge: 'NEW EVIDENCE',
+    secretUnlocked: 'The tape marked FOR J. has stopped hiding.',
+    signal: 'The next frame may be the first one you remember correctly.',
+    afterglow: 'The television is still recording. Choose before it reaches 00:00.',
+    restart: 'Return to the room',
     archiveReady: 'ARCHIVE-10: MAYA',
-    frozenStamp: '23:58', dawnStamp: '01 NOV 1998',
+    frozenStamp: '31-09-98', dawnStamp: '01 OCT 1998',
   },
   save: {
     idle: 'Not saved yet',
@@ -145,22 +151,24 @@ const EN: UiStrings = {
     renderOnline: 'RENDER ONLINE',
     footer: 'KIROWEEN 2026 \u00b7 ORIGINAL PROTOTYPE \u00b7 NO THIRD-PARTY ASSETS INCLUDED',
     notices: {
-      intro: 'Click the CRT television to open the VHS deck.',
-      crtConnected: 'CRT STATION CONNECTED',
-      arcadeConnected: 'ARCADE STATION CONNECTED',
-      arcadeLocked: 'ARCADE LOCKED \u00b7 Recover the VHS clue first.',
-      arcadeLogged: 'Arcade initialization event logged. Gameplay is pending.',
-      demoArcadeWon: 'Demo: arcade victory recorded.',
-      tapeCollected: 'Tape collected. Load it in the deck and play it.',
-      clueConfirmed: 'CLUE CONFIRMED \u00b7 The arcade is now unlocked.',
-      needTape: 'The VCR is empty. Find a tape first.',
-      archiveLoaded: 'Archive 09 restored. Its tape is now in the deck.',
-      endingLocked: 'Restore Archive 09 before opening the ending.',
-      boxCollected: 'Julian and Maya\u2019s box is in your hands. Keep it safe.',
-      reset: 'Development save reset.',
+      intro: 'The CRT is waiting. Do not look at the clock.',
+      crtConnected: 'CRT SIGNAL ACQUIRED',
+      arcadeConnected: 'ARCADE SIGNAL ACQUIRED',
+      arcadeLocked: 'ARCADE LOCKED \u00b7 Recover the tape clue first.',
+      arcadeLogged: 'The cabinet accepts the coin. Something inside wakes up.',
+      demoArcadeWon: 'Demo: the cabinet remembers your win.',
+      tapeCollected: 'Tape recovered. Its label is warmer than it should be.',
+      clueConfirmed: 'CLUE RECORDED \u00b7 The local time has changed.',
+      needTape: 'The VCR is empty. The first tape is under the shelf.',
+      archiveLoaded: 'ARCHIVE 09 LIVE. The television is recording you.',
+      endingLocked: 'Restore ARCHIVE 09 before opening the final recording.',
+      boxCollected: 'The box marked FOR J. is in your hands. Do not open it yet.',
+      reset: 'The room forgets this run.',
       calendarShifted: 'The wall clock has stopped at 31-09-98.',
-      arcadeAwakened: 'SNAKE.EXE has just switched on by itself.',
+      arcadeAwakened: 'A cabinet has just switched on by itself.',
+      arcadeFailed: 'The CRT signal collapses. The room keeps the mistake.',
       polaroidDeveloped: 'The Polaroid develops. Something is watching from the frame.',
+      tokensFound: 'Three arcade tokens are tucked under the VHS shelf.',
     },
     progress: {
       eyebrow: 'FIELD NOTES',
@@ -207,14 +215,16 @@ const ES: UiStrings = {
     kinds: { memory: 'Recuerdo', clue: 'Pista', archive: 'Archivo', truth: 'Verdad' },
   },
   endings: {
-    heading: 'Elige c\u00f3mo termina el club',
-    intro: 'El Archivo 09 est\u00e1 abierto. Tres voces esperan.',
-    unavailable: 'Restaura el Archivo 09 para llegar al final.',
-    newBadge: 'NUEVO',
-    secretUnlocked: 'Ha surgido una cinta oculta.',
-    restart: 'Volver al archivo',
-    archiveReady: 'ARCHIVO-10: MAYA',
-    frozenStamp: '23:58', dawnStamp: '01 NOV 1998',
+    heading: 'Elige qu\u00e9 ocurre despu\u00e9s de las 23:59',
+    intro: 'ARCHIVE 09 est\u00e1 en directo. Esperan la puerta, el bucle y el mensaje de Maya.',
+    unavailable: 'Restaura ARCHIVE 09 para ver lo que grab\u00f3 la c\u00e1mara.',
+    newBadge: 'NUEVA PRUEBA',
+    secretUnlocked: 'La cinta marcada FOR J. ha dejado de esconderse.',
+    signal: 'El siguiente fotograma puede ser el primero que recuerdes correctamente.',
+    afterglow: 'El televisor sigue grabando. Elige antes de que llegue a las 00:00.',
+    restart: 'Volver a la habitaci\u00f3n',
+    archiveReady: 'ARCHIVE-10: MAYA',
+    frozenStamp: '31-09-98', dawnStamp: '01 OCT 1998',
   },
   save: {
     idle: 'A\u00fan sin guardar',
@@ -240,22 +250,24 @@ const ES: UiStrings = {
     renderOnline: 'RENDER ACTIVO',
     footer: 'KIROWEEN 2026 \u00b7 PROTOTIPO ORIGINAL \u00b7 SIN ASSETS DE TERCEROS',
     notices: {
-      intro: 'Haz clic en la televisi\u00f3n CRT para abrir la platina VHS.',
-      crtConnected: 'ESTACI\u00d3N CRT CONECTADA',
-      arcadeConnected: 'ESTACI\u00d3N RECREATIVA CONECTADA',
-      arcadeLocked: 'RECREATIVA BLOQUEADA \u00b7 Recupera antes la pista VHS.',
-      arcadeLogged: 'Inicio de la recreativa registrado. El juego a\u00fan est\u00e1 en desarrollo.',
+      intro: 'La CRT te espera. No mires el reloj.',
+      crtConnected: 'SE\u00d1AL CRT ADQUIRIDA',
+      arcadeConnected: 'SE\u00d1AL ARCADE ADQUIRIDA',
+      arcadeLocked: 'RECREATIVA BLOQUEADA \u00b7 Recupera primero la pista de la cinta.',
+      arcadeLogged: 'La cabina acepta la ficha. Algo despierta dentro.',
       demoArcadeWon: 'Demo: victoria en la recreativa registrada.',
-      tapeCollected: 'Cinta recogida. C\u00e1rgala en la platina y rep\u00f3drala.',
-      clueConfirmed: 'PISTA CONFIRMADA \u00b7 La recreativa est\u00e1 desbloqueada.',
-      needTape: 'La videograbadora est\u00e1 vac\u00eda. Primero encuentra una cinta.',
-      archiveLoaded: 'Archivo 09 restaurado. Su cinta ya est\u00e1 en la platina.',
-      endingLocked: 'Restaura el Archivo 09 antes de abrir el final.',
-      boxCollected: 'La caja de Julian y Maya ya est\u00e1 en tus manos. G\u00e1rdala.',
-      reset: 'Guardado de desarrollo reiniciado.',
+      tapeCollected: 'Cinta recuperada. La etiqueta est\u00e1 m\u00e1s caliente de lo normal.',
+      clueConfirmed: 'PISTA REGISTRADA \u00b7 La hora del local ha cambiado.',
+      needTape: 'La videograbadora est\u00e1 vac\u00eda. La primera cinta est\u00e1 bajo el estante.',
+      archiveLoaded: 'ARCHIVE 09 EN DIRECTO. El televisor te est\u00e1 grabando.',
+      endingLocked: 'Restaura ARCHIVE 09 antes de abrir la grabaci\u00f3n final.',
+      boxCollected: 'La caja marcada FOR J. est\u00e1 en tus manos. Todav\u00eda no la abras.',
+      reset: 'La habitaci\u00f3n olvida esta partida.',
       calendarShifted: 'El reloj de la pared acaba de detenerse en 31-09-98.',
-      arcadeAwakened: 'La cabina SNAKE.EXE acaba de encenderse sola.',
+      arcadeAwakened: 'Una cabina acaba de encenderse sola.',
+      arcadeFailed: 'La señal CRT se derrumba. La habitación guarda el error.',
       polaroidDeveloped: 'La Polaroid se revela. Algo observa desde el encuadre.',
+      tokensFound: 'Hay tres fichas de recreativa bajo el estante de VHS.',
     },
     progress: {
       eyebrow: 'NOTAS DE CAMPO',

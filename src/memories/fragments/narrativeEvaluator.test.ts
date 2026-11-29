@@ -60,7 +60,7 @@ describe('evaluateNarrativeState with GameState v1', () => {
     expect(result.acts.map((entry) => entry.status)).toEqual(['available', 'locked', 'locked']);
     expect(result.fragments).toEqual([]);
     expect(result.unlockedEndings).toEqual([]);
-    expect(result.nextObjective).toContain('Summer \u201997');
+    expect(result.nextObjective).toContain('23:14');
   });
 
   it('follows the act 1 chain from tape to completed', () => {
@@ -89,7 +89,7 @@ describe('evaluateNarrativeState with GameState v1', () => {
     expect(evaluateNarrativeState(play([collect, clue])).acts[1]!.status).toBe('locked');
     const completed = evaluateNarrativeState(play([collect, clue, win]));
     expect(completed.acts.map((entry) => entry.status)).toEqual(['completed', 'available', 'locked']);
-    expect(completed.nextObjective).toContain('Oct 30');
+    expect(completed.nextObjective).toContain('23:41');
   });
 
   it('points to the arcade after the clue is found', () => {
@@ -160,7 +160,7 @@ describe('evaluateNarrativeState with extra progress', () => {
   it('reveals the Archivist fragment only for the secret ending', () => {
     const secret = evaluateNarrativeState(play(completeStory), fullProgress);
     expect(secret.fragments.map((entry) => entry.id)).toContain('archive-09:truth');
-    expect(secret.fragments.find((entry) => entry.id === 'archive-09:truth')?.text).toContain('Leo is The Archivist');
+    expect(secret.fragments.find((entry) => entry.id === 'archive-09:truth')?.text).toContain('She never blamed you');
     expect(evaluateNarrativeState(play([...completeStory.slice(0, 3), ...laterActs, restore])).fragments.map((entry) => entry.id)).not.toContain('archive-09:truth');
   });
 
@@ -185,7 +185,7 @@ describe('story catalog', () => {
 
   it('defines the three endings', () => {
     expect(ENDINGS.map((ending) => ending.id)).toEqual(['bittersweet-dawn', 'forever-1998', 'archivists-truth']);
-    expect(ENDINGS.map((ending) => ending.choiceLabel).slice(0, 2)).toEqual(['Release Memories', 'Stay in the Tape']);
+    expect(ENDINGS.map((ending) => ending.choiceLabel).slice(0, 2)).toEqual(['Turn off the television and open the door', 'Press PLAY again']);
   });
 });
 
@@ -216,6 +216,6 @@ describe('narrativeFor', () => {
     const atmosphere = narrativeFor(play([collect]));
     expect(atmosphere.headline.length).toBeGreaterThan(0);
     expect(atmosphere.whispers.length).toBeGreaterThan(0);
-    expect(atmosphere.nextObjective).toContain('Summer \u201997');
+    expect(atmosphere.nextObjective).toContain('23:14');
   });
 });

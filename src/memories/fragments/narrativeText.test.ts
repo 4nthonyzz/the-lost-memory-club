@@ -83,10 +83,10 @@ describe('Spanish narrative coverage', () => {
   });
 
   it('keeps the two requested choice labels in both languages', () => {
-    expect(localizeEnding(ENDINGS[0]!, 'en').choiceLabel).toBe('Release Memories');
-    expect(localizeEnding(ENDINGS[0]!, 'es').choiceLabel).toBe('Liberar recuerdos');
-    expect(localizeEnding(ENDINGS[1]!, 'en').choiceLabel).toBe('Stay in the Tape');
-    expect(localizeEnding(ENDINGS[1]!, 'es').choiceLabel).toBe('Quedarse en la cinta');
+    expect(localizeEnding(ENDINGS[0]!, 'en').choiceLabel).toBe('Turn off the television and open the door');
+    expect(localizeEnding(ENDINGS[0]!, 'es').choiceLabel).toBe('Apagar el televisor y abrir la puerta');
+    expect(localizeEnding(ENDINGS[1]!, 'en').choiceLabel).toBe('Press PLAY again');
+    expect(localizeEnding(ENDINGS[1]!, 'es').choiceLabel).toBe('Pulsar PLAY otra vez');
   });
 });
 
@@ -110,7 +110,7 @@ describe('localization', () => {
     for (const objective of objectives) {
       expect(describeObjective(objective, 'en')).not.toBe(describeObjective(objective, 'es'));
     }
-    expect(describeObjective({ kind: 'find-tape', tapeId: FIRST_TAPE_ID }, 'es')).toContain('Verano del 97');
+    expect(describeObjective({ kind: 'find-tape', tapeId: FIRST_TAPE_ID }, 'es')).toContain('23:14');
   });
 
   it('keeps the English objective exposed by the evaluator', () => {
@@ -123,7 +123,7 @@ describe('localization', () => {
     expect(localizeAtmosphere(atmosphere, 'en').headline).toBe(atmosphere.headline);
     const spanish = localizeAtmosphere(atmosphere, 'es');
     expect(spanish.headline).toBe(STAGE_COPY_ES['archive-open'].headline);
-    expect(spanish.stageLabel).toBe('Archivo abierto');
+    expect(spanish.stageLabel).toBe('ARCHIVE-09 en directo');
     expect(spanish.nextObjective).toBe(describeObjective(atmosphere.objective, 'es'));
   });
 });
@@ -143,7 +143,7 @@ describe('buildJournalModel', () => {
     const earned = secretGates.reduce(gameReducer, finished);
     const secret = buildJournalModel(earned, {}, 'es').endings;
     expect(secret.map((ending) => ending.id)).toContain('archivists-truth');
-    expect(secret.find((ending) => ending.id === 'archivists-truth')?.title).toBe('El recuerdo que vive');
+    expect(secret.find((ending) => ending.id === 'archivists-truth')?.title).toBe('Lo que dec\u00eda FOR J.');
   });
 
   it('returns an empty journal for a new game', () => {

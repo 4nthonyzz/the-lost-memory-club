@@ -65,24 +65,24 @@ export interface ClubAtmosphere {
 
 const STAGE_COPY: Record<ClubStage, { headline: string; whispers: readonly string[] }> = {
   dormant: {
-    headline: 'The club is quiet. The tapes are waiting.',
-    whispers: ['The neon sign hums a note too low to hear.', 'Something on the shelf is labeled in your handwriting.'],
+    headline: 'The tapes are waiting for the person who made them.',
+    whispers: ['The neon sign hums beneath the floorboards.', 'A label on the shelf is written in your handwriting.'],
   },
   stirring: {
-    headline: 'The shelves have rearranged themselves.',
-    whispers: ['Someone rewound a tape while you were not looking.', 'The CRT is warm, and it is switched off.'],
+    headline: 'The club has begun correcting your memories.',
+    whispers: ['A tape rewinds while your back is turned.', 'The CRT is warm, though the plug is gone.'],
   },
   watching: {
-    headline: 'Every screen in the club is watching you.',
-    whispers: ['The posters have turned to face the door.', 'You hear laughter that was recorded in 1997.'],
+    headline: 'The screens are not showing the past. They are watching you remember it.',
+    whispers: ['Every reflection is half a second late.', 'Someone laughs from inside the closed VCR.'],
   },
   shifted: {
-    headline: 'The club remembers more than you do.',
-    whispers: ['The floor plan does not match the one in your head.', 'A fourth set of footprints leads into the aisle.'],
+    headline: 'The fire is still happening somewhere inside the walls.',
+    whispers: ['The floor plan ends where the smoke begins.', 'A fourth set of footprints stops at the television.'],
   },
   'archive-open': {
-    headline: 'Archive 09 is open. The club is listening.',
-    whispers: ['The front door is gone. Light is coming from somewhere.', 'Three voices are waiting for you to choose.'],
+    headline: 'ARCHIVE 09 is live. The camera has found you.',
+    whispers: ['The front door opens onto the same room.', 'Maya is waiting inside the tape marked FOR J.'],
   },
 };
 
@@ -152,7 +152,7 @@ export function evaluateNarrativeState(gameState: GameState, extraProgress: Extr
   const eligible = isSecretEndingEligible(gameState);
 
   if (archiveRestored) fragments.push({ id: `${MEMORY_ID}:memory`, title: 'Archive 09', text: ARCHIVE_MEMORY_TEXT });
-  if (eligible) fragments.push({ id: `${MEMORY_ID}:truth`, title: 'The Archivist', text: ARCHIVE_TRUTH_TEXT });
+  if (eligible) fragments.push({ id: `${MEMORY_ID}:truth`, title: 'What FOR J. Said', text: ARCHIVE_TRUTH_TEXT });
 
   const unlockedEndings: EndingId[] = archiveRestored ? ['bittersweet-dawn', 'forever-1998'] : [];
   if (eligible) unlockedEndings.push('archivists-truth');

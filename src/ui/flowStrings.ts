@@ -25,6 +25,12 @@ export interface FlowStrings {
     resetYes: string;
     resetNo: string;
   };
+  inventory: {
+    title: string;
+    tapes: string;
+    tokens: (count: number) => string;
+    foundTokens: string;
+  };
   shelf: {
     heading: string;
     intro: string;
@@ -59,6 +65,13 @@ export interface FlowStrings {
     lockProgress: (percent: number) => string;
     apples: (eaten: number, goal: number) => string;
     dial: string;
+    tokens: (count: number) => string;
+    noTokens: string;
+    failureHeading: string;
+    retry: string;
+    returnSlot: string;
+    returnMessage: string;
+    failureLines: Record<ArcadeKind, string>;
     escape: string;
   };
   action: {
@@ -70,6 +83,8 @@ export interface FlowStrings {
   };
   memory: {
     lore: (machine: string) => string;
+    evidence: (machine: string) => string;
+    recoveredStamp: string;
   };
   endings: {
     continue: string;
@@ -89,6 +104,7 @@ export interface FlowStrings {
     power: string;
     noTime: string;
     titles: Record<MemberTitleKey, string>;
+    stamps: Record<MemberTitleKey, string>;
   };
 }
 
@@ -100,7 +116,7 @@ const EN: FlowStrings = {
     rec: 'REC \u25cf 1997',
     cast: 'MAYA \u00b7 LEO \u00b7 SAM \u00b7 JULIAN',
     sparks: '\u26a1',
-    thought: 'Where am I?\u2026 Midnight Rentals? But this place closed ten years ago\u2026',
+    thought: 'If you\u2019re watching this, you forgot again. Don\u2019t look at the clock. Don\u2019t let it pass 23:59\u2026 and don\u2019t trust Tape 01.',
     guide: 'The television is waiting at the counter.',
   },
   hud: {
@@ -112,6 +128,12 @@ const EN: FlowStrings = {
     resetAsk: 'Delete this run and start over?',
     resetYes: 'Yes, reset',
     resetNo: 'Cancel',
+  },
+  inventory: {
+    title: 'POCKET INVENTORY',
+    tapes: 'Tapes',
+    tokens: (count) => `Tokens: ${count}`,
+    foundTokens: 'Three arcade tokens are tucked under the VHS shelf.',
   },
   shelf: {
     heading: 'VHS shelf',
@@ -142,9 +164,9 @@ const EN: FlowStrings = {
       dead: 'Tune with \u2190 \u2192 or A D. Hold Space on the signal until it locks.',
     },
     lore: {
-      snake: 'Julian remembers Maya turning every loss into another try. The cabinet wakes when the tape finds her high score.',
-      shadow: 'LAST EXIT is corrupted, running SHADOW FIGHT. The reflection imitates you one move too late.',
-      dead: 'Julian found a voice inside the dead channel. It repeats the date that should not exist.',
+      snake: 'Every point you devour is an edited memory. If you bite your tail, the screen prints: YOU CANNOT SAVE SOMEONE ON A TAPE.',
+      shadow: 'LAST EXIT // SHADOW FIGHT is corrupted. It projects your silhouette repeating your blows with a delay: WHY DO YOU KEEP FIGHTING THE ONLY ONE WHO SURVIVED?',
+      dead: 'Interference from the September 30 emergency radio. Maya is screaming from the opposite cabinet: GET OUT BEFORE THE SMOKE REACHES YOU.',
     },
     label: {
       snake: 'SNAKE.EXE',
@@ -163,6 +185,17 @@ const EN: FlowStrings = {
     lockProgress: (percent) => `Lock ${percent}%`,
     apples: (eaten, goal) => `Apples: ${eaten} of ${goal}`,
     dial: 'Dial',
+    tokens: (count) => `Tokens ready: ${count}/3`,
+    noTokens: 'Find the three tokens under the VHS shelf before playing again.',
+    failureHeading: '[ SIGNAL LOST // 31-09-98 ]',
+    retry: 'Retry (Insert token)',
+    returnSlot: '[ Check the return slot ]',
+    returnMessage: 'A warm token falls into the return tray.',
+    failureLines: {
+      snake: 'YOU CANNOT SAVE SOMEONE ON A TAPE.',
+      shadow: 'WHY DO YOU KEEP FIGHTING THE ONLY ONE WHO SURVIVED?',
+      dead: 'THE SIGNAL WAS LOST IN THE SMOKE...',
+    },
     escape: 'Esc returns to the cabinets.',
   },
   action: {
@@ -170,7 +203,7 @@ const EN: FlowStrings = {
     tapeLabel: (tapeId) => tapeId === 'archive-09' ? 'ARCHIVE 09' : `TAPE ${tapeId.slice(-1).padStart(2, '0')}`,
     clueToArcade: (machine) => `Signal detected in ${machine}`,
     insertCoin: (machine) => `INSERT COIN \u00b7 ${machine}`,
-    skip: 'Skip animation',
+    skip: 'Skip interaction',
   },
   memory: {
     lore: (machine) => machine.includes('SNAKE')
@@ -178,10 +211,12 @@ const EN: FlowStrings = {
       : machine.includes('SHADOW')
         ? `Julian found Sam\u2019s reflection moving after the screen stopped.`
         : `Julian found the dead channel repeating 31-09-98 through ${machine}.`,
+    evidence: (machine) => `Recovered evidence: ${machine} was still recording after the fire.`,
+    recoveredStamp: '[ RECOVERED MEMORY // 31-09-98 ]',
   },
   endings: {
     continue: 'Continue to the member card',
-    lockedName: '\ud83d\udd12 The Memory That Lives',
+    lockedName: '\ud83d\udd12 What FOR J. Said',
     missingPrefix: 'Missing: ',
   },
   secret: {
@@ -197,10 +232,16 @@ const EN: FlowStrings = {
     power: '[ POWER \u23fb ]',
     noTime: '--:--',
     titles: {
-      'first-friday': 'The First Friday',
-      'eye-of-the-lens': 'Eye of the Lens',
-      'september-guardian': 'Guardian of September 31st',
-      'relentless-archivist': 'Relentless Archivist',
+      'first-friday': 'The One Who Opened the Door',
+      'eye-of-the-lens': 'Witness of the Empty Room',
+      'september-guardian': 'Resident of 31-09-98',
+      'relentless-archivist': 'The One Who Heard FOR J.',
+    },
+    stamps: {
+      'first-friday': 'You opened the door before the clock could reset.',
+      'eye-of-the-lens': 'You kept the Polaroid that proved the room was empty.',
+      'september-guardian': 'You stayed past 23:59 and the tape learned your name.',
+      'relentless-archivist': 'You listened to the message hidden under FOR J.',
     },
   },
 };
@@ -211,7 +252,7 @@ const ES: FlowStrings = {
     rec: 'REC \u25cf 1997',
     cast: 'MAYA \u00b7 LEO \u00b7 SAM \u00b7 JULIAN',
     sparks: '\u26a1',
-    thought: '\u00bfD\u00f3nde estoy?\u2026 \u00bfMidnight Rentals? Pero este lugar cerr\u00f3 hace diez a\u00f1os\u2026',
+    thought: '\u00abSi est\u00e1s viendo esto, ya volviste a olvidar. No mires el reloj. No dejes que pase de las 23:59\u2026 y no conf\u00edes en la Cinta 01.\u00bb',
     guide: 'El televisor te espera en el mostrador.',
   },
   hud: {
@@ -223,6 +264,12 @@ const ES: FlowStrings = {
     resetAsk: '\u00bfBorrar esta partida y empezar de nuevo?',
     resetYes: 'S\u00ed, reiniciar',
     resetNo: 'Cancelar',
+  },
+  inventory: {
+    title: 'INVENTARIO DE BOLSILLO',
+    tapes: 'Cintas',
+    tokens: (count) => `Fichas: ${count}`,
+    foundTokens: 'Hay tres fichas de recreativa bajo el estante de VHS.',
   },
   shelf: {
     heading: 'Estante de VHS',
@@ -253,9 +300,9 @@ const ES: FlowStrings = {
       dead: 'Sintoniza con \u2190 \u2192 o con A D. Mant\u00e9n Espacio sobre la se\u00f1al hasta que enganche.',
     },
     lore: {
-      snake: 'Julian recuerda a Maya convirtiendo cada derrota en otro intento. La cabina despierta al encontrar su r\u00e9cord.',
-      shadow: 'LAST EXIT est\u00e1 corrupta y ejecuta SHADOW FIGHT. El reflejo te imita con un movimiento de retraso.',
-      dead: 'Julian encontr\u00f3 una voz dentro del canal muerto. Repite la fecha que no deber\u00eda existir.',
+      snake: 'Cada punto que devoras es un recuerdo editado. Si te muerdes la cola, la pantalla imprime: NO PUEDES GUARDAR A ALGUIEN EN UNA CINTA.',
+      shadow: 'LAST EXIT // SHADOW FIGHT est\u00e1 corrupta. Proyecta tu propia silueta repitiendo tus golpes con retraso: \u00bfPOR QU\u00c9 SIGUES PELEANDO CON EL \u00daNICO QUE SOBREVIVI\u00d3?',
+      dead: 'Interferencia de la radio de emergencia del 30 de septiembre. Maya grita desde la cabina de enfrente: SAL ANTES DE QUE EL HUMO TE ALCANCE.',
     },
     label: {
       snake: 'SNAKE.EXE',
@@ -274,6 +321,17 @@ const ES: FlowStrings = {
     lockProgress: (percent) => `Enganche ${percent}%`,
     apples: (eaten, goal) => `Manzanas: ${eaten} de ${goal}`,
     dial: 'Sinton\u00eda',
+    tokens: (count) => `Fichas listas: ${count}/3`,
+    noTokens: 'Busca las tres fichas bajo el estante de VHS para volver a jugar.',
+    failureHeading: '[ SEÑAL PERDIDA // 31-09-98 ]',
+    retry: 'Reintentar (Insertar ficha)',
+    returnSlot: '[ Revisar ranura de devolución ]',
+    returnMessage: 'Una ficha tibia cayó en la bandeja de devolución...',
+    failureLines: {
+      snake: 'NO PUEDES GUARDAR A ALGUIEN EN UNA CINTA.',
+      shadow: '¿POR QUÉ SIGUES PELEANDO CON EL ÚNICO QUE SOBREVIVIÓ?',
+      dead: 'LA SEÑAL SE PERDIÓ ENTRE EL HUMO...',
+    },
     escape: 'Esc vuelve a las recreativas.',
   },
   action: {
@@ -281,7 +339,7 @@ const ES: FlowStrings = {
     tapeLabel: (tapeId) => tapeId === 'archive-09' ? 'ARCHIVO 09' : `CINTA ${tapeId.slice(-1).padStart(2, '0')}`,
     clueToArcade: (machine) => `Se\u00f1al detectada en ${machine}`,
     insertCoin: (machine) => `INSERTA FICHA \u00b7 ${machine}`,
-    skip: 'Saltar animaci\u00f3n',
+    skip: 'Saltar interacci\u00f3n',
   },
   memory: {
     lore: (machine) => machine.includes('SNAKE')
@@ -289,10 +347,12 @@ const ES: FlowStrings = {
       : machine.includes('SHADOW')
         ? 'Julian descubri\u00f3 que el reflejo de Sam se mov\u00eda cuando la pantalla ya estaba quieta.'
         : `Julian descubri\u00f3 que el canal muerto repet\u00eda 31-09-98 a trav\u00e9s de ${machine}.`,
+    evidence: (machine) => `Prueba recuperada: ${machine} segu\u00eda grabando despu\u00e9s del incendio.`,
+    recoveredStamp: '[ MEMORIA RECUPERADA // 31-09-98 ]',
   },
   endings: {
     continue: 'Continuar a la credencial',
-    lockedName: '\ud83d\udd12 El recuerdo que vive',
+    lockedName: '\ud83d\udd12 Lo que dec\u00eda FOR J.',
     missingPrefix: 'Faltan: ',
   },
   secret: {
@@ -308,10 +368,16 @@ const ES: FlowStrings = {
     power: '[ POWER \u23fb ]',
     noTime: '--:--',
     titles: {
-      'first-friday': 'El Primer Viernes',
-      'eye-of-the-lens': 'Ojo de C\u00e1mara',
-      'september-guardian': 'Guardi\u00e1n del 31 de Septiembre',
-      'relentless-archivist': 'Archivista Implacable',
+      'first-friday': 'El Que Abri\u00f3 la Puerta',
+      'eye-of-the-lens': 'Testigo de la Sala Vac\u00eda',
+      'september-guardian': 'Residente del 31-09-98',
+      'relentless-archivist': 'El Que Escuch\u00f3 FOR J.',
+    },
+    stamps: {
+      'first-friday': 'Abriste la puerta antes de que el reloj pudiera reiniciarse.',
+      'eye-of-the-lens': 'Conservaste la Polaroid que demostraba que la sala estaba vac\u00eda.',
+      'september-guardian': 'Pasaste de las 23:59 y la cinta aprendi\u00f3 tu nombre.',
+      'relentless-archivist': 'Escuchaste el mensaje escondido bajo FOR J.',
     },
   },
 };

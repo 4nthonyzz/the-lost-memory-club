@@ -88,6 +88,7 @@ export function EndingScreen({ language, reducedDistortion, endings, chosenId, s
         <h2 id={headingId} ref={headingRef} tabIndex={-1}>
           {chosen.title}
         </h2>
+        <p className="ending__signal">{strings.afterglow}</p>
         <p className="ending__text">{chosen.text}</p>
         <button type="button" className="ending__button" onClick={onFinish}>
           {flow.continue}
@@ -105,6 +106,7 @@ export function EndingScreen({ language, reducedDistortion, endings, chosenId, s
         <p className="ending__text">{strings.unavailable}</p>
       ) : (
         <>
+          <p className="ending__signal">{strings.signal}</p>
           <p className="ending__text">{strings.intro}</p>
           {secretUnlocked && (
             <p className="ending__secret" role="status">
