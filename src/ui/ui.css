@@ -893,6 +893,7 @@
 .deck-vhs-card h3 { margin: 0; color: #e6ece9; font: 18px/1.05 'VT323', 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .04em; }
 .deck-vhs-card__status, .deck-vhs-card__photo { color: #9ab4ba; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .deck-vhs-card__photo { color: #f2c978; }
+.deck-vhs-card__friend { color: var(--tape-accent, #8fd4dc); font-size: 13px; letter-spacing: .04em; }
 .deck-vhs-card__insert { justify-self: start; min-height: 34px; padding: 6px 10px; border: 1px solid var(--tape-accent, #8fd4dc); border-radius: 2px; background: rgba(28, 48, 58, .7); color: #e7f4f2; font: 14px 'VT323', 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .08em; cursor: pointer; }
 .deck-vhs-card__insert:hover, .deck-vhs-card__insert:focus-visible { background: var(--tape-accent, #8fd4dc); color: #071016; outline: 2px solid #d5ffff; outline-offset: 2px; }
 .deck-shelf__empty-screen { display: grid; gap: 8px; min-height: 118px; place-items: center; align-content: center; border: 1px solid #304352; background: repeating-linear-gradient(0deg, rgba(111, 185, 199, .05) 0 2px, transparent 2px 6px), #0d1722; color: #83a9b5; text-align: center; }

@@ -13,6 +13,7 @@ import {
   type EndingId,
   type StationId,
 } from './core/contracts';
+import { cabinetStatuses } from './core/cabinetStatus';
 import { gameReducer, loadGameState, saveGameState } from './core/gameReducer';
 import {
   ACT_LINKS,
@@ -55,7 +56,7 @@ import { AccessibilitySettings } from './ui/AccessibilitySettings';
 import { ArcadeCabinets } from './ui/ArcadeCabinets';
 import { CrtShutdown } from './ui/CrtShutdown';
 import { EndingScreen } from './ui/EndingScreen';
-import { arcadeAwakenedNotice, cabinetLabel, cabinetName, formatSecretRequirement, getFlowStrings } from './ui/flowStrings';
+import { arcadeAwakenedNotice, cabinetLabel, cabinetName, cabinetStatusLabel, formatSecretRequirement, getFlowStrings } from './ui/flowStrings';
 import { IntroSequence, type IntroPhaseIndex } from './ui/IntroSequence';
 import { InventoryStrip } from './ui/InventoryStrip';
 import { MemberCard } from './ui/MemberCard';
@@ -173,6 +174,8 @@ export function App() {
   const introActive = !state.introCompleted && introPhase >= 0 && introPhase < 3;
   const showPlayScreen = introPhase === -1 && !state.introCompleted;
   const archiveRestored = isArchiveRestored(state);
+  const rescueStatuses = cabinetStatuses(state);
+  const cabinetStatusLines = Object.fromEntries(rescueStatuses.map((rescue) => [rescue.gameId, cabinetStatusLabel(rescue, language)]));
   const unlockedGames = ACT_LINKS.filter((link) => canUnlockArcade(state, link.gameId)).map((link) => link.gameId);
   const availableWorldTapes = ACT_LINKS.filter((link) => canCollectTape(state, link.tapeId)).map((link) => link.tapeId);
   const availableWorldBox = canCollectSecretBox(state);
@@ -236,7 +239,7 @@ export function App() {
       setNoticeDetail(null);
       return undefined;
     }
-    if (notice !== 'arcadeAwakened' && notice !== 'worldSearch' && notice !== 'needTape' && notice !== 'tapeCollected') setNoticeDetail(null);
+    if (notice !== 'arcadeAwakened' && notice !== 'worldSearch' && notice !== 'needTape' && notice !== 'tapeCollected' && notice !== 'arcadeLocked') setNoticeDetail(null);
     const timer = window.setTimeout(() => {
       setNotice(null);
       setNoticeDetail(null);
@@ -482,7 +485,8 @@ export function App() {
     const link = ACT_LINKS.find((entry) => entry.gameId === gameId);
     if (!link || !unlockedGames.includes(gameId)) {
       setNotice('arcadeLocked');
-      setNoticeDetail(link ? flow.arcade.lockedBy(link.act) : flow.arcade.lockedBy(3));
+      const rescue = rescueStatuses.find((entry) => entry.gameId === gameId);
+      setNoticeDetail(rescue?.status === 'locked' ? cabinetStatusLabel(rescue, language) : flow.arcade.lockedBy(link ? link.act : 3));
       window.setTimeout(focusWorld, 0);
       return;
     }
@@ -498,6 +502,7 @@ export function App() {
     if (next === 'arcade') {
       if (unlockedGames.length === 0) {
         setNotice('arcadeLocked');
+        setNoticeDetail(null);
         return;
       }
       setStation('arcade');
@@ -728,7 +733,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} />
+          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} />
         </div>
       )}
 
@@ -864,6 +869,7 @@ export function App() {
                 language={language}
                 unlocked={unlockedGames}
                 completed={state.completedArcades}
+                statuses={rescueStatuses}
                 arcadeTokens={state.arcadeTokens}
                 arcadeFailures={state.arcadeFailures}
                 autoStartGameId={pendingArcadeGameId}

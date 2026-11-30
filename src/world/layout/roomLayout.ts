@@ -134,6 +134,13 @@ const VHS_PROP = prop('crt-vhs', 'station', box(-0.9, 0.9, -2.1, -1.5), 1.3, 1, 
 /** North wall focal zone: two tall metal filing cabinets flanking a wall-mounted bulletin board. */
 const FILING_A = prop('filing-cabinet-a', 'furniture', box(-3.5, -3.0, -4, -3.4), 1.4, 1, true, undefined, { facing: '+z' });
 const FILING_B = prop('filing-cabinet-b', 'furniture', box(-1.5, -1.0, -4, -3.4), 1.4, 1, true, undefined, { facing: '+z' });
+
+/**
+ * Stacked CRT monitors. Moved out of the Arcade_Area (task 20.1) to the main room's north-east corner: the three
+ * cabinets and their 1.2 m lanes from both doorways leave no free floor inside the Arcade_Area.
+ * Declared here (before PICKUP_SURFACES) because token-filing-b rests on its top.
+ */
+const CRT_STACK = prop('crt-stack', 'furniture', box(4.3, 4.9, -3.2, -2.6), 1.0, 3, true, undefined, { facing: '-x' });
 // ---------------------------------------------------------------------------------------------
 // Grounded pickups (premerge-polish task 7.1). Every tape and token rests flush on a solid prop's top surface
 // (or a bookcase plank). This table is the single source of truth: the TAPE props below, the interactable
@@ -165,7 +172,7 @@ export interface PickupPlacement {
 }
 
 /** The solid props pickups may rest on. A closed list so the table can be built before PROPS. */
-const PICKUP_SURFACES: readonly PropDef[] = [DESK, SHELF_A, SHELF_B, SHELF_C, FILING_A, FILING_B];
+const PICKUP_SURFACES: readonly PropDef[] = [DESK, SHELF_A, SHELF_B, SHELF_C, FILING_A, FILING_B, CRT_STACK];
 
 /**
  * Y of the walkable-height top of a support surface. A bookcase needs a `level` (the plank top the books stand on, from
@@ -204,9 +211,10 @@ const tokenAt = (cx: number, cz: number): Aabb => around(cx, cz, TOKEN_DIAMETER,
  *  - tape-002: shelf-b plank 2, in the 0.118 m gap at z 1.097..1.215, clear of the three manuals (z 1.36..2.24).
  *  - tape-003: top of filing-cabinet-b (y 1.4), front half, long side along z.
  *  - token-filing-a: top of filing-cabinet-a (y 1.4), front half.
- *  - token-filing-b: the reception-desk top (y 1.0), right-front area at (0.85, 1.30), clear of both desk lamps and the FOR J. box
- *    (it used to sit at (-0.92, 1.30) and won targeting over the left lamp).
- *  - token-couch: shelf-c plank 3 (y 1.601), in the 0.112 m gap at x 2.534..2.646, near the plank front.
+ *  - token-filing-b: the top of crt-stack (y 1.0), centred at (4.6, -2.9). Any spot on the reception desk won targeting over a desk
+ *    lamp from some eligible pose (rescue-status task 6.1), so it moved to the north-east corner.
+ *  - token-couch: shelf-c plank 3 (y 1.601), at (3.9, 3.55) in front of the books near the east end, where it steals no interactable
+ *    (the old spot at (2.59, 3.55) took desk-lamp-right from some poses once token-filing-b left the desk).
  * The chair seat and the couch have no flat prop top (their models are soft seats under a backrest), so they are not used.
  */
 export const PICKUP_PLACEMENT: Readonly<Record<PickupId, PickupPlacement>> = Object.freeze({
@@ -214,8 +222,8 @@ export const PICKUP_PLACEMENT: Readonly<Record<PickupId, PickupPlacement>> = Obj
   [SECOND_TAPE_ID]: pickupPlacement(SECOND_TAPE_ID, 'shelf-b', around(-4.7, 1.156, TAPE_LONG_SIDE, TAPE_SHORT_SIDE), TAPE_RENDER_HEIGHT, 2),
   [THIRD_TAPE_ID]: pickupPlacement(THIRD_TAPE_ID, 'filing-cabinet-b', around(-1.25, -3.55, TAPE_SHORT_SIDE, TAPE_LONG_SIDE), TAPE_RENDER_HEIGHT),
   'token-filing-a': pickupPlacement('token-filing-a', 'filing-cabinet-a', tokenAt(-3.25, -3.6), TOKEN_RENDER_HEIGHT),
-  'token-filing-b': pickupPlacement('token-filing-b', 'reception-desk', tokenAt(0.85, 1.3), TOKEN_RENDER_HEIGHT),
-  'token-couch': pickupPlacement('token-couch', 'shelf-c', tokenAt(2.59, 3.55), TOKEN_RENDER_HEIGHT, 3),
+  'token-filing-b': pickupPlacement('token-filing-b', 'crt-stack', tokenAt(4.6, -2.9), TOKEN_RENDER_HEIGHT),
+  'token-couch': pickupPlacement('token-couch', 'shelf-c', tokenAt(3.9, 3.55), TOKEN_RENDER_HEIGHT, 3),
 });
 
 /** A non-solid tape prop whose footprint, elevation and height come from the placement table. */
@@ -239,11 +247,6 @@ const ARCADE_SNAKE = prop('arcade-snake', 'station', box(8.4, 9.2, -1.7, -0.7), 
 const ARCADE_MAZE = prop('arcade-maze', 'station', box(8.4, 9.2, -0.5, 0.5), 1.8, 1, true, undefined, { facing: '-x' });
 const ARCADE_FREQUENCY = prop('arcade-frequency', 'station', box(8.4, 9.2, 0.7, 1.7), 1.8, 1, true, undefined, { facing: '-x' });
 
-/**
- * Stacked CRT monitors. Moved out of the Arcade_Area (task 20.1) to the main room's north-east corner: the three
- * cabinets and their 1.2 m lanes from both doorways leave no free floor inside the Arcade_Area.
- */
-const CRT_STACK = prop('crt-stack', 'furniture', box(4.3, 4.9, -3.2, -2.6), 1.0, 3, true, undefined, { facing: '-x' });
 
 /**
  * Hi-Fi listening table with the turntable, a record crate and a NOW PLAYING jacket stand (task 34.1; the walnut console of 33.1 moved here

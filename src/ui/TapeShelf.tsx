@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type KeyboardEvent as ReactKeybo
 import './ui.css';
 import { ACTS } from '../memories/fragments/memoryCatalog';
 import { photoIdForTape, shelfTapeLabel, type DeckOption } from '../memories/storyFlow';
-import { getFlowStrings } from './flowStrings';
+import { getFlowStrings, tapeFriendLine } from './flowStrings';
 import type { Language } from './preferences';
 import { getUiStrings } from './strings';
 
@@ -116,6 +116,7 @@ export function TapeShelf({ language, options, capturedPhotos = [], onPick, onCl
                   </div>
                   <h3>{info.title}</h3>
                   <span className="deck-vhs-card__status">{info.status}</span>
+                  {tapeId !== null && tapeFriendLine(tapeId, language) !== '' && <span className="deck-vhs-card__friend">{tapeFriendLine(tapeId, language)}</span>}
                   {tapeId !== null && <span className={`deck-vhs-card__photo${captured ? ' deck-vhs-card__photo--captured' : ''}`}>{captured ? strings.polaroidCaptured : strings.polaroidPending}</span>}
                   <button ref={index === 0 ? firstRef : undefined} type="button" className="deck-vhs-card__insert" onClick={() => onPick(option)}>
                     {strings.insertButton}

@@ -1,6 +1,6 @@
 /**
- * Premerge-polish task 10.1 (Requirement 7): token-filing-b sits on the right-front of the reception desk, clear of both
- * desk lamps and the FOR J. box, and never steals the left lamp. token-filing-a is reached from the front aisle, off the rug.
+ * Token placement (Requirement 7): token-filing-b sits on top of the crt-stack, no token steals either desk lamp, and
+ * token-filing-b and token-couch stay targetable. token-filing-a is reached from the front aisle, off the rug.
  */
 import { describe, expect, it } from 'vitest';
 import { SECRET_BOX_ID } from '../../core/contracts';
@@ -19,17 +19,17 @@ const pickId = (pos: { x: number; z: number }, yaw: number, defs = INTERACTABLE_
 
 describe('token-filing-b placement (Requirement 7.1, 7.2)', () => {
   const pl = PICKUP_PLACEMENT['token-filing-b'];
-  const desk = prop('reception-desk');
+  const stack = prop('crt-stack');
 
-  it('rests flush on the reception-desk top at (0.85, 1.30), fully inside the desk footprint', () => {
-    expect(pl.surfaceId).toBe('reception-desk');
+  it('rests flush on the crt-stack top at (4.60, -2.90), fully inside the stack footprint', () => {
+    expect(pl.surfaceId).toBe('crt-stack');
     expect(pl.bottomY).toBeCloseTo(1.0, 9);
-    expect((pl.box.minX + pl.box.maxX) / 2).toBeCloseTo(0.85, 9);
-    expect((pl.box.minZ + pl.box.maxZ) / 2).toBeCloseTo(1.3, 9);
-    expect(pl.box.minX).toBeGreaterThanOrEqual(desk.box.minX);
-    expect(pl.box.maxX).toBeLessThanOrEqual(desk.box.maxX);
-    expect(pl.box.minZ).toBeGreaterThanOrEqual(desk.box.minZ);
-    expect(pl.box.maxZ).toBeLessThanOrEqual(desk.box.maxZ);
+    expect((pl.box.minX + pl.box.maxX) / 2).toBeCloseTo(4.6, 9);
+    expect((pl.box.minZ + pl.box.maxZ) / 2).toBeCloseTo(-2.9, 9);
+    expect(pl.box.minX).toBeGreaterThanOrEqual(stack.box.minX);
+    expect(pl.box.maxX).toBeLessThanOrEqual(stack.box.maxX);
+    expect(pl.box.minZ).toBeGreaterThanOrEqual(stack.box.minZ);
+    expect(pl.box.maxZ).toBeLessThanOrEqual(stack.box.maxZ);
   });
 
   it('is clear of both desk lamps and the FOR J. box', () => {
@@ -41,32 +41,34 @@ describe('token-filing-b placement (Requirement 7.1, 7.2)', () => {
 
 describe('desk lamp priority over tokens (Requirement 7.3, 7.4)', () => {
   const cells = reachableCells(ROOM.start);
-  const noTokenB = INTERACTABLE_DEFS.filter((d) => d.id !== 'token-filing-b');
+  const TOKEN_IDS = ['token-filing-a', 'token-filing-b', 'token-couch'];
+  const noTokens = INTERACTABLE_DEFS.filter((d) => !TOKEN_IDS.includes(d.id));
+  const LAMPS = ['desk-lamp-left', 'desk-lamp-right'];
 
-  it('aiming at desk-lamp-left from any eligible pose always targets the lamp, never the token', () => {
-    const anchor = def('desk-lamp-left').anchor;
+  // Property 9: no token ever steals either desk lamp from a pose where the lamp is the target without tokens.
+  it.each(LAMPS)('Property 9: no token steals %s from any eligible reachable pose', (lampId) => {
+    const anchor = def(lampId).anchor;
+    const yaws: number[] = Array.from({ length: 24 }, (_, i) => (i * Math.PI * 2) / 24 - Math.PI);
     const violations: string[] = [];
     let eligible = 0;
     for (const c of cells) {
       if (Math.hypot(c.x - anchor.x, c.z - anchor.z) > 2.2) continue;
-      const yaw = yawToward(c, anchor);
-      // Eligible: the lamp is the target when token-filing-b does not exist, so any change is caused by the token.
-      if (pickId(c, yaw, noTokenB) !== 'desk-lamp-left') continue;
-      eligible++;
-      const got = pickId(c, yaw);
-      if (got !== 'desk-lamp-left') violations.push(`${c.x},${c.z}: ${got}`);
+      for (const yaw of [...yaws, ...LAMPS.map((id) => yawToward(c, def(id).anchor))]) {
+        // Eligible: the lamp is the target when no token exists, so any change is caused by a token.
+        if (pickId(c, yaw, noTokens) !== lampId) continue;
+        eligible++;
+        const got = pickId(c, yaw);
+        if (got !== lampId) violations.push(`${c.x},${c.z} yaw ${yaw.toFixed(3)}: ${got}`);
+      }
     }
     expect(eligible).toBeGreaterThan(20);
     expect(violations).toEqual([]);
   }, 30000);
 
-  // Requirement 7 guarantees only the left lamp. targeting.ts gives any collectible inside 2.2 m and 75 degrees absolute priority,
-  // so a token anywhere on this desk top takes the right lamp from poses that face it (a grid search of the whole desk top found
-  // no spot that never does). The right lamp is therefore not asserted here.
-
-  it('token-filing-b stays targetable from a walkable pose', () => {
-    const anchor = def('token-filing-b').anchor;
-    const ok = cells.some((c) => Math.hypot(c.x - anchor.x, c.z - anchor.z) <= 1.8 && pickId(c, yawToward(c, anchor)) === 'token-filing-b');
+  // Property 10: the relocated tokens remain reachable and targetable.
+  it.each(['token-filing-b', 'token-couch'])('Property 10: %s is targetable from at least one walkable pose', (id) => {
+    const anchor = def(id).anchor;
+    const ok = cells.some((c) => Math.hypot(c.x - anchor.x, c.z - anchor.z) <= 1.8 && pickId(c, yawToward(c, anchor)) === id);
     expect(ok).toBe(true);
   }, 30000);
 });

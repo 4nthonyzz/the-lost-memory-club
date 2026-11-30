@@ -722,3 +722,6 @@
   pointer-events: none;
 }
 @keyframes world-hand-cue-pulse { 50% { filter: brightness(1.45); transform: translateX(-50%) scale(1.04); } }
+
+/* Rescue-status line under the arcade cabinet prompt (rescue-status task 5.1). */
+.world-prompt-status { display: block; width: fit-content; margin: 6px auto 0; border: 1px solid #526573; background: rgba(9, 13, 22, .92); color: #cfe4e0; font-size: 14px; line-height: 1.35; }

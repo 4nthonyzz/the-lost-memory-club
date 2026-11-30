@@ -21,7 +21,8 @@ import {
   type DeadFrequencyState,
 } from '../memories/minigames/deadFrequency';
 import { createActionAudio } from '../memories/audio/actionAudio';
-import { getFlowStrings, type ArcadeKind, cabinetLabel } from './flowStrings';
+import type { CabinetRescueState } from '../core/cabinetStatus';
+import { getFlowStrings, type ArcadeKind, cabinetLabel, cabinetStatusLabel } from './flowStrings';
 import type { Language } from './preferences';
 import { getUiStrings } from './strings';
 
@@ -31,6 +32,8 @@ export interface ArcadeCabinetsProps {
   unlocked: readonly string[];
   /** Game ids already beaten. */
   completed: readonly string[];
+  /** Derived rescue state of every cabinet (from `cabinetStatuses`). Drives the status label text. */
+  statuses: readonly CabinetRescueState[];
   arcadeTokens?: number;
   arcadeFailures?: Readonly<Record<string, number>>;
   autoStartGameId?: string | null;
@@ -294,7 +297,7 @@ function DeadGame({ language, onWin, onLose }: GameProps) {
  * The three cabinets. A cabinet opens once its clue is found. The player plays its mini game here,
  * and a development build can also record a quick win. Each win reports the real game id.
  */
-export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, arcadeFailures = {}, autoStartGameId = null, onStart, onLose, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
+export function ArcadeCabinets({ language, unlocked, completed, statuses, arcadeTokens = 3, arcadeFailures = {}, autoStartGameId = null, onStart, onLose, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
   const [selected, setSelected] = useState<string | null>(autoStartGameId);
   const [coinPulse, setCoinPulse] = useState(false);
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
@@ -397,7 +400,8 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
         {CABINETS.map((cabinet) => {
           const isUnlocked = unlocked.includes(cabinet.gameId);
           const isDone = completed.includes(cabinet.gameId);
-          const status = !isUnlocked ? strings.lockedBy(cabinet.act) : isDone ? strings.done : strings.ready;
+          const rescue = statuses.find((entry) => entry.gameId === cabinet.gameId);
+          const status = rescue ? cabinetStatusLabel(rescue, language) : '';
           return (
             <li
               key={cabinet.gameId}

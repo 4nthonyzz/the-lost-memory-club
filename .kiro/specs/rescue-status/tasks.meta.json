@@ -1,0 +1,460 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add `friendForGame`, `friendForTape` and `tapeFriendLine` to `src/ui/flowStrings.ts`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063214878
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063229260
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063480056
+      }
+    ],
+    "1.2 Render the Friend reference line in the tape shelf and/or memory journal": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063214947
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063504553
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063600978
+      }
+    ],
+    "1.3 Write a unit test for the fixed Friend/act mapping": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215021
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063490303
+      }
+    ],
+    "1.4 Write a property test for Friend reference text completeness": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215061
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063490442
+      }
+    ],
+    "1.5 Write a unit test for the rendered Friend reference line": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215097
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063611052
+      }
+    ],
+    "2.1 Implement `src/core/cabinetStatus.ts`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215141
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063230262
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063479693
+      }
+    ],
+    "2.2 Write a unit test confirming `cabinetStatus.ts` never touches storage": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215197
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063491003
+      }
+    ],
+    "2.3 Write a property test for purity and determinism": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215309
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063492010
+      }
+    ],
+    "2.4 Write a property test for missing-condition lock reasons": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215382
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063493509
+      }
+    ],
+    "2.5 Write a property test for the previous-cabinet lock reason": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215446
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063494500
+      }
+    ],
+    "2.6 Write a property test tying the selector to `canUnlockArcade`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215518
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063496010
+      }
+    ],
+    "2.7 Write a property test for completed cabinets": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215613
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063496796
+      }
+    ],
+    "3. Checkpoint — ensure all tests pass": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215731
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063615124
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063661022
+      }
+    ],
+    "4.1 Add `cabinetStatusLabel` to `src/ui/flowStrings.ts`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215808
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063661604
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063725203
+      }
+    ],
+    "4.2 Wire `cabinetStatuses` and `cabinetStatusLabel` into `ArcadeCabinets.tsx` and `App.tsx`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063215912
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063726246
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063983118
+      }
+    ],
+    "4.3 Write a property test for status label completeness and the rescued Friend name": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216013
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063984054
+      }
+    ],
+    "4.4 Write unit tests for the updated `ArcadeCabinets` rendering": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216089
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063985090
+      }
+    ],
+    "4.5 Write a unit test for inspect/lock consistency": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216139
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063986559
+      }
+    ],
+    "5.1 Pass a rescue-status string from `App.tsx` into `WorldScene` without a new `world` import": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216191
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063987469
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796064118773
+      }
+    ],
+    "5.2 Add the integration section to `src/arcade/README.md`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216283
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796064121131
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796064190648
+      }
+    ],
+    "5.3 Write a unit test extending the import-boundary scan": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216428
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796064120277
+      }
+    ],
+    "6.1 Move `token-filing-b`'s `PICKUP_PLACEMENT` entry in `src/world/layout/roomLayout.ts`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216493
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063231508
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063481441
+      }
+    ],
+    "6.2 Update `token-filing-b`'s EN/ES feedback text in `src/ui/flowStrings.ts`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216545
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063505144
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063601971
+      }
+    ],
+    "6.3 Update `tokenFilingB.test.ts` for the new placement": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216599
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063505700
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063603988
+      }
+    ],
+    "6.4 Resolve the `token` exclusion in `targeting.test.ts`'s arcade-station pick filter": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216655
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063604972
+      }
+    ],
+    "6.5 Write a property test for desk-lamp protection after relocation": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216698
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063606007
+      }
+    ],
+    "6.6 Write a property test for continued reachability of `token-filing-b`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216769
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063607481
+      }
+    ],
+    "6.7 Verify and, if needed, correct the VHS tape-pickup-to-TV guidance text": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216842
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063608970
+      }
+    ],
+    "6.8 Write a property test for tape-pickup TV/VCR guidance": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216900
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063610073
+      }
+    ],
+    "7. Final checkpoint — ensure all tests pass": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063216981
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796064191297
+      },
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796064296353
+      }
+    ],
+    "2. Add the pure cabinet rescue-status selector in `src/core/`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063496890
+      }
+    ],
+    "6. Relocate `token-filing-b` off the reception desk and update its pickup text": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063610168
+      }
+    ],
+    "1. Add the Friend/story context mapping and surface it in the existing VHS UI": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063611117
+      }
+    ],
+    "4. Add localized status labels and wire them into the arcade UI": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796063986625
+      }
+    ],
+    "5. Supply the world-local cabinet prompt with an App-computed status string, and document the API for `src/arcade/`": [
+      {
+        "executionId": "efc2e4f3-0232-4b4d-a12a-366ac915cd9c",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796064190744
+      }
+    ]
+  }
+}

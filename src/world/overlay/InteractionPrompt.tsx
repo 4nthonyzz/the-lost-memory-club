@@ -1,6 +1,6 @@
-import type { StationId } from '../../core/contracts';
+import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID, type StationId } from '../../core/contracts';
 import { propPromptText } from '../logic/propState';
-import type { InteractionTarget, LampId } from '../worldTypes';
+import type { ArcadeGameKind, InteractionTarget, LampId } from '../worldTypes';
 
 // The VHS Station is one station covering both the CRT television and the VCR deck, so one unified prompt
 // serves both. It names E and F: the F key still works and E is accepted as the equivalent (task 5.5).
@@ -24,6 +24,21 @@ export interface InteractionPromptProps {
   lampOn?: Readonly<Record<LampId, boolean>>;
   playingTrack?: number | null;
   language?: 'en' | 'es';
+  /** Status line per arcade game id; shown under the prompt when the target is an arcade cabinet. */
+  cabinetStatusLines?: Readonly<Record<string, string>>;
+}
+
+/** Arcade game id of each cabinet theme (same mapping the App uses to open a cabinet). */
+const GAME_ID_BY_KIND: Readonly<Record<ArcadeGameKind, string>> = {
+  snake: SNAKE_GAME_ID,
+  maze: SHADOW_FIGHT_GAME_ID,
+  frequency: DEAD_FREQUENCY_GAME_ID,
+};
+
+function cabinetStatusFor(target: StationId | InteractionTarget | null | undefined, lines: Readonly<Record<string, string>> | undefined): string {
+  if (!lines || !target || typeof target === 'string' || target.type !== 'station') return '';
+  const kind = target.station.arcadeGame;
+  return kind ? lines[GAME_ID_BY_KIND[kind]] ?? '' : '';
 }
 
 function promptFor(target: StationId | InteractionTarget | null | undefined, lampOn: Readonly<Record<LampId, boolean>>, playingTrack: number | null, language: 'en' | 'es'): string {
@@ -34,11 +49,13 @@ function promptFor(target: StationId | InteractionTarget | null | undefined, lam
 }
 
 /** The live region is always in the DOM; only its text changes. */
-export function InteractionPrompt({ target, lampOn = LAMPS_ON, playingTrack = null, language = 'en' }: InteractionPromptProps) {
+export function InteractionPrompt({ target, lampOn = LAMPS_ON, playingTrack = null, language = 'en', cabinetStatusLines }: InteractionPromptProps) {
   const text = promptFor(target, lampOn, playingTrack, language);
+  const statusLine = text ? cabinetStatusFor(target, cabinetStatusLines) : '';
   return (
     <div className="world-prompt-region" role="status" aria-live="polite" aria-atomic="true" lang={language}>
       {text ? <span className="world-chip world-prompt">{text}</span> : null}
+      {statusLine ? <span className="world-chip world-prompt-status">{statusLine}</span> : null}
     </div>
   );
 }

@@ -506,7 +506,8 @@ describe('VHS shelf and Archive 09', () => {
     renderApp();
     fireEvent.click(screen.getByText('stub-arcade-snake'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.querySelector('.hud-status')?.textContent).toMatch(/ARCADE LOCKED/);
+    // The notice now explains why (same text as the cabinet list), instead of the generic "ARCADE LOCKED".
+    expect(document.querySelector('.hud-status')?.textContent).toMatch(/Cabinet locked/);
   });
 
   it('pressing E on an unlocked cabinet with no tokens shows the no-tokens notice', () => {

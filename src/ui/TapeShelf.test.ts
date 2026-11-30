@@ -2,7 +2,8 @@
 import { createElement } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FIRST_TAPE_ID, SECOND_TAPE_ID } from '../core/contracts';
+import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID } from '../core/contracts';
+import { tapeFriendLine } from './flowStrings';
 import type { DeckOption } from '../memories/storyFlow';
 import { TapeShelf } from './TapeShelf';
 
@@ -56,6 +57,23 @@ describe('TapeShelf', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'e' });
     expect(onPick).not.toHaveBeenCalled();
     expect(screen.getByText(/No collected tapes are ready/)).toBeTruthy();
+  });
+
+  it('shows the Friend reference line for each of the three tapes in English and Spanish', () => {
+    const expected = [
+      [FIRST_TAPE_ID, 'Maya'],
+      [SECOND_TAPE_ID, 'Leo'],
+      [THIRD_TAPE_ID, 'Sam'],
+    ] as const;
+    for (const language of ['en', 'es'] as const) {
+      for (const [tapeId, friend] of expected) {
+        render(createElement(TapeShelf, { language, options: [{ kind: 'replay', tapeId }], onPick: vi.fn(), onClose: vi.fn() }));
+        const line = document.querySelector('.deck-vhs-card__friend');
+        expect(line?.textContent).toContain(friend);
+        expect(line?.textContent).toBe(tapeFriendLine(tapeId, language));
+        cleanup();
+      }
+    }
   });
 
   it('closes from its button', () => {

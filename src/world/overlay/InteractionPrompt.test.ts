@@ -2,6 +2,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID } from '../../core/contracts';
 import { COLLIDERS, INTERACTABLE_DEFS, STATION_DEFS } from '../layout/roomLayout';
 import { INTERACTION_CONE_DEG } from '../logic/constants';
 import { selectInteractionStation, selectInteractionTargetAll } from '../logic/targeting';
@@ -40,6 +41,55 @@ describe('unified VHS prompt (Property 15)', () => {
     }
     expect(violations).toEqual([]);
   }, 30000);
+});
+
+describe('cabinet rescue-status line (rescue-status 2.10)', () => {
+  const arcade = STATION_DEFS.filter((s) => s.id === 'arcade');
+  const lines = {
+    [SNAKE_GAME_ID]: 'Memory recovered \u2014 Maya rescued',
+    [SHADOW_FIGHT_GAME_ID]: 'Not yet rescued',
+    [DEAD_FREQUENCY_GAME_ID]: 'Locked by Sam',
+  };
+  const expectedFor = { snake: lines[SNAKE_GAME_ID], maze: lines[SHADOW_FIGHT_GAME_ID], frequency: lines[DEAD_FREQUENCY_GAME_ID] } as const;
+  const esLines = {
+    [SNAKE_GAME_ID]: 'Recuerdo recuperado \u2014 Maya rescatada',
+    [SHADOW_FIGHT_GAME_ID]: 'A\u00fan sin rescatar',
+    [DEAD_FREQUENCY_GAME_ID]: 'Bloqueada por Sam',
+  };
+
+  it('has three arcade cabinets with a game theme', () => {
+    expect(arcade.map((s) => s.arcadeGame).sort()).toEqual(['frequency', 'maze', 'snake']);
+  });
+
+  it('renders the line for each cabinet target under the prompt, in the supplied language', () => {
+    for (const station of arcade) {
+      const kind = station.arcadeGame!;
+      const target = { type: 'station' as const, station };
+      const en = render(createElement(InteractionPrompt, { target, language: 'en', cabinetStatusLines: lines }));
+      expect(en.container.querySelector('.world-prompt')?.textContent).toBe(PROMPT_TEXT.arcade);
+      expect(en.container.querySelector('.world-prompt-status')?.textContent).toBe(expectedFor[kind]);
+      en.unmount();
+      const es = render(createElement(InteractionPrompt, { target, language: 'es', cabinetStatusLines: esLines }));
+      const key = kind === 'snake' ? SNAKE_GAME_ID : kind === 'maze' ? SHADOW_FIGHT_GAME_ID : DEAD_FREQUENCY_GAME_ID;
+      expect(es.container.querySelector('.world-prompt-status')?.textContent).toBe(esLines[key]);
+      es.unmount();
+    }
+  });
+
+  it('renders no status line when the prop is absent or the target is not a cabinet', () => {
+    const station = arcade[0]!;
+    const target = { type: 'station' as const, station };
+    const absent = render(createElement(InteractionPrompt, { target }));
+    expect(absent.container.querySelector('.world-prompt-status')).toBeNull();
+    expect(absent.container.querySelector('.world-prompt')?.textContent).toBe(PROMPT_TEXT.arcade);
+    absent.unmount();
+    const vhs = STATION_DEFS.find((s) => s.id === 'vhs')!;
+    const other = render(createElement(InteractionPrompt, { target: { type: 'station' as const, station: vhs }, cabinetStatusLines: lines }));
+    expect(other.container.querySelector('.world-prompt-status')).toBeNull();
+    other.unmount();
+    const none = render(createElement(InteractionPrompt, { target: null, cabinetStatusLines: lines }));
+    expect(none.container.querySelector('.world-prompt-status')).toBeNull();
+  });
 });
 
 describe('CRT and VCR resolve to the same station (Property 14)', () => {

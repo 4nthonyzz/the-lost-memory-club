@@ -1,6 +1,7 @@
 import { ACTS } from '../memories/fragments/memoryCatalog';
 import { shelfTapeLabel } from '../memories/storyFlow';
 import { ACT_LINKS, type MemberTitleKey, type SecretRequirement } from '../core/progression';
+import type { CabinetRescueState } from '../core/cabinetStatus';
 import type { Language } from './preferences';
 
 export type ArcadeKind = 'snake' | 'shadow' | 'dead';
@@ -216,14 +217,14 @@ const EN: FlowStrings = {
       'record-player': 'The turntable needle points at an empty groove. Sam\'s voice is scratched into the label: DO NOT REWIND.',
       'token-desk': 'You lift a gold token from beside Julian\'s shift log.',
       'token-filing-a': 'A brass token from Maya (30-09-98): it was taped beneath the sales log. She wanted to close the shop on time.',
-      'token-filing-b': 'Leo\'s scratched token (30-09-98): the L was cut with a knife. It was lying on the front edge of the reception desk. He tried to disconnect the generator when he saw the smoke.',
+      'token-filing-b': 'Leo\'s scratched token (30-09-98): the L was cut with a knife. It was resting on top of the stack of old CRT monitors. He tried to disconnect the generator when he saw the smoke.',
       'token-couch': 'Sam\'s cold token (30-09-98): it was left on an archive shelf, where he dropped it while he called for help from the counter phone.',
       'token-turntable': 'A token was hiding beneath the turntable\'s record crate.',
     },
     tapePickup: {
-      'tape-001': '+ Tape 01 picked up — Take it to the TV / VCR [F]',
-      'tape-002': '+ Tape 02 picked up — Take it to the TV / VCR [F]',
-      'tape-003': '+ Tape 03 picked up — Take it to the TV / VCR [F]',
+      'tape-001': '+ Tape 01 picked up — Take it to the TV & VCR: [E] / [F] Use TV & VCR',
+      'tape-002': '+ Tape 02 picked up — Take it to the TV & VCR: [E] / [F] Use TV & VCR',
+      'tape-003': '+ Tape 03 picked up — Take it to the TV & VCR: [E] / [F] Use TV & VCR',
     },
   },
   shelf: {
@@ -415,14 +416,14 @@ const ES: FlowStrings = {
       'record-player': 'La aguja apunta a un surco vacío. La voz de Sam está arañada en la etiqueta: NO REBOBINES.',
       'token-desk': 'Levantaste una ficha dorada junto al bloc de turnos de Julian.',
       'token-filing-a': 'Ficha de Maya (30-09-98) — Estaba pegada bajo el registro de ventas; ella quería cerrar el local a tiempo.',
-      'token-filing-b': 'Ficha rayada de Leo (30-09-98) — Tiene una «L» grabada con navaja. Estaba en el borde delantero del mostrador de recepción; intentó desconectar el generador al ver el humo.',
+      'token-filing-b': 'Ficha rayada de Leo (30-09-98) — Tiene una «L» grabada con navaja. Estaba sobre la pila de viejos monitores CRT; intentó desconectar el generador al ver el humo.',
       'token-couch': 'Ficha fría de Sam (30-09-98) — Quedó sobre un estante del archivo cuando pidió ayuda por el teléfono del mostrador.',
       'token-turntable': 'Había una ficha escondida bajo la caja de discos del tocadiscos.',
     },
     tapePickup: {
-      'tape-001': '+ Cinta 01 recogida — Llévala al televisor / VCR [F]',
-      'tape-002': '+ Cinta 02 recogida — Llévala al televisor / VCR [F]',
-      'tape-003': '+ Cinta 03 recogida — Llévala al televisor / VCR [F]',
+      'tape-001': '+ Cinta 01 recogida — Llévala al televisor y al VCR: [E] / [F] Usar TV y VCR',
+      'tape-002': '+ Cinta 02 recogida — Llévala al televisor y al VCR: [E] / [F] Usar TV y VCR',
+      'tape-003': '+ Cinta 03 recogida — Llévala al televisor y al VCR: [E] / [F] Usar TV y VCR',
     },
   },
   shelf: {
@@ -591,6 +592,45 @@ export function formatSecretRequirement(requirement: SecretRequirement, language
     case 'polaroids':
       return strings.polaroids(requirement.have, requirement.need);
   }
+}
+
+export type FriendName = 'Maya' | 'Leo' | 'Sam';
+
+/** Which Friend each act belongs to. Act numbers come from ACT_LINKS. */
+export const FRIEND_BY_ACT: Readonly<Record<1 | 2 | 3, FriendName>> = { 1: 'Maya', 2: 'Leo', 3: 'Sam' };
+
+export function friendForGame(gameId: string): FriendName | null {
+  const act = ACT_LINKS.find((link) => link.gameId === gameId)?.act;
+  return act ? FRIEND_BY_ACT[act as 1 | 2 | 3] ?? null : null;
+}
+
+export function friendForTape(tapeId: string): FriendName | null {
+  const act = ACT_LINKS.find((link) => link.tapeId === tapeId)?.act;
+  return act ? FRIEND_BY_ACT[act as 1 | 2 | 3] ?? null : null;
+}
+
+/** One-line Friend reference for a tape: who is trapped, and in which cabinet. Empty for unknown tapes. */
+export function tapeFriendLine(tapeId: string, language: Language): string {
+  const link = ACT_LINKS.find((entry) => entry.tapeId === tapeId);
+  const friend = friendForTape(tapeId);
+  if (!link || !friend) return '';
+  const machine = cabinetLabel(link.gameId, language);
+  return language === 'es'
+    ? `${friend} \u2014 atrapad${friend === 'Maya' ? 'a' : 'o'} en ${machine}`
+    : `${friend} \u2014 trapped in ${machine}`;
+}
+
+/**
+ * Localized label for one cabinet's rescue state. 'locked' reuses the existing act-indexed
+ * `arcade.lockedBy` copy unchanged; `lockReason` is intentionally not used for text.
+ */
+export function cabinetStatusLabel(rescue: CabinetRescueState, language: Language): string {
+  if (rescue.status === 'locked') return getFlowStrings(language).arcade.lockedBy(rescue.act);
+  if (rescue.status === 'ready') return language === 'es' ? 'A\u00fan sin rescatar' : 'Not yet rescued';
+  const friend = FRIEND_BY_ACT[rescue.act];
+  return language === 'es'
+    ? `Recuerdo recuperado \u2014 ${friend} rescatad${friend === 'Maya' ? 'a' : 'o'}`
+    : `Memory recovered \u2014 ${friend} rescued`;
 }
 
 /** Cabinet name for the quick win, memory card and world toast. */

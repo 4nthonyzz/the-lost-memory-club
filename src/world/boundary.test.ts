@@ -126,6 +126,15 @@ describe('src/world import boundary', () => {
     expect(violations).toEqual([])
   })
 
+  it('never imports cabinetStatus (rescue-status 2.10)', () => {
+    const violations = allFiles.flatMap((f) =>
+      extractSpecifiers(readFileSync(f, 'utf8'))
+        .filter((s) => /cabinetStatus/.test(s))
+        .map((s) => `${rel(f)} -> ${s}`),
+    )
+    expect(violations).toEqual([])
+  })
+
   it('imports from src/core only via contracts (no gameReducer)', () => {
     const violations = allFiles.flatMap((f) =>
       findCoreViolations(f, readFileSync(f, 'utf8')).map((s) => `${rel(f)} -> ${s}`),
