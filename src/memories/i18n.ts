@@ -32,6 +32,9 @@ export interface PlayerStrings {
   timelineAnomaly: string;
   stepPause: string;
   stepTune: string;
+  anomalyHud: string;
+  captureButton: string;
+  missedAnomaly: string;
 }
 
 const EN: PlayerStrings = {
@@ -64,6 +67,9 @@ const EN: PlayerStrings = {
   timelineAnomaly: 'Anomaly zone',
   stepPause: '1. Pause on the anomaly',
   stepTune: '2. Tune the tracking',
+  anomalyHud: 'ANOMALY DETECTED \u2014 CAPTURE IT NOW',
+  captureButton: '[SPACE] CAPTURE ANOMALY NOW!',
+  missedAnomaly: 'Anomaly missed \u2014 Replay the tape and press [SPACE] during the distortion to capture the Polaroid',
 };
 
 const ES: PlayerStrings = {
@@ -96,6 +102,9 @@ const ES: PlayerStrings = {
   timelineAnomaly: 'Zona de anomal\u00eda',
   stepPause: '1. Pausa en la anomal\u00eda',
   stepTune: '2. Ajusta el tracking',
+  anomalyHud: 'ANOMAL\u00cdA DETECTADA \u2014 CAPT\u00daRALA YA',
+  captureButton: '[ESPACIO] \u00a1CAPTURA LA ANOMAL\u00cdA YA!',
+  missedAnomaly: 'Anomal\u00eda perdida \u2014 Reproduce la cinta de nuevo y pulsa [ESPACIO] durante la distorsi\u00f3n para capturar la Polaroid',
 };
 
 export function getPlayerStrings(language: Language): PlayerStrings {

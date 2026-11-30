@@ -2,6 +2,8 @@ import { useEffect, useReducer, useRef, useState, type KeyboardEvent as ReactKey
 import { MEMORY_ID } from '../core/contracts';
 import { createVhsAudio, tensionLevel, type VhsAudio } from './audio/vhsAudio';
 import { PERFECT_TRACKING_CLUE_ID } from './fragments/memoryCatalog';
+import { buildCaptureConfirmation } from './captureCopy';
+import { isCaptureWindowOpen, shouldShowMissedMessage } from './captureState';
 import { getPlayerStrings, type Language } from './i18n';
 import { createTransportState, transportReducer } from './restoration/transportReducer';
 import { TRANSPORT_FPS, type ClueDetection, type TapeDefinition, type TransportState } from './restoration/types';
@@ -23,14 +25,15 @@ export interface VhsPlayerProps {
   onEvidenceCaptured?: (detection: ClueDetection, image: string) => void;
   onPhotoCaptured?: (tapeId: string, photoId: string) => void;
   onClose: () => void;
+  /** True when capturing this tape's Polaroid makes the linked cabinet playable. Defaults to false (never claims an unlock). */
+  willUnlockArcade?: boolean;
+  /** Plain-text next step shown under the capture confirmation when no cabinet unlocks. */
+  nextStepHint?: string;
 }
 
 type NoticeKind = 'clue' | 'perfect' | 'photo';
 
 const NOTICE_DURATION_MS = 3500;
-/** Seconds before and after a clue window in which the photo viewfinder is offered. */
-const CAPTURE_LEAD = 1;
-const CAPTURE_TAIL = 2.5;
 
 /** The tape is already in the deck (the 3D insertion played first): load it with a clean signal and start playing at 0. */
 function createPlayingState(tape: TapeDefinition): TransportState {
@@ -39,7 +42,7 @@ function createPlayingState(tape: TapeDefinition): TransportState {
   return transportReducer(state, { type: 'PLAY' });
 }
 
-export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onClueDetected, onEvidenceCaptured, onPhotoCaptured, onClose }: VhsPlayerProps) {
+export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onClueDetected, onEvidenceCaptured, onPhotoCaptured, onClose, willUnlockArcade = false, nextStepHint = '' }: VhsPlayerProps) {
   const strings = getPlayerStrings(language);
   const [state, dispatch] = useReducer(transportReducer, tape, createPlayingState);
   const [notice, setNotice] = useState<NoticeKind | null>(null);
@@ -49,6 +52,7 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
 
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const photoTakenRef = useRef(false);
   const stateRef = useRef(state);
   const reducedRef = useRef(reducedDistortion);
   const reportedRef = useRef<Set<string>>(new Set());
@@ -58,9 +62,8 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
   const params = computeVisualParams(state, reducedDistortion);
   const subtitle = subtitleAt(tape.id, state.position, language);
   const playing = state.mode === 'playing';
-  const captureReady =
-    !photoTaken &&
-    tape.clueWindows.some((w) => state.position >= w.startFrame / TRANSPORT_FPS - CAPTURE_LEAD && state.position <= w.endFrame / TRANSPORT_FPS + CAPTURE_TAIL);
+  const captureReady = isCaptureWindowOpen(tape, state.position, photoTaken);
+  const missed = shouldShowMissedMessage(tape, state.mode, state.position, photoTaken);
   const photoId = `${tape.id}-memory`;
   const anomalyZones = tape.clueWindows.map((window) => ({
     key: window.clueId,
@@ -207,7 +210,8 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
 
   /** Takes the Polaroid without pausing the tape. */
   function capturePhoto(): void {
-    if (!captureReady) return;
+    if (!captureReady || photoTakenRef.current) return;
+    photoTakenRef.current = true;
     try {
       const image = canvasRef.current?.toDataURL('image/png');
       if (image) onEvidenceCaptured?.({ tapeId: tape.id, clueId: photoId }, image);
@@ -218,6 +222,8 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
     setPhotoTaken(true);
     setFlash(!reducedDistortion);
     setNotice('photo');
+    // The capture button unmounts; keep keyboard focus on the player so other controls keep working.
+    rootRef.current?.focus();
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>): void {
@@ -235,7 +241,9 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
     }
   }
 
-  const noticeText = notice === 'perfect' ? strings.perfectTracking : notice === 'photo' ? strings.captured : strings.clueRecorded;
+  const confirmation = buildCaptureConfirmation(willUnlockArcade, nextStepHint, language);
+  const photoNoticeText = confirmation.detail ? `${confirmation.headline} \u2014 ${confirmation.detail}` : confirmation.headline;
+  const noticeText = notice === 'perfect' ? strings.perfectTracking : notice === 'photo' ? photoNoticeText : strings.clueRecorded;
   const rootClass = ['vhs-player', 'vhs-player--film', reducedDistortion ? 'vhs-player--reduced' : '', ejecting ? 'vhs-player--ejecting' : ''].filter(Boolean).join(' ');
 
   return (
@@ -257,9 +265,25 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
             </div>
           )}
           {captureReady && (
-            <button type="button" className="vhs-capture-prompt" onClick={capturePhoto} translate="no">
-              <span aria-hidden="true">{'\u25c9'}</span> {strings.capturePrompt}
+            <div className="vhs-anomaly-hud" aria-live="polite" translate="no">
+              {strings.anomalyHud}
+            </div>
+          )}
+          {captureReady && (
+            <button
+              type="button"
+              className="vhs-capture-button"
+              onClick={capturePhoto}
+              onMouseDown={(event) => event.preventDefault()}
+              translate="no"
+            >
+              {strings.captureButton}
             </button>
+          )}
+          {missed && (
+            <div className="vhs-missed-message" role="status" translate="no">
+              {strings.missedAnomaly}
+            </div>
           )}
         </div>
       </div>
