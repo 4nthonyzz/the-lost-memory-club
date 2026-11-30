@@ -204,7 +204,8 @@ const tokenAt = (cx: number, cz: number): Aabb => around(cx, cz, TOKEN_DIAMETER,
  *  - tape-002: shelf-b plank 2, in the 0.118 m gap at z 1.097..1.215, clear of the three manuals (z 1.36..2.24).
  *  - tape-003: top of filing-cabinet-b (y 1.4), front half, long side along z.
  *  - token-filing-a: top of filing-cabinet-a (y 1.4), front half.
- *  - token-filing-b: the reception-desk top (y 1.0), front-left edge between the left lamp and the guest book.
+ *  - token-filing-b: the reception-desk top (y 1.0), right-front area at (0.85, 1.30), clear of both desk lamps and the FOR J. box
+ *    (it used to sit at (-0.92, 1.30) and won targeting over the left lamp).
  *  - token-couch: shelf-c plank 3 (y 1.601), in the 0.112 m gap at x 2.534..2.646, near the plank front.
  * The chair seat and the couch have no flat prop top (their models are soft seats under a backrest), so they are not used.
  */
@@ -213,7 +214,7 @@ export const PICKUP_PLACEMENT: Readonly<Record<PickupId, PickupPlacement>> = Obj
   [SECOND_TAPE_ID]: pickupPlacement(SECOND_TAPE_ID, 'shelf-b', around(-4.7, 1.156, TAPE_LONG_SIDE, TAPE_SHORT_SIDE), TAPE_RENDER_HEIGHT, 2),
   [THIRD_TAPE_ID]: pickupPlacement(THIRD_TAPE_ID, 'filing-cabinet-b', around(-1.25, -3.55, TAPE_SHORT_SIDE, TAPE_LONG_SIDE), TAPE_RENDER_HEIGHT),
   'token-filing-a': pickupPlacement('token-filing-a', 'filing-cabinet-a', tokenAt(-3.25, -3.6), TOKEN_RENDER_HEIGHT),
-  'token-filing-b': pickupPlacement('token-filing-b', 'reception-desk', tokenAt(-0.92, 1.3), TOKEN_RENDER_HEIGHT),
+  'token-filing-b': pickupPlacement('token-filing-b', 'reception-desk', tokenAt(0.85, 1.3), TOKEN_RENDER_HEIGHT),
   'token-couch': pickupPlacement('token-couch', 'shelf-c', tokenAt(2.59, 3.55), TOKEN_RENDER_HEIGHT, 3),
 });
 

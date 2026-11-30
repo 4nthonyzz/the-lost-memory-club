@@ -132,3 +132,18 @@ Constraints that apply to every requirement: `gameReducer` stays the only writer
 4. THE `package.json`, `package-lock.json` and `vite.config.ts` files SHALL remain unchanged.
 5. THE spec work SHALL leave `src/core/contracts.ts` unchanged.
 6. THE documentation SHALL describe each behaviour as implemented only after its tests pass, and SHALL mark unverified visual checks as not verified visually.
+
+### Requirement 7: Keep token-filing-b clear of the left desk lamp
+
+**User Story:** As a player, I want the lamp on the reception desk to respond to my aim instead of a token stealing the prompt, so that the desk lamp is always easy to use and each token is still easy to find.
+
+#### Acceptance Criteria
+
+1. THE World SHALL place `token-filing-b` on the `reception-desk` top at approximately x = 0.85, z = 1.30, flush at the desk top (y = 1.00), fully inside the `reception-desk` footprint.
+2. THE rendered `token-filing-b` extents SHALL not intersect the footprint of either desk lamp or the `FOR J.` (`julian-maya-box`) footprint.
+3. WHEN the player aims at `desk-lamp-left` from any eligible pose, THE World SHALL target the lamp (`[E] Turn on/off desk lamp`) and never `token-filing-b`.
+4. FOR `token-filing-b`, THERE SHALL exist a walkable pose from which `selectInteractionTargetAll` returns that token.
+5. THE World SHALL keep `token-filing-a` on the `filing-cabinet-a` top (y = 1.40), and a reaching pose for it SHALL exist in the front aisle and not on the carpet corner.
+6. THE pickup text for `token-filing-b` in `src/ui/flowStrings.ts` SHALL not refer to the left side of the desk.
+7. THE World SHALL keep `strictWorldTriangleCount()` at 19,988 of the 20,000 budget, and `pickupPlacement.test.ts`, `pickupRender.test.ts` and the existing Requirement 4 criteria SHALL keep passing.
+8. WHEN `npm run typecheck` and `npm test` are run, THE Game SHALL report zero type errors and pass at least 1,490 tests.

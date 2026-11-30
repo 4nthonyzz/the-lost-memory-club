@@ -134,6 +134,17 @@ Four isolated fixes plus a verification checkpoint, in dependency order: the CSS
   - Update any touched README/docs text to describe only behavior covered by passing tests, marking unverified visual checks as not verified visually.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
 
+- [x] 10. Move token-filing-b clear of the left desk lamp
+  - [x] 10.1 Relocate token-filing-b and verify targeting
+    - In `src/world/layout/roomLayout.ts`, move `token-filing-b` in `PICKUP_PLACEMENT` from the reception-desk front-left edge (-0.92, 1.30) to a clear right-front area of the `reception-desk` top around x = 0.85, z = 1.30, flush at the desk top (y = 1.00), clear of both desk lamps' footprints and the `FOR J.` (`julian-maya-box`) footprint, and still on the desk footprint.
+    - Aiming at `desk-lamp-left` from every eligible pose always targets the lamp (`[E] Turn on/off desk lamp`), never the token; the token stays reachable/targetable from a walkable pose.
+    - Keep `token-filing-a` on `filing-cabinet-a` top (y = 1.40), reachable from the front aisle; verify its reaching pose is not on the carpet corner.
+    - Revert any targeting.test.ts filter added in task 7.1 that excluded tokens only because token-filing-b was stealing the left lamp, if it is no longer needed.
+    - Update token-filing-b pickup/search text in `src/ui/flowStrings.ts` (EN/ES) only if it mentions the left side.
+    - Tests: lamp-priority property test; token-filing-b clear of lamps and box; token-filing-a reach pose off the carpet; `pickupPlacement.test.ts` and `pickupRender.test.ts` pass; triangle budget 19,988 / 20,000 unchanged.
+    - Run `npm run typecheck` and `npm test` (≥1,490 tests).
+    - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8_
+
 ## Notes
 
 - Tasks marked with `*` are optional in the sense that they can be skipped for a faster MVP pass, but this project's architecture guardrails require tests with each feature — treat them as required implementation work, not deferrable polish.
@@ -160,7 +171,8 @@ Four isolated fixes plus a verification checkpoint, in dependency order: the CSS
     { "id": 11, "tasks": ["7.2", "7.3", "7.4"] },
     { "id": 12, "tasks": ["7.5"] },
     { "id": 13, "tasks": ["8"] },
-    { "id": 14, "tasks": ["9"] }
+    { "id": 14, "tasks": ["9"] },
+    { "id": 15, "tasks": ["10.1"] }
   ]
 }
 ```
