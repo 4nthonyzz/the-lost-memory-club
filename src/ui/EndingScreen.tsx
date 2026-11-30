@@ -178,31 +178,36 @@ export function EndingScreen({ language, reducedDistortion, muted = false, endin
   }, [chosen?.id, reducedDistortion]);
 
   if (chosen) {
+    // Task 41.2: a chosen ending (any of the three: bittersweet-dawn, forever-1998, archivists-truth) is
+    // always shown as a full-screen cinematic overlay, covering the 3D television view behind it, instead
+    // of sitting inside the regular, size-limited station modal.
     return (
-      <section className={`ending ending--${chosen.id}`} aria-labelledby={headingId} lang={language}>
-        <div className="ending__stage">
-          <EndingCanvas id={chosen.id} caption={captionFor(chosen.id, strings)} reducedDistortion={reducedDistortion} />
-          <CrtCorruptionOverlay level={CORRUPTION_BY_ENDING[chosen.id]} reducedDistortion={reducedDistortion} />
-          <EndingRouteEffect id={chosen.id} language={language} reducedDistortion={reducedDistortion} muted={muted} onComplete={() => setRouteComplete(true)} />
-        </div>
-        <h2 id={headingId} ref={headingRef} tabIndex={-1}>
-          {chosen.title}
-        </h2>
-        {chosen.id === 'archivists-truth' && <p className="ending__route-voice" role="status">{flow.voice}</p>}
-        <p className="ending__signal">{strings.afterglow}</p>
-        <p className="ending__text">{chosen.text}</p>
-        <div className="ending__epilogue-actions">
-          <button type="button" className="ending__button" onClick={onFinish} disabled={!routeComplete}>
-            {flow.continue}
-          </button>
-          {onRestart && (
-            <button type="button" className="ending__button ending__button--restart" onClick={onRestart} disabled={!routeComplete}>
-              [ {strings.restartRun} ]
+      <div className="ending-cinematic-overlay">
+        <section className={`ending ending--${chosen.id}`} aria-labelledby={headingId} lang={language}>
+          <div className="ending__stage">
+            <EndingCanvas id={chosen.id} caption={captionFor(chosen.id, strings)} reducedDistortion={reducedDistortion} />
+            <CrtCorruptionOverlay level={CORRUPTION_BY_ENDING[chosen.id]} reducedDistortion={reducedDistortion} />
+            <EndingRouteEffect id={chosen.id} language={language} reducedDistortion={reducedDistortion} muted={muted} onComplete={() => setRouteComplete(true)} />
+          </div>
+          <h2 id={headingId} ref={headingRef} tabIndex={-1}>
+            {chosen.title}
+          </h2>
+          {chosen.id === 'archivists-truth' && <p className="ending__route-voice" role="status">{flow.voice}</p>}
+          <p className="ending__signal">{strings.afterglow}</p>
+          <p className="ending__text">{chosen.text}</p>
+          <div className="ending__epilogue-actions">
+            <button type="button" className="ending__button" onClick={onFinish} disabled={!routeComplete}>
+              {flow.continue}
             </button>
-          )}
-        </div>
-        {!routeComplete && <p className="ending__route-status" role="status">{language === 'es' ? 'La señal se está apagando…' : 'The signal is settling…'}</p>}
-      </section>
+            {onRestart && (
+              <button type="button" className="ending__button ending__button--restart" onClick={onRestart} disabled={!routeComplete}>
+                [ {strings.restartRun} ]
+              </button>
+            )}
+          </div>
+          {!routeComplete && <p className="ending__route-status" role="status">{language === 'es' ? 'La señal se está apagando…' : 'The signal is settling…'}</p>}
+        </section>
+      </div>
     );
   }
 

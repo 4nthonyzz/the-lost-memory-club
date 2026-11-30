@@ -260,11 +260,26 @@ function WorldTapes({ available }: { available: readonly string[] }) {
   })}</group>
 }
 
+/**
+ * Task 41.3: a very subtle emissive shimmer on the FOR J. glow plane once the hidden box is available to
+ * pick up, so an attentive player notices it without a new material or any extra geometry/triangles: the
+ * existing single plane and its existing `forJGlow` material are reused, only its opacity breathes gently
+ * (0.86..0.98, a +-0.06 swing around the material's own base opacity) via a slow sine, same technique as
+ * the arcade token's idle pulse just above.
+ */
 function ForJBox({ visible }: { visible: boolean }) {
+  const meshRef = useRef<Mesh>(null)
+  const reduced = useReducedMotion()
+  useFrame(() => {
+    const mesh = meshRef.current
+    if (!mesh || reduced) return
+    const material = mesh.material as { opacity: number }
+    material.opacity = 0.92 + Math.sin(performance.now() / 900) * 0.06
+  })
   if (!visible) return null
   return (
     <group position={[0, 1.06, 1.13]}>
-      <mesh geometry={geometries.plane} rotation={[0, Math.PI, 0]} scale={[0.65, 0.3, 1]} material={materials.forJGlow} />
+      <mesh ref={meshRef} geometry={geometries.plane} rotation={[0, Math.PI, 0]} scale={[0.65, 0.3, 1]} material={materials.forJGlow} />
     </group>
   )
 }

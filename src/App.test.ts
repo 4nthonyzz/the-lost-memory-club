@@ -513,6 +513,24 @@ describe('endings, Final 3 and the member card', () => {
     expect(screen.getByRole('dialog', { name: 'Credencial de socio' })).toBeTruthy();
   });
 
+  it('shows the chosen ending as a full-screen cinematic overlay outside the station modal, covering the 3D view (task 41.2)', () => {
+    vi.useFakeTimers();
+    completedStory({ box: false });
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
+    // Still the plain choice list: no cinematic overlay yet.
+    expect(document.querySelector('.ending-cinematic-overlay')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
+    act(() => vi.advanceTimersByTime(2800));
+    const overlay = document.querySelector('.ending-cinematic-overlay');
+    expect(overlay).not.toBeNull();
+    expect(overlay?.querySelector('.ending--bittersweet-dawn')).not.toBeNull();
+    // The overlay is a sibling of the station modal, not nested inside it: closing/collapsing the
+    // regular modal dialog can never hide the cinematic.
+    expect(document.querySelector('.modal-dialog')?.contains(overlay)).toBe(false);
+    expect(overlay?.contains(document.querySelector('.modal-dialog'))).toBe(false);
+  });
+
   it('unlocks Final 3 only with the box and three Polaroids, and titles the card for it', () => {
     vi.useFakeTimers();
     completedStory();

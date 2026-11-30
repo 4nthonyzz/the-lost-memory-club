@@ -208,7 +208,10 @@ const EN: FlowStrings = {
     searchFeedback: {
       'desk-notebook': 'Julian\'s shift log is still open: Maya was the last name written before the smoke alarm.',
       'filing-cabinet-a': 'You search beside the filing cabinet and find one tarnished token under the dust.',
-      'filing-cabinet-b': 'Behind the TAPES 01-40 folders, Julian wrote: LEO SAID THE MIRROR WAS LATE.',
+      // Task 41.3: an ambient hint toward the hidden ARCHIVE-09 / FOR J. box, folded into the existing
+      // filing-cabinet-b note. It never names the box or the mechanic outright, only enough for an
+      // attentive player to go looking once the three main tapes are done.
+      'filing-cabinet-b': 'Behind the TAPES 01-40 folders, Julian wrote: LEO SAID THE MIRROR WAS LATE. A loose line underneath, half-erased: "...one more tape, never logged, kept apart once the three are watched."',
       couch: 'Between the red couch cushions, you find dust, a burnt key and one cold token.',
       'record-player': 'The turntable needle points at an empty groove. Sam\'s voice is scratched into the label: DO NOT REWIND.',
       'token-desk': 'You lift a gold token from beside Julian\'s shift log.',
@@ -406,7 +409,7 @@ const ES: FlowStrings = {
     searchFeedback: {
       'desk-notebook': 'El bloc de turnos de Julian sigue abierto: Maya fue el último nombre antes de la alarma de humo.',
       'filing-cabinet-a': 'Rebuscaste junto al archivador y encontraste 1 ficha oxidada entre el polvo.',
-      'filing-cabinet-b': 'Detrás de las carpetas TAPES 01-40, Julian escribió: LEO DIJO QUE EL REFLEJO LLEGABA TARDE.',
+      'filing-cabinet-b': 'Detrás de las carpetas TAPES 01-40, Julian escribió: LEO DIJO QUE EL REFLEJO LLEGABA TARDE. Una línea suelta debajo, casi borrada: «...una cinta más, nunca registrada, guardada aparte cuando se vean las tres».',
       couch: 'Entre los cojines rojos encontraste polvo, una llave quemada y 1 ficha fría.',
       'record-player': 'La aguja apunta a un surco vacío. La voz de Sam está arañada en la etiqueta: NO REBOBINES.',
       'token-desk': 'Levantaste una ficha dorada junto al bloc de turnos de Julian.',

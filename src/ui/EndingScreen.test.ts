@@ -67,6 +67,21 @@ describe('EndingScreen chosen scene', () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['bittersweet-dawn', 'forever-1998', 'archivists-truth'] as const)(
+    'wraps the %s cinematic in the full-screen overlay, never the plain choice layout (task 41.2)',
+    (id) => {
+      renderScreen({ chosenId: id, endings: [{ id, title: 'T', choiceLabel: 'L', text: 'X' }] });
+      const overlay = document.querySelector('.ending-cinematic-overlay');
+      expect(overlay, id).not.toBeNull();
+      expect(overlay?.querySelector(`.ending--${id}`)).not.toBeNull();
+    },
+  );
+
+  it('never wraps the plain choice list in the full-screen overlay', () => {
+    renderScreen();
+    expect(document.querySelector('.ending-cinematic-overlay')).toBeNull();
+  });
+
   it('falls back to the choice list when the chosen id is not unlocked', () => {
     renderScreen({ chosenId: 'forever-1998' });
     expect(screen.getByRole('button', { name: /Turn off the television/ })).toBeTruthy();

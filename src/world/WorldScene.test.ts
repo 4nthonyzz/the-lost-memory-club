@@ -223,6 +223,38 @@ describe('F: dedicated pickup key for tapes, tokens and the FOR J. box (task 40.
     renderWorld();
     expect(screen.getByText('[E / F] Pick up Tape 01')).toBeTruthy();
   });
+
+  it('E collects a tape/token/box target exactly like F, even while a document card is left open on another prop (task 41.1)', () => {
+    h.target = 'manual-maze';
+    const onWorldPropInteract = vi.fn();
+    const { wrapper } = renderWorld(vi.fn(), { onWorldPropInteract });
+    const pressE = () => {
+      fireEvent.keyDown(wrapper, { code: 'KeyE', key: 'e' });
+      fireEvent.keyUp(wrapper, { code: 'KeyE', key: 'e' });
+    };
+    // Open the manual's Archive Document Card first (the player left it open, as the bug report describes).
+    pressE();
+    expect(document.querySelector('.world-card')).not.toBeNull();
+    // Walk up to the tape without closing the card, then press E: it must collect the tape directly,
+    // not be swallowed as "close the card" the way a non-collectible E would.
+    h.setTarget!('tape-001');
+    pressE();
+    expect(onWorldPropInteract).toHaveBeenCalledWith('tape-001');
+  });
+
+  it('E and F report the exact same onWorldPropInteract call for every collectible kind (tape, token, box)', () => {
+    for (const id of ['tape-001', 'token-filing-a'] as const) {
+      h.target = id;
+      const onWorldPropInteract = vi.fn();
+      const { wrapper, unmount } = renderWorld(vi.fn(), { onWorldPropInteract });
+      fireEvent.keyDown(wrapper, { code: 'KeyE', key: 'e' });
+      fireEvent.keyUp(wrapper, { code: 'KeyE', key: 'e' });
+      fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+      expect(onWorldPropInteract, id).toHaveBeenNthCalledWith(1, id);
+      expect(onWorldPropInteract, id).toHaveBeenNthCalledWith(2, id);
+      unmount();
+    }
+  });
 });
 
 describe('WorldScene feedback ownership text', () => {

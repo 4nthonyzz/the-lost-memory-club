@@ -418,6 +418,38 @@
   isolation: isolate;
 }
 
+/**
+ * Task 41.2: once a final is actually chosen, its CRT cinematic fills the whole screen (behind every
+ * other panel, above the 3D television view) instead of sitting in the regular, size-limited modal.
+ * `.ending-cinematic-overlay` is the fixed, full-viewport wrapper rendered by App.tsx; `.ending` inside it
+ * is centred and grows to use the extra room, but keeps every one of its existing child rules unchanged.
+ */
+.ending-cinematic-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 24px 16px;
+  background: #070a10;
+}
+
+.ending-cinematic-overlay .ending {
+  max-width: min(880px, 100%);
+  width: 100%;
+}
+
+.ending-cinematic-overlay .ending__stage {
+  max-height: min(68vh, 560px);
+}
+
+.ending-cinematic-overlay .ending__canvas {
+  max-height: min(68vh, 560px);
+  width: 100%;
+  object-fit: contain;
+}
+
 .ending h2 {
   margin: 0;
   font-family: Georgia, serif;

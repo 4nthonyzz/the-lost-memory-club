@@ -887,7 +887,7 @@ export function App() {
             {station === 'memory' && (
               <MemoryUnlockedCard language={language} machine={memoryMachine} reducedDistortion={reducedDistortion} muted={muted} onClose={closePanel} />
             )}
-            {station === 'ending' && archiveRestored && endingCinematic === null && (
+            {station === 'ending' && archiveRestored && endingCinematic === null && state.chosenEnding === null && (
               <EndingScreen
                 language={language}
                 reducedDistortion={reducedDistortion}
@@ -916,6 +916,25 @@ export function App() {
             )}
           </div>
         </div>
+      )}
+
+      {station === 'ending' && archiveRestored && endingCinematic === null && state.chosenEnding !== null && (
+        // Task 41.2: once a final is chosen, its CRT cinematic takes the whole screen instead of sitting
+        // inside the size-limited station modal, so it always covers the 3D television view behind it.
+        <EndingScreen
+          language={language}
+          reducedDistortion={reducedDistortion}
+          muted={muted}
+          endings={endings}
+          chosenId={state.chosenEnding}
+          secretMissing={secretMissing}
+          onChosen={chooseEnding}
+          onFinish={finishEnding}
+          onRestart={() => {
+            closePanel();
+            setResetArmed(true);
+          }}
+        />
       )}
 
       {shutdownActive && <CrtShutdown reducedDistortion={reducedDistortion} onDone={onShutdownDone} />}
