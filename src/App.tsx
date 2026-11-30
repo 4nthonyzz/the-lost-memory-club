@@ -145,7 +145,6 @@ export function App() {
   const [handAction, setHandAction] = useState<WorldHandAction>('idle');
   const [handNonce, setHandNonce] = useState(0);
   const [pendingArcadeGameId, setPendingArcadeGameId] = useState<string | null>(null);
-  const [endingCinematic, setEndingCinematic] = useState<EndingId | null>(null);
   const vhsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const arcadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const vhsExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -642,17 +641,16 @@ export function App() {
     setStation('memory');
   }
 
-  /** Records the choice and the run's end time. The scene stays on screen until the player continues. */
+  /**
+   * Records the choice and the run's end time. Task 42.1: the chosen ending's full-screen CRT cinematic
+   * starts the instant this dispatches (chosenId !== null is enough for EndingScreen to switch away from
+   * the choice list on its own), with no separate in-room 3D beat and no extra step to replay a tape.
+   */
   function chooseEnding(id: EndingSceneId) {
     const endingId: EndingId = id;
     if (!canChooseEnding(state, endingId)) return;
     dispatch({ type: 'RUN_FINISHED', at: Date.now() });
     dispatch({ type: 'ENDING_CHOSEN', endingId });
-    setEndingCinematic(endingId);
-  }
-
-  function finishEnding() {
-    setStation('member');
   }
 
   function openEnding() {
@@ -702,7 +700,6 @@ export function App() {
     setZoomTarget(null);
     setHandAction('idle');
     setPendingArcadeGameId(null);
-    setEndingCinematic(null);
     pendingTapeRef.current = null;
     exitStationRef.current = null;
     setNotice('reset');
@@ -730,19 +727,12 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} endingCinematic={endingCinematic ?? undefined} onEndingCinematicDone={() => setEndingCinematic(null)} />
+          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} />
         </div>
       )}
 
       {introActive && !showPlayScreen && (
         <IntroSequence phase={introPhase as IntroPhaseIndex} language={language} reducedDistortion={reducedDistortion} onSkip={skipIntro} />
-      )}
-
-      {endingCinematic && (
-        <div className="ending-cinematic-copy" role="status" aria-live="polite" lang={language}>
-          <strong>{flow.cinematic[endingCinematic]}</strong>
-          <span>{language === 'es' ? 'La habitación está decidiendo contigo.' : 'The room is deciding with you.'}</span>
-        </div>
       )}
 
       {!showPlayScreen && (
@@ -887,7 +877,7 @@ export function App() {
             {station === 'memory' && (
               <MemoryUnlockedCard language={language} machine={memoryMachine} reducedDistortion={reducedDistortion} muted={muted} onClose={closePanel} />
             )}
-            {station === 'ending' && archiveRestored && endingCinematic === null && state.chosenEnding === null && (
+            {station === 'ending' && archiveRestored && state.chosenEnding === null && (
               <EndingScreen
                 language={language}
                 reducedDistortion={reducedDistortion}
@@ -896,7 +886,11 @@ export function App() {
                 chosenId={state.chosenEnding}
                 secretMissing={secretMissing}
                 onChosen={chooseEnding}
-                onFinish={finishEnding}
+                memberTitleKey={memberTitle}
+                polaroidCount={state.capturedPhotos.length}
+                arcadeCount={state.completedArcades.length}
+                playSeconds={playSeconds}
+                onPower={handlePowerOff}
                 onRestart={() => {
                   closePanel();
                   setResetArmed(true);
@@ -918,9 +912,10 @@ export function App() {
         </div>
       )}
 
-      {station === 'ending' && archiveRestored && endingCinematic === null && state.chosenEnding !== null && (
-        // Task 41.2: once a final is chosen, its CRT cinematic takes the whole screen instead of sitting
-        // inside the size-limited station modal, so it always covers the 3D television view behind it.
+      {station === 'ending' && archiveRestored && state.chosenEnding !== null && (
+        // Task 42.1/42.2: the moment a final is chosen, its CRT cinematic takes the whole screen (instead
+        // of sitting inside the size-limited station modal, and with no separate in-room 3D beat first),
+        // then chains straight into the operator/member card and the restart button in that same screen.
         <EndingScreen
           language={language}
           reducedDistortion={reducedDistortion}
@@ -929,7 +924,11 @@ export function App() {
           chosenId={state.chosenEnding}
           secretMissing={secretMissing}
           onChosen={chooseEnding}
-          onFinish={finishEnding}
+          memberTitleKey={memberTitle}
+          polaroidCount={state.capturedPhotos.length}
+          arcadeCount={state.completedArcades.length}
+          playSeconds={playSeconds}
+          onPower={handlePowerOff}
           onRestart={() => {
             closePanel();
             setResetArmed(true);

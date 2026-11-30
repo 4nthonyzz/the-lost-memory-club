@@ -573,9 +573,30 @@
   justify-self: start;
 }
 
+/**
+ * Task 42.2: wraps the operator/member card shown inline, in the same full-screen cinematic, right after
+ * the CRT route finishes. A soft fade-in instead of popping in, consistent with the signal "settling".
+ */
+.ending__epilogue-card {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  animation: ending-epilogue-fade-in .5s ease-out;
+}
+
+@keyframes ending-epilogue-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ending__epilogue-card { animation: none; }
+}
+
 .ending__epilogue-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
   align-items: center;
 }

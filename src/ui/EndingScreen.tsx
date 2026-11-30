@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import './ui.css';
+import type { MemberTitleKey } from '../core/progression';
 import { createActionAudio } from '../memories/audio/actionAudio';
 import { CrtCorruptionOverlay } from './CrtCorruptionOverlay';
 import { drawEnding, ENDING_HEIGHT, ENDING_WIDTH } from './endingScenes';
 import { getFlowStrings } from './flowStrings';
+import { MemberCard } from './MemberCard';
 import type { Language } from './preferences';
 import { getUiStrings, type UiStrings } from './strings';
 import type { EndingSceneId, EndingView } from './viewModels';
@@ -18,8 +20,17 @@ export interface EndingScreenProps {
   /** Readable descriptions of what the secret ending still needs. Empty when all is done. */
   secretMissing?: readonly string[];
   onChosen: (id: EndingSceneId) => void;
-  /** Called from the scene's button. The member card opens only after this. */
-  onFinish: () => void;
+  /**
+   * Task 42.2: the operator/member card is shown inline, inside this same full-screen cinematic, right
+   * after the CRT route finishes (routeComplete). These four values are exactly MemberCardProps minus
+   * `onPower`, `onClose` and `language` (already a prop here).
+   */
+  memberTitleKey: MemberTitleKey | null;
+  polaroidCount: number;
+  arcadeCount: number;
+  playSeconds: number | null;
+  /** Powers off the TV from the inline member card (the usual path into a reset). */
+  onPower: () => void;
   /** Starts a brand new run directly from the epilogue. Omitted hides the restart button. */
   onRestart?: () => void;
 }
@@ -135,7 +146,7 @@ function EndingRouteEffect({ id, language, reducedDistortion, muted, onComplete 
   );
 }
 
-export function EndingScreen({ language, reducedDistortion, muted = false, endings, chosenId, secretMissing = [], onChosen, onFinish, onRestart }: EndingScreenProps) {
+export function EndingScreen({ language, reducedDistortion, muted = false, endings, chosenId, secretMissing = [], onChosen, memberTitleKey, polaroidCount, arcadeCount, playSeconds, onPower, onRestart }: EndingScreenProps) {
   const strings = getUiStrings(language).endings;
   const flow = getFlowStrings(language).endings;
   const headingId = useId();
@@ -195,17 +206,28 @@ export function EndingScreen({ language, reducedDistortion, muted = false, endin
           {chosen.id === 'archivists-truth' && <p className="ending__route-voice" role="status">{flow.voice}</p>}
           <p className="ending__signal">{strings.afterglow}</p>
           <p className="ending__text">{chosen.text}</p>
-          <div className="ending__epilogue-actions">
-            <button type="button" className="ending__button" onClick={onFinish} disabled={!routeComplete}>
-              {flow.continue}
-            </button>
-            {onRestart && (
-              <button type="button" className="ending__button ending__button--restart" onClick={onRestart} disabled={!routeComplete}>
-                [ {strings.restartRun} ]
-              </button>
-            )}
-          </div>
           {!routeComplete && <p className="ending__route-status" role="status">{language === 'es' ? 'La señal se está apagando…' : 'The signal is settling…'}</p>}
+          {routeComplete && (
+            // Task 42.1/42.2: the moment the CRT route finishes, the operator card and the restart action
+            // appear in this same screen, with no second modal and no extra click to "continue" first.
+            <div className="ending__epilogue-card">
+              <MemberCard
+                language={language}
+                titleKey={memberTitleKey}
+                polaroidCount={polaroidCount}
+                arcadeCount={arcadeCount}
+                playSeconds={playSeconds}
+                onPower={onPower}
+              />
+              {onRestart && (
+                <div className="ending__epilogue-actions">
+                  <button type="button" className="ending__button ending__button--restart" onClick={onRestart}>
+                    [ {strings.restartRun} ]
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
     );

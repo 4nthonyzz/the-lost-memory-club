@@ -54,4 +54,11 @@ describe('MemberCard', () => {
     expect(document.querySelector('.member-card__title')?.textContent).toContain('El Que Abri\u00f3 la Puerta');
     expect(screen.getByRole('button', { name: 'Cerrar credencial' })).toBeTruthy();
   });
+
+  it('hides the close button when onClose is omitted, for the inline card shown inside the ending cinematic (task 42.2)', () => {
+    const onPower = vi.fn();
+    render(createElement(MemberCard, { language: 'en', titleKey: 'relentless-archivist', polaroidCount: 3, arcadeCount: 3, playSeconds: 90, onPower }));
+    expect(screen.queryByRole('button', { name: 'Close card' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Power off TV' })).toBeTruthy();
+  });
 });

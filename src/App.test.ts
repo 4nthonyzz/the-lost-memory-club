@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEAD_FREQUENCY_GAME_ID,
@@ -24,7 +24,7 @@ const world = vi.hoisted(() => ({
 }));
 
 vi.mock('./world/WorldScene', async () => {
-  const { createElement: ce, useEffect } = await import('react');
+  const { createElement: ce } = await import('react');
   return {
     WorldScene: (props: {
       inputEnabled?: boolean;
@@ -32,16 +32,9 @@ vi.mock('./world/WorldScene', async () => {
       onInspect: (station: 'vhs' | 'arcade') => void;
       onArcadeInspect?: (kind: 'snake' | 'maze' | 'frequency') => void;
       onWorldPropInteract?: (id: string) => void;
-      endingCinematic?: string;
-      onEndingCinematicDone?: () => void;
     }) => {
       world.inputEnabled = props.inputEnabled;
       world.memoryShifted = props.memoryShifted;
-      useEffect(() => {
-        if (!props.endingCinematic) return undefined;
-        const timer = window.setTimeout(() => props.onEndingCinematicDone?.(), 2800);
-        return () => window.clearTimeout(timer);
-      }, [props.endingCinematic, props.onEndingCinematicDone]);
       return ce(
         'div',
         { className: 'world-wrapper', tabIndex: 0 },
@@ -497,23 +490,7 @@ describe('endings, Final 3 and the member card', () => {
     expect(locked).not.toMatch(/julian-maya-box/);
   });
 
-  it('keeps the chosen scene on screen until the player continues to the card', () => {
-    vi.useFakeTimers();
-    completedStory({ box: false });
-    renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
-    act(() => vi.advanceTimersByTime(2800));
-    expect(screen.getByRole('heading', { name: '1 de Octubre' })).toBeTruthy();
-    act(() => vi.advanceTimersByTime(1800));
-    expect(screen.queryByRole('dialog', { name: 'Credencial de socio' })).toBeNull();
-    expect(savedState().chosenEnding).toBe('bittersweet-dawn');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar a la credencial' }));
-    expect(screen.getByRole('dialog', { name: 'Credencial de socio' })).toBeTruthy();
-  });
-
-  it('shows the chosen ending as a full-screen cinematic overlay outside the station modal, covering the 3D view (task 41.2)', () => {
+  it('goes straight from choosing a final into its full-screen CRT cinematic, with no extra step and no re-watching a tape (task 42.1)', () => {
     vi.useFakeTimers();
     completedStory({ box: false });
     renderApp();
@@ -521,7 +498,9 @@ describe('endings, Final 3 and the member card', () => {
     // Still the plain choice list: no cinematic overlay yet.
     expect(document.querySelector('.ending-cinematic-overlay')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
-    act(() => vi.advanceTimersByTime(2800));
+    // The cinematic is already on screen on the very next render: no 2800 ms in-room beat first.
+    expect(screen.getByRole('heading', { name: '1 de Octubre' })).toBeTruthy();
+    expect(savedState().chosenEnding).toBe('bittersweet-dawn');
     const overlay = document.querySelector('.ending-cinematic-overlay');
     expect(overlay).not.toBeNull();
     expect(overlay?.querySelector('.ending--bittersweet-dawn')).not.toBeNull();
@@ -531,16 +510,31 @@ describe('endings, Final 3 and the member card', () => {
     expect(overlay?.contains(document.querySelector('.modal-dialog'))).toBe(false);
   });
 
-  it('unlocks Final 3 only with the box and three Polaroids, and titles the card for it', () => {
+  it('chains the CRT route straight into the inline operator card, in the very same screen, with no second modal (task 42.2)', () => {
+    vi.useFakeTimers();
+    completedStory({ box: false });
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
+    // No "continue" click needed: the moment the CRT route animation completes, the card appears right here.
+    act(() => vi.advanceTimersByTime(1800));
+    const overlay = document.querySelector<HTMLElement>('.ending-cinematic-overlay')!;
+    const card = overlay.querySelector('.member-card');
+    expect(card).not.toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Credencial de socio' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continuar a la credencial' })).toBeNull();
+    fireEvent.click(within(overlay).getByRole('button', { name: /Reiniciar partida/ }));
+    expect(screen.getByText(/Borrar esta partida/)).toBeTruthy();
+  });
+
+  it('unlocks Final 3 only with the box and three Polaroids, and shows its title on the inline operator card', () => {
     vi.useFakeTimers();
     completedStory();
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
     fireEvent.click(screen.getByRole('button', { name: /Escuchar el mensaje de FOR J/ }));
-    act(() => vi.advanceTimersByTime(2800));
     expect(screen.getByRole('heading', { name: 'Lo que dec\u00eda FOR J.' })).toBeTruthy();
     act(() => vi.advanceTimersByTime(1800));
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar a la credencial' }));
     expect(document.querySelector('.member-card__title')?.textContent).toContain('El Que Escuch\u00f3 FOR J.');
     expect(savedState().chosenEnding).toBe('archivists-truth');
   });

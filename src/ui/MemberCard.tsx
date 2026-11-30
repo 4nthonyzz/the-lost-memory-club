@@ -12,7 +12,11 @@ export interface MemberCardProps {
   /** Seconds from the start of the run to the chosen ending, or null when unknown. */
   playSeconds: number | null;
   onPower: () => void;
-  onClose: () => void;
+  /**
+   * Closes the card and returns to the previous panel. Omitted hides the close button (task 42.2: the
+   * card is shown inline inside the ending's own cinematic overlay, with nothing separate to return to).
+   */
+  onClose?: () => void;
 }
 
 function formatTime(seconds: number | null, noTime: string): string {
@@ -57,9 +61,11 @@ export function MemberCard({ language, titleKey, polaroidCount, arcadeCount, pla
         {titleKey !== null && <p className="member-card__note">{strings.stamps[titleKey]}</p>}
       </div>
       <div className="member-card__actions">
-        <button type="button" className="secondary" onClick={onClose}>
-          {strings.close}
-        </button>
+        {onClose && (
+          <button type="button" className="secondary" onClick={onClose}>
+            {strings.close}
+          </button>
+        )}
         <button type="button" className="member-card__power" onClick={onPower} translate="no" aria-label={language === 'es' ? 'Apagar televisor' : 'Power off TV'}>
           {strings.power}
         </button>
