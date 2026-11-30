@@ -248,10 +248,51 @@ describe('E and F are fully separated (task 43)', () => {
     expect(r.state).toEqual(s);
   });
 
-  it.each(modes)('E is fully inert on the VHS Station in %s', (_n, s) => {
+  // Feature: premerge-polish, Property 16: E and F each open the VHS Station exactly once per press, independently
+  // Validates: Requirements 5.5, 5.6, 5.7 (exhaustive over modes, inputEnabled and which key is pressed first).
+  const keys = ['interact', 'collect'] as const;
+  const guardOf = { interact: 'eRepeatGuard', collect: 'fRepeatGuard' } as const;
+  const starts: Array<[string, ModeState]> = [
+    ['active', reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state],
+    ['capturePending', initialModeState()],
+    ['active, supplied inputEnabled', reduceMode(initialModeState(true), { type: 'CANVAS_CLICK' }).state],
+  ];
+  const countInspect = (effects: ModeEffect[]) => effects.filter((x) => x.type === 'CALL_ON_INSPECT').length;
+
+  describe.each(starts)('Property 16 from %s', (_n, s) => {
+    it.each(keys)('%s opens the VHS Station exactly once per press, with only its own guard', (key) => {
+      const other = key === 'interact' ? 'collect' : 'interact';
+      const first = reduceMode(s, down(key, vhs));
+      expect(countInspect(first.effects)).toBe(1);
+      expect(first.state[guardOf[key]]).toBe(true);
+      expect(first.state[guardOf[other]]).toBe(s[guardOf[other]]);
+      // Key repeat of the same key: nothing more.
+      expect(reduceMode(first.state, { ...down(key, vhs), repeat: true } as ModeEvent).effects).toEqual([]);
+      // Re-press before KEY_UP: still guarded.
+      expect(countInspect(reduceMode(first.state, down(key, vhs)).effects)).toBe(0);
+      // After KEY_UP the next press opens once more.
+      // (With the prop absent the first press leaves the world 'inspecting' until the Station closes; model
+      // that return by restoring the starting mode.)
+      const released = { ...reduceMode(first.state, { type: 'KEY_UP', role: key }).state, mode: s.mode };
+      expect(released[guardOf[key]]).toBe(false);
+      expect(countInspect(reduceMode(released, down(key, vhs)).effects)).toBe(1);
+    });
+
+    it.each(keys)('the other key still opens after %s was consumed (independent guards)', (key) => {
+      const other = key === 'interact' ? 'collect' : 'interact';
+      // Model the Station staying "not suspended" (supplied prop) or a resumed world: guard of `key` is set,
+      // and the other key is pressed in a non-inspecting mode.
+      const guarded: ModeState = { ...s, mode: s.mode === 'inspecting' ? 'active' : s.mode, [guardOf[key]]: true };
+      const r = reduceMode(guarded, down(other, vhs));
+      expect(countInspect(r.effects)).toBe(1);
+      expect(r.state[guardOf[other]]).toBe(true);
+    });
+  });
+
+  it.each(modes)('E opens the VHS Station in %s without any collect effect', (_n, s) => {
     const r = reduceMode(s, down('interact', vhs));
-    expect(r.effects).toEqual([]);
-    expect(r.state).toEqual(s);
+    expect(r.effects.map((e) => e.type)).toEqual(['CALL_ON_INSPECT', 'RELEASE_POINTER_LOCK', 'CLEAR_INPUT']);
+    expect(r.effects.some((e) => e.type === 'COLLECT_NEARBY' || e.type === 'PROP_INTERACT')).toBe(false);
   });
 
   it('E still opens a non-VHS Station and a non-collectible prop', () => {

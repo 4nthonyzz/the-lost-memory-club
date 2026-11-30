@@ -1,0 +1,310 @@
+{
+  "pbtResults": {
+    "5.7 Write property tests for the unified prompt and the E/F behavior": {
+      "status": "passed",
+      "lastRunTimestamp": 1796058644138
+    }
+  },
+  "executionHistory": {
+    "1.1 Write a raw-text test for styles.css": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055068986
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055077589
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055166216
+      }
+    ],
+    "2. Checkpoint — styles.css clean": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069050
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055166434
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055195346
+      }
+    ],
+    "3.1 Update `src/ui/preferences.ts`": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069144
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055196295
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055575799
+      }
+    ],
+    "3.3 Update the language-change call site in `src/App.tsx`": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069214
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055576062
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055760494
+      }
+    ],
+    "4. Checkpoint — language default verified": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069285
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055761065
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055784038
+      }
+    ],
+    "5.1 Create `src/world/logic/worldStrings.ts`": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069334
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055784809
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796056105601
+      }
+    ],
+    "5.2 Wire `language` props through the World components that render the above texts": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069386
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796056105928
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796056747578
+      }
+    ],
+    "5.4 Document diegetic canvas-texture English text": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069437
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796058137700
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796058256461
+      }
+    ],
+    "5.5 Unify the VHS Station prompt text": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069495
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796056748473
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796057003386
+      }
+    ],
+    "5.6 Let E open the VHS Station in `src/world/logic/inputMode.ts`": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069546
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796056749341
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796057004281
+      }
+    ],
+    "5.8 Update the empty-deck notice text and the App-level test": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069650
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796057005161
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796058132867
+      }
+    ],
+    "6. Checkpoint — VHS Station and i18n strings verified": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069699
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796058256857
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796058659958
+      }
+    ],
+    "7.1 Add `PICKUP_PLACEMENT` to `src/world/layout/roomLayout.ts`": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069752
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796058660103
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796059273279
+      }
+    ],
+    "7.4 Update `src/world/scene/Props.tsx` to render from `PICKUP_PLACEMENT`": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069802
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796059274715
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796060216754
+      }
+    ],
+    "8. Checkpoint — grounded pickups verified": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069851
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796060218508
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796060255849
+      }
+    ],
+    "9. Final verification": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055069897
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796060256812
+      },
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796060494574
+      }
+    ],
+    "1. Resolve the styles.css merge conflict": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055166268
+      }
+    ],
+    "3. Flip the default language and add the explicit-choice marker": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796055760593
+      }
+    ],
+    "5. Add the World string tables and unify the VHS Station prompt": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796058256677
+      }
+    ],
+    "7. Ground VHS tapes and tokens on solid surfaces": [
+      {
+        "executionId": "ad129a89-0782-4014-ba39-dfb01dccafe5",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796060217803
+      }
+    ]
+  }
+}

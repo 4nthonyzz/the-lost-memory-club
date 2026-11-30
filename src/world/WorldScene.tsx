@@ -19,6 +19,7 @@ import {
 } from './logic/propState';
 import type { CardPage } from './logic/archiveDocuments';
 import type { CardScroll } from './logic/inputState';
+import { localizeWorldLabel } from './logic/worldStrings';
 import { INTERACTABLE_DEFS } from './layout/roomLayout';
 import type { ArcadeGameKind, InteractionTarget, InteractableDef, PropInteractableId, Vec2 } from './worldTypes';
 import { Effects } from './scene/Effects';
@@ -59,13 +60,6 @@ const CONTEXT_RESTORE_TIMEOUT_MS = 3000;
 const CARD_LINE_SCROLL_PX = 48;
 /** Overlap kept between pages when PageUp / PageDown scroll the card. */
 const CARD_PAGE_OVERLAP_PX = 32;
-
-const WORLD_LABEL =
-  'First-person 3D archive room. Click the scene to capture the mouse. ' +
-  'Move with W A S D, look with the mouse, press E to interact with furniture, notes and the arcade cabinet, ' +
-  'and press F to pick up tokens, VHS tapes or the FOR J. box and to use the VCR. ' +
-  'Press Escape to release the mouse. Station messages, including why a station cannot be used yet, ' +
-  'appear in the status line at the bottom of the screen.';
 
 function hasWebgl(): boolean {
   try {
@@ -385,7 +379,7 @@ function WorldInteractive({
   useEffect(() => clearTimer, [clearTimer]);
 
   return (
-    <div className="world-wrapper" ref={wrapperRef} tabIndex={0} role="group" aria-label={WORLD_LABEL}>
+    <div className="world-wrapper" ref={wrapperRef} tabIndex={0} role="group" aria-label={localizeWorldLabel(language ?? 'en')}>
       <WorldCanvas frameloop={input.mode === 'inspecting' ? 'demand' : 'always'}>
         <Lighting memoryShifted={memoryShifted} lampsOn={countLampsOn(propState.lampOn, DESK_LAMPS.map((l) => l.id))} />
         <Room />
@@ -412,7 +406,7 @@ function WorldInteractive({
   );
 }
 
-function FallbackView({ onInspect, getAudio }: { onInspect: (station: StationId) => void; getAudio: GetAudio }) {
+function FallbackView({ onInspect, getAudio, language }: { onInspect: (station: StationId) => void; getAudio: GetAudio; language?: 'en' | 'es' }) {
   // The button click is the user gesture: unlock, then play the station SFX, then report the request.
   const inspect = useCallback(
     (id: StationId) => {
@@ -425,7 +419,7 @@ function FallbackView({ onInspect, getAudio }: { onInspect: (station: StationId)
   );
   return (
     <div className="world-wrapper" tabIndex={-1}>
-      <WebglFallback onInspect={inspect} />
+      <WebglFallback onInspect={inspect} language={language} />
     </div>
   );
 }
@@ -453,7 +447,7 @@ export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, me
 
   const getAudio = useWorldAudioEngine();
 
-  const fallback = <FallbackView onInspect={onInspect} getAudio={getAudio} />;
+  const fallback = <FallbackView onInspect={onInspect} getAudio={getAudio} language={language} />;
   if (!webgl || failed) return fallback;
   return (
     <WorldErrorBoundary fallback={fallback}>

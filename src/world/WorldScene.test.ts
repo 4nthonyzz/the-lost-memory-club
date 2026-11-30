@@ -111,7 +111,7 @@ describe('WorldScene input (jsdom)', () => {
   it('shows the exact prompt strings', () => {
     h.target = 'vhs';
     const a = renderWorld();
-    expect(screen.getByText('Press F to use the VCR')).toBeTruthy();
+    expect(screen.getByText('[E] / [F] Use TV & VCR')).toBeTruthy();
     a.unmount();
     h.target = 'arcade';
     renderWorld();
@@ -220,11 +220,12 @@ describe('F: dedicated pickup key for tapes, tokens and the FOR J. box (task 40.
     expect(onInspect).toHaveBeenCalledWith('vhs');
   });
 
-  it('E does nothing on the VHS Station (task 43: VHS is F-only)', () => {
+  it('E opens the VHS Station exactly once (premerge-polish 5.6: E and F both open it)', () => {
     h.target = 'vhs';
     const { wrapper, onInspect } = renderWorld();
     fireEvent.keyDown(wrapper, { code: 'KeyE', key: 'e' });
-    expect(onInspect).not.toHaveBeenCalled();
+    expect(onInspect).toHaveBeenCalledTimes(1);
+    expect(onInspect).toHaveBeenCalledWith('vhs');
   });
 
   it('E does nothing on a collectible target (task 43: tapes, tokens and the box are F-only)', () => {
@@ -491,7 +492,7 @@ describe('WorldScene interactable props (task 23.2, 24.2)', () => {
     const { wrapper, onInspect } = renderWorld();
     pressE(wrapper);
     act(() => h.setTarget!('vhs'));
-    expect(prompt()).toBe('Press F to use the VCR');
+    expect(prompt()).toBe('[E] / [F] Use TV & VCR');
     expect(message()?.textContent).toBe('');
     pressVhsF(wrapper);
     expect(onInspect).toHaveBeenCalledTimes(1);

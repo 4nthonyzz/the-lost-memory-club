@@ -42,8 +42,7 @@ h2 { font-size: 19px; margin-bottom: 14px; }
 .terminal-placeholder { border: 1px dashed #576075; background: #0a1020; color: #dccfa9; padding: 23px 14px; margin: 20px 0; text-align: center; font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .07em; }
 .panel-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .success-note { color: #9cddc7 !important; font-weight: 700; }
-<<<<<<< HEAD
-.fineprint { font-size: 10px !important; color: #9297ab !important; margin-top: 15px; }
+.fineprint { font-size: 11px !important; color: #a4a9bc !important; margin-top: 15px; }
 .scene-frame { position: relative; }
 .save-row { display: flex; margin-top: 12px; }
 .tape-shelf { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
@@ -59,6 +58,3 @@ footer { color: #6c7385; font-size: 10px; text-align: center; padding: 28px 0; l
 .journal-slot { margin-top: 18px; }
 @media(max-width: 850px) { .content-grid { grid-template-columns: 1fr; }.site-header { flex-wrap: wrap; }.world-wrapper { height: 360px; } }
 @media(max-width: 500px) { .app-shell { width: calc(100% - 24px); padding-top: 25px; }.build-pill { white-space: normal; }.section-heading { gap: 8px; } }
-=======
-.fineprint { font-size: 11px !important; color: #a4a9bc !important; margin-top: 15px; }
->>>>>>> main

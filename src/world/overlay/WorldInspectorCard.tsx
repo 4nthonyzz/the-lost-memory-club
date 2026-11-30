@@ -1,11 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
 import {
-  ARCHIVE_DOCUMENTS,
-  ARCHIVE_FOOTER_HINT,
-  BOOK_PAGE_HEADINGS,
-  BOOK_PAGE_NUMBERS,
-  BOOK_STAMP_TEXT,
-  PAGE_LABELS,
   isBookDocument,
   isStackedLayout,
   type CardPage,
@@ -14,15 +8,16 @@ import {
 } from '../logic/archiveDocuments';
 import { MUSIC_CATALOG } from '../audio/worldAudio';
 import { BOOK_PALETTES, CARD_PALETTES, TURNTABLE_PALETTE } from '../logic/cardThemes';
-import type { ReadableId, TurntableId } from '../worldTypes';
 import {
-  TURNTABLE_CARD_TAG,
-  TURNTABLE_CARD_TITLE,
-  TURNTABLE_FOOTER_HINT,
-  TURNTABLE_LINER_NOTE,
-  trackBpmLabel,
-  turntableStatusText,
-} from './turntableCatalog';
+  localizeArchiveChrome,
+  localizeArchiveDocument,
+  localizeTrackBpmLabel,
+  localizeTrackTitle,
+  localizeTurntableCard,
+  localizeTurntableStatus,
+  type WorldLanguage,
+} from '../logic/worldStrings';
+import type { ReadableId, TurntableId } from '../worldTypes';
 
 export interface WorldInspectorCardProps {
   /** The prop whose card is open ('record-player' opens the turntable catalog card), or null/undefined when no card is open. */
@@ -38,6 +33,8 @@ export interface WorldInspectorCardProps {
   /** Turntable card: called when a track row is clicked. Keys 1 to 5 are handled by the world input. */
   onTrack?: (index: number) => void;
   notebookLines?: readonly string[];
+  /** Language of every text on the card. Defaults to English. */
+  language?: WorldLanguage;
 }
 
 const SVG_PROPS = {
@@ -154,25 +151,26 @@ const ART: Readonly<Record<DocTheme, () => ReactElement>> = {
  * Keys 1 and 2 switch pages and are handled by the world input.
  * It closes on E, Esc or by walking away.
  */
-export function WorldInspectorCard({ id = null, page = 1, onPage, track = 0, playingTrack = null, onTrack, notebookLines = [] }: WorldInspectorCardProps) {
+export function WorldInspectorCard({ id = null, page = 1, onPage, track = 0, playingTrack = null, onTrack, notebookLines = [], language = 'en' }: WorldInspectorCardProps) {
   if (id === null) return null;
-  if (id === 'record-player') return <TurntableCard track={track} playingTrack={playingTrack} onTrack={onTrack} />;
-  return <OpenCard id={id} page={page} onPage={onPage} notebookLines={notebookLines} />;
+  if (id === 'record-player') return <TurntableCard track={track} playingTrack={playingTrack} onTrack={onTrack} language={language} />;
+  return <OpenCard id={id} page={page} onPage={onPage} notebookLines={notebookLines} language={language} />;
 }
 
 const LINE_PX = 16;
 
 /** Mounted only while a card is open, so its listeners exist only then. */
-function OpenCard({ id, page, onPage, notebookLines }: { id: ReadableId; page: CardPage; onPage?: (page: CardPage) => void; notebookLines: readonly string[] }) {
+function OpenCard({ id, page, onPage, notebookLines, language }: { id: ReadableId; page: CardPage; onPage?: (page: CardPage) => void; notebookLines: readonly string[]; language: WorldLanguage }) {
   const cardRef = useRef<HTMLElement | null>(null);
-  const baseDoc = ARCHIVE_DOCUMENTS[id];
+  const baseDoc = localizeArchiveDocument(id, language);
+  const chrome = localizeArchiveChrome(language);
   const doc = id === 'desk-notebook' && notebookLines.length > 0
     ? {
         ...baseDoc,
         pages: [
           {
             ...baseDoc.pages[0],
-            blocks: [...baseDoc.pages[0].blocks, { heading: 'JULIAN // LIVE ADDITIONS', lines: notebookLines, highlight: true }],
+            blocks: [...baseDoc.pages[0].blocks, { heading: chrome.notebookAdditionsHeading, lines: notebookLines, highlight: true }],
           },
           baseDoc.pages[1],
         ] as [typeof baseDoc.pages[0], typeof baseDoc.pages[1]],
@@ -311,7 +309,7 @@ function OpenCard({ id, page, onPage, notebookLines }: { id: ReadableId; page: C
             <h2 className="world-card-title">{doc.title}</h2>
           </div>
         </header>
-        <ul className="world-card-pills" aria-label="Document status">
+        <ul className="world-card-pills" aria-label={chrome.statusAria}>
           <li className="world-pill world-pill-status">{doc.status}</li>
           {doc.specs.map((s) => (
             <li className="world-pill" key={s.label}>
@@ -319,7 +317,7 @@ function OpenCard({ id, page, onPage, notebookLines }: { id: ReadableId; page: C
             </li>
           ))}
         </ul>
-        <div className="world-card-tabs" role="tablist" aria-label="Document pages">
+        <div className="world-card-tabs" role="tablist" aria-label={chrome.pagesAria}>
           {([1, 2] as const).map((n) => (
             <button
               key={n}
@@ -333,13 +331,13 @@ function OpenCard({ id, page, onPage, notebookLines }: { id: ReadableId; page: C
               onMouseDown={keepFocus}
               onClick={() => onPage?.(n)}
             >
-              {PAGE_LABELS[n - 1]}
+              {chrome.pageLabels[n - 1]}
             </button>
           ))}
         </div>
         {isBook ? (
           <>
-            <p className="world-card-footer world-book-footer">{ARCHIVE_FOOTER_HINT}</p>
+            <p className="world-card-footer world-book-footer">{chrome.footerHint}</p>
             <div className="world-book">
               {([1, 2] as const).map((n) => (
                 <article
@@ -353,15 +351,15 @@ function OpenCard({ id, page, onPage, notebookLines }: { id: ReadableId; page: C
                   data-active={page === n ? 'true' : 'false'}
                 >
                   {page === n ? <span className="world-book-ribbon" aria-hidden="true" /> : null}
-                  <h3 className="world-book-page-title">{BOOK_PAGE_HEADINGS[n - 1]}</h3>
+                  <h3 className="world-book-page-title">{chrome.bookPageHeadings[n - 1]}</h3>
                   {renderBlocks(doc.pages[n - 1].blocks)}
                   {n === 2 && doc.statusLine ? <p className="world-card-status">{doc.statusLine}</p> : null}
-                  <p className="world-book-pageno">{BOOK_PAGE_NUMBERS[n - 1]}</p>
+                  <p className="world-book-pageno">{chrome.bookPageNumbers[n - 1]}</p>
                 </article>
               ))}
               <div className="world-book-spine" aria-hidden="true" />
               <div className="world-book-stamp" aria-hidden="true">
-                {BOOK_STAMP_TEXT}
+                {chrome.bookStamp}
               </div>
             </div>
           </>
@@ -371,7 +369,7 @@ function OpenCard({ id, page, onPage, notebookLines }: { id: ReadableId; page: C
               {renderBlocks(active.blocks)}
               {doc.statusLine ? <p className="world-card-status">{doc.statusLine}</p> : null}
             </div>
-            <p className="world-card-footer">{ARCHIVE_FOOTER_HINT}</p>
+            <p className="world-card-footer">{chrome.footerHint}</p>
           </>
         )}
       </section>
@@ -385,8 +383,9 @@ function OpenCard({ id, page, onPage, notebookLines }: { id: ReadableId; page: C
  * with the mouse, never take keyboard focus and a click never requests pointer lock (the wrapper click handler skips clicks
  * inside [data-world-card]). Keys 1 to 5 select a track and are handled by the world input.
  */
-function TurntableCard({ track, playingTrack, onTrack }: { track: number; playingTrack: number | null; onTrack?: (index: number) => void }) {
+function TurntableCard({ track, playingTrack, onTrack, language }: { track: number; playingTrack: number | null; onTrack?: (index: number) => void; language: WorldLanguage }) {
   const cardRef = useRef<HTMLElement | null>(null);
+  const text = localizeTurntableCard(language);
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
       const el = cardRef.current;
@@ -438,7 +437,7 @@ function TurntableCard({ track, playingTrack, onTrack }: { track: number; playin
         ref={cardRef}
         data-world-card="true"
         role="region"
-        aria-label={TURNTABLE_CARD_TITLE}
+        aria-label={text.title}
         aria-live="polite"
         data-card-id="record-player"
         data-theme="turntable"
@@ -453,15 +452,15 @@ function TurntableCard({ track, playingTrack, onTrack }: { track: number; playin
             <circle cx="104" cy="6" r="3" fill="var(--card-accent)" />
           </svg>
           <div className="world-card-heading">
-            <p className="world-card-tag">{TURNTABLE_CARD_TAG}</p>
-            <h2 className="world-card-title">{TURNTABLE_CARD_TITLE}</h2>
+            <p className="world-card-tag">{text.tag}</p>
+            <h2 className="world-card-title">{text.title}</h2>
           </div>
         </header>
-        <ul className="world-card-pills" aria-label="Turntable status">
-          <li className="world-pill world-pill-status">{turntableStatusText(playingTrack)}</li>
+        <ul className="world-card-pills" aria-label={text.statusAria}>
+          <li className="world-pill world-pill-status">{localizeTurntableStatus(playingTrack, language)}</li>
         </ul>
-        <p className="world-card-liner">{TURNTABLE_LINER_NOTE}</p>
-        <div className="world-track-list" role="listbox" aria-label="Track list">
+        <p className="world-card-liner">{text.linerNote}</p>
+        <div className="world-track-list" role="listbox" aria-label={text.trackListAria}>
           {MUSIC_CATALOG.map((entry, i) => (
             <button
               key={entry.id}
@@ -476,12 +475,12 @@ function TurntableCard({ track, playingTrack, onTrack }: { track: number; playin
               onMouseDown={keepFocus}
               onClick={() => onTrack?.(i)}
             >
-              <span className="world-track-title">{entry.title}</span>
-              <span className="world-track-bpm">{trackBpmLabel(entry)}</span>
+              <span className="world-track-title">{localizeTrackTitle(i, language)}</span>
+              <span className="world-track-bpm">{localizeTrackBpmLabel(entry, language)}</span>
             </button>
           ))}
         </div>
-        <p className="world-card-footer">{TURNTABLE_FOOTER_HINT}</p>
+        <p className="world-card-footer">{text.footerHint}</p>
       </section>
     </div>
   );

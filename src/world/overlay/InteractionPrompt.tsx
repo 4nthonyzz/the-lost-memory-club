@@ -2,17 +2,17 @@ import type { StationId } from '../../core/contracts';
 import { propPromptText } from '../logic/propState';
 import type { InteractionTarget, LampId } from '../worldTypes';
 
-// The VHS Station (the CRT television / VCR shelf) is F-only (task 43): recovering a tape, a token, the
-// FOR J. box and watching or inserting a tape into the VCR are all F actions, so its prompt never names E.
+// The VHS Station is one station covering both the CRT television and the VCR deck, so one unified prompt
+// serves both. It names E and F: the F key still works and E is accepted as the equivalent (task 5.5).
 export const PROMPT_TEXT: Readonly<Record<StationId, string>> = {
-  vhs: 'Press F to use the VCR',
+  vhs: '[E] / [F] Use TV & VCR',
   arcade: 'Press E to use the arcade cabinet',
 };
 
 const PROMPTS: Readonly<Record<'en' | 'es', Readonly<Record<StationId, string>>>> = {
   en: PROMPT_TEXT,
   es: {
-    vhs: 'Pulsa F para usar el reproductor VCR',
+    vhs: '[E] / [F] Usar TV y VCR',
     arcade: 'Pulsa E para usar la recreativa',
   },
 };

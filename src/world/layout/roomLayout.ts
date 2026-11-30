@@ -11,7 +11,8 @@
 import { FIRST_TAPE_ID, SECOND_TAPE_ID, SECRET_BOX_ID, THIRD_TAPE_ID, type WorldTapeId } from '../../core/contracts';
 import { PLAYER_RADIUS } from '../logic/constants';
 import { overlapsAny } from '../logic/collision';
-import type { Aabb, ArcadeGameKind, Facing, InteractableDef, ManualId, StationDef, Vec2 } from '../worldTypes';
+import { SHELF_LEVELS, shelfPlankLevels } from './shelfPlanks';
+import type { Aabb, ArcadeGameKind, Facing, InteractableDef, ManualId, StationDef, TokenId, Vec2 } from '../worldTypes';
 
 export interface PropDef {
   id: string;
@@ -119,9 +120,6 @@ const DESK = prop('reception-desk', 'desk', box(-1.5, 1.5, 1.2, 2.0), 1.0);
 const SHELF_A = prop('shelf-a', 'shelf', box(-5, -4.6, -2.6, -0.4), 2.2);
 const SHELF_B = prop('shelf-b', 'shelf', box(-5, -4.6, 0.4, 2.6), 2.2);
 const SHELF_C = prop('shelf-c', 'shelf', box(2, 4, 3.4, 4), 2.2, 3);
-const TAPE_MAYA = prop(FIRST_TAPE_ID, 'tape', box(-4.42, -4.20, -1.65, -1.42), 0.11, 1, false, undefined, { elevation: 1.28, facing: '+x' });
-const TAPE_LEO = prop(SECOND_TAPE_ID, 'tape', box(-4.42, -4.20, 1.25, 1.48), 0.11, 1, false, undefined, { elevation: 1.28, facing: '+x' });
-const TAPE_SAM = prop(THIRD_TAPE_ID, 'tape', box(-1.38, -1.12, -3.34, -3.10), 0.11, 3, false, undefined, { elevation: 1.52, facing: '+z' });
 /** The hidden FOR J. box sits on the visible front lip of the reception desk beside the TV. */
 const FOR_J_BOX = prop(SECRET_BOX_ID, 'box', box(-0.38, 0.38, 1.02, 1.25), 0.28, 1, false, undefined, { elevation: 1.0, facing: '-z' });
 
@@ -136,6 +134,98 @@ const VHS_PROP = prop('crt-vhs', 'station', box(-0.9, 0.9, -2.1, -1.5), 1.3, 1, 
 /** North wall focal zone: two tall metal filing cabinets flanking a wall-mounted bulletin board. */
 const FILING_A = prop('filing-cabinet-a', 'furniture', box(-3.5, -3.0, -4, -3.4), 1.4, 1, true, undefined, { facing: '+z' });
 const FILING_B = prop('filing-cabinet-b', 'furniture', box(-1.5, -1.0, -4, -3.4), 1.4, 1, true, undefined, { facing: '+z' });
+// ---------------------------------------------------------------------------------------------
+// Grounded pickups (premerge-polish task 7.1). Every tape and token rests flush on a solid prop's top surface
+// (or a bookcase plank). This table is the single source of truth: the TAPE props below, the interactable
+// anchors, colliders and heights, and (task 7.4) the renderer all derive from it.
+// ---------------------------------------------------------------------------------------------
+
+/** Rendered tape: a cassette lying flat, label up. Short side 0.11 m, long side 0.15 m, 0.035 m thick. */
+export const TAPE_RENDER_HEIGHT = 0.035;
+export const TAPE_SHORT_SIDE = 0.11;
+export const TAPE_LONG_SIDE = 0.15;
+/** Rendered token: a coin lying flat. Diameter 0.09 m, 0.012 m thick. */
+export const TOKEN_RENDER_HEIGHT = 0.012;
+export const TOKEN_DIAMETER = 0.09;
+
+export type PickupId = WorldTapeId | TokenId;
+
+export interface PickupPlacement {
+  id: PickupId;
+  /** Prop id of the support surface: a solid prop (its footprint is a Collider). */
+  surfaceId: string;
+  /** Bookcase plank index 0..3 (bottom to top) when the surface is a bookcase; omitted for flat tops. */
+  level?: number;
+  /** Footprint of the pickup on the surface (x/z). */
+  box: Aabb;
+  /** Underside of the pickup: equals `surfaceTopY(surfaceId, level)`. */
+  bottomY: number;
+  /** Top of the pickup: bottomY + its render height. */
+  topY: number;
+}
+
+/** The solid props pickups may rest on. A closed list so the table can be built before PROPS. */
+const PICKUP_SURFACES: readonly PropDef[] = [DESK, SHELF_A, SHELF_B, SHELF_C, FILING_A, FILING_B];
+
+/**
+ * Y of the walkable-height top of a support surface. A bookcase needs a `level` (the plank top the books stand on, from
+ * `shelfPlankLevels`, never the cornice); every other surface is a flat top: elevation + height.
+ */
+export function surfaceTopY(surfaceId: string, level?: number): number {
+  const p = PICKUP_SURFACES.find((s) => s.id === surfaceId);
+  if (!p) throw new Error(`Missing pickup surface ${surfaceId}`);
+  if (p.kind === 'shelf') {
+    const plank = shelfPlankLevels(p.height)[level ?? -1];
+    if (!plank) throw new Error(`Bookcase ${surfaceId} needs a plank level 0..${SHELF_LEVELS - 1}`);
+    return plank.floor;
+  }
+  return (p.elevation ?? 0) + p.height;
+}
+
+export function pickupPlacement(id: PickupId, surfaceId: string, footprint: Aabb, height: number, level?: number): PickupPlacement {
+  const bottomY = surfaceTopY(surfaceId, level);
+  return Object.freeze({
+    id,
+    surfaceId,
+    ...(level !== undefined ? { level } : {}),
+    box: Object.freeze({ ...footprint }),
+    bottomY,
+    topY: bottomY + height,
+  });
+}
+
+/** Footprint of `sx` by `sz` metres centred on (cx, cz). */
+const around = (cx: number, cz: number, sx: number, sz: number): Aabb => box(cx - sx / 2, cx + sx / 2, cz - sz / 2, cz + sz / 2);
+const tokenAt = (cx: number, cz: number): Aabb => around(cx, cz, TOKEN_DIAMETER, TOKEN_DIAMETER);
+
+/**
+ * Chosen surfaces:
+ *  - tape-001: shelf-a plank 2 (y 1.1175), in the 0.129 m gap between two books at z -1.053..-0.924 (the books are seeded and fixed).
+ *  - tape-002: shelf-b plank 2, in the 0.118 m gap at z 1.097..1.215, clear of the three manuals (z 1.36..2.24).
+ *  - tape-003: top of filing-cabinet-b (y 1.4), front half, long side along z.
+ *  - token-filing-a: top of filing-cabinet-a (y 1.4), front half.
+ *  - token-filing-b: the reception-desk top (y 1.0), front-left edge between the left lamp and the guest book.
+ *  - token-couch: shelf-c plank 3 (y 1.601), in the 0.112 m gap at x 2.534..2.646, near the plank front.
+ * The chair seat and the couch have no flat prop top (their models are soft seats under a backrest), so they are not used.
+ */
+export const PICKUP_PLACEMENT: Readonly<Record<PickupId, PickupPlacement>> = Object.freeze({
+  [FIRST_TAPE_ID]: pickupPlacement(FIRST_TAPE_ID, 'shelf-a', around(-4.7, -0.989, TAPE_LONG_SIDE, TAPE_SHORT_SIDE), TAPE_RENDER_HEIGHT, 2),
+  [SECOND_TAPE_ID]: pickupPlacement(SECOND_TAPE_ID, 'shelf-b', around(-4.7, 1.156, TAPE_LONG_SIDE, TAPE_SHORT_SIDE), TAPE_RENDER_HEIGHT, 2),
+  [THIRD_TAPE_ID]: pickupPlacement(THIRD_TAPE_ID, 'filing-cabinet-b', around(-1.25, -3.55, TAPE_SHORT_SIDE, TAPE_LONG_SIDE), TAPE_RENDER_HEIGHT),
+  'token-filing-a': pickupPlacement('token-filing-a', 'filing-cabinet-a', tokenAt(-3.25, -3.6), TOKEN_RENDER_HEIGHT),
+  'token-filing-b': pickupPlacement('token-filing-b', 'reception-desk', tokenAt(-0.92, 1.3), TOKEN_RENDER_HEIGHT),
+  'token-couch': pickupPlacement('token-couch', 'shelf-c', tokenAt(2.59, 3.55), TOKEN_RENDER_HEIGHT, 3),
+});
+
+/** A non-solid tape prop whose footprint, elevation and height come from the placement table. */
+function tapeProp(id: WorldTapeId, milestone: number, facing: Facing): PropDef {
+  const pl = PICKUP_PLACEMENT[id];
+  return prop(id, 'tape', pl.box, TAPE_RENDER_HEIGHT, milestone, false, undefined, { elevation: pl.bottomY, facing });
+}
+const TAPE_MAYA = tapeProp(FIRST_TAPE_ID, 1, '+x');
+const TAPE_LEO = tapeProp(SECOND_TAPE_ID, 1, '+x');
+const TAPE_SAM = tapeProp(THIRD_TAPE_ID, 3, '+z');
+
 const BULLETIN = prop('bulletin-board', 'detail', box(-2.95, -1.55, -4, -3.95), 1.0, 1, false, undefined, { elevation: 1.1, facing: '+z' });
 /** Floor decal framing the island, 3.2 m x 2.4 m centred on the console footprint. */
 const RUG = prop('rug', 'detail', box(-1.6, 1.6, -2.5, -0.1), 0.01, 1, false, undefined, { elevation: 0.01 });
@@ -416,26 +506,28 @@ function searchDef(id: 'filing-cabinet-a' | 'filing-cabinet-b' | 'couch'): Inter
   });
 }
 
-function tokenDef(id: 'token-filing-a' | 'token-filing-b' | 'token-couch', parentId: string, anchor: { x: number; z: number }, height: number): InteractableDef {
+/** Anchor, collider (the support surface, excluded from its own line of sight) and height all come from PICKUP_PLACEMENT. */
+function tokenDef(id: TokenId): InteractableDef {
+  const pl = PICKUP_PLACEMENT[id];
   return Object.freeze({
     id,
     kind: 'token' as const,
-    anchor: Object.freeze(anchor),
-    collider: propById(parentId).box,
+    anchor: Object.freeze({ x: (pl.box.minX + pl.box.maxX) / 2, z: (pl.box.minZ + pl.box.maxZ) / 2 }),
+    collider: propById(pl.surfaceId).box,
     range: PROP_INTERACTION_RANGE,
-    height,
+    height: pl.topY,
   });
 }
 
-function tapeDef(id: WorldTapeId, parentId: string): InteractableDef {
-  const p = propById(id);
+function tapeDef(id: WorldTapeId): InteractableDef {
+  const pl = PICKUP_PLACEMENT[id];
   return Object.freeze({
     id,
     kind: 'tape' as const,
-    anchor: Object.freeze({ x: (p.box.minX + p.box.maxX) / 2, z: (p.box.minZ + p.box.maxZ) / 2 }),
-    collider: propById(parentId).box,
+    anchor: Object.freeze({ x: (pl.box.minX + pl.box.maxX) / 2, z: (pl.box.minZ + pl.box.maxZ) / 2 }),
+    collider: propById(pl.surfaceId).box,
     range: 1.8,
-    height: (p.elevation ?? 0) + p.height,
+    height: pl.topY,
     coneDeg: 70,
   });
 }
@@ -466,16 +558,13 @@ export const INTERACTABLE_DEFS: readonly InteractableDef[] = Object.freeze([
   searchDef('filing-cabinet-a'),
   searchDef('filing-cabinet-b'),
   searchDef('couch'),
-  tokenDef('token-filing-a', 'filing-cabinet-a', { x: -3.25, z: -3.35 }, 1.45),
-  // Task 38.1: moved off filing-cabinet-b's top (x -1.25, z -3.35), where it sat only 0.04 m from Tape 03
-  // (same cabinet, same corner) and overlapped its AABB. Relocated to the abandoned chair's seat in the
-  // room's south-east corner (its own free piece of furniture, no other collectible within 3 m), clear of
-  // every tape, token, the FOR J. box and both Stations.
-  tokenDef('token-filing-b', 'abandoned-chair', { x: 3.2, z: 2.2 }, 1.05),
-  tokenDef('token-couch', 'couch', { x: -3, z: 2.52 }, 0.58),
-  tapeDef(FIRST_TAPE_ID, 'shelf-a'),
-  tapeDef(SECOND_TAPE_ID, 'shelf-b'),
-  tapeDef(THIRD_TAPE_ID, 'filing-cabinet-b'),
+  // Premerge-polish 7.1: every pickup is derived from PICKUP_PLACEMENT (flush on a solid surface, no floor scatter).
+  tokenDef('token-filing-a'),
+  tokenDef('token-filing-b'),
+  tokenDef('token-couch'),
+  tapeDef(FIRST_TAPE_ID),
+  tapeDef(SECOND_TAPE_ID),
+  tapeDef(THIRD_TAPE_ID),
   secretBoxDef(),
   recordPlayerDef(),
 ]);

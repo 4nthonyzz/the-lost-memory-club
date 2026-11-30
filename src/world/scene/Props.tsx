@@ -1,9 +1,10 @@
-﻿import { useMemo, useRef, type RefObject } from 'react'
+import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group, Mesh } from 'three'
 import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID, type WorldTapeId } from '../../core/contracts'
 import { AssetModel } from '../assets/AssetModel'
 import { ROOM, type PropDef } from '../layout/roomLayout'
+import { pickupRenderPosition, tapeRenderScale } from './pickupRender'
 import type { Aabb, Facing } from '../worldTypes'
 import {
   ARCHIVE_BOX_IDS,
@@ -188,28 +189,23 @@ function Details() {
   )
 }
 
+/** A coin lying flat on its support surface; it spins about the vertical axis and pulses sideways only, so it never leaves the surface. */
 function ArcadeToken({ position }: { position: [number, number, number] }) {
   const ref = useRef<Group>(null)
   useFrame((_, delta) => {
     if (ref.current) {
       ref.current.rotation.y += delta * 0.8
       const pulse = 1 + Math.sin(performance.now() / 360) * 0.035
-      ref.current.scale.setScalar(pulse)
+      ref.current.scale.set(pulse, 1, pulse)
     }
   })
-  return <group ref={ref} position={position}><mesh castShadow rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.045, 0.045, 0.012, 8]} /><meshStandardMaterial color="#9d762d" metalness={0.78} roughness={0.32} emissive="#6d4d17" emissiveIntensity={0.2} /></mesh></group>
+  return <group ref={ref} position={position}><mesh castShadow><cylinderGeometry args={[0.045, 0.045, 0.012, 8]} /><meshStandardMaterial color="#9d762d" metalness={0.78} roughness={0.32} emissive="#6d4d17" emissiveIntensity={0.2} /></mesh></group>
 }
 
-const TOKEN_POSITIONS: Readonly<Record<string, [number, number, number]>> = {
-  'token-filing-a': [-3.25, 1.54, -3.34],
-  // Task 38.1: moved from filing-cabinet-b's top (where it sat on Tape 03's exact spot) to the seat of the
-  // abandoned chair in the south-east corner (chair box x 2.9..3.5, z 1.9..2.5, height 0.9).
-  'token-filing-b': [3.2, 1.0, 2.2],
-  'token-couch': [-3, 0.64, 2.52],
-}
+const WORLD_TOKEN_IDS = ['token-filing-a', 'token-filing-b', 'token-couch'] as const
 
 function WorldTokens({ collected }: { collected: readonly string[] }) {
-  return <group>{Object.entries(TOKEN_POSITIONS).map(([id, position]) => collected.includes(id) ? null : <ArcadeToken key={id} position={position} />)}</group>
+  return <group>{WORLD_TOKEN_IDS.map((id) => collected.includes(id) ? null : <ArcadeToken key={id} position={pickupRenderPosition(id)} />)}</group>
 }
 
 const TAPE_GLOW_MATERIALS: Readonly<Record<WorldTapeId, keyof typeof materials>> = {
@@ -217,25 +213,20 @@ const TAPE_GLOW_MATERIALS: Readonly<Record<WorldTapeId, keyof typeof materials>>
   [SECOND_TAPE_ID]: 'tapeGlowLeo',
   [THIRD_TAPE_ID]: 'tapeGlowSam',
 }
-const TAPE_POSITIONS: Readonly<Record<WorldTapeId, [number, number, number]>> = {
-  [FIRST_TAPE_ID]: [-4.30, 1.38, -1.535],
-  [SECOND_TAPE_ID]: [-4.30, 1.38, 1.365],
-  [THIRD_TAPE_ID]: [-1.25, 1.58, -3.30],
-}
-
 /**
- * A visible cassette resting flat on the shelf lip, label face up, like a real VHS laid on its back
- * (task 36.1: it previously stood on end like a book, rotated only around Y). One shared 12-triangle box
- * carries the emissive label face. The box geometry's local +z face (the label, material index 4 in the
- * standard BoxGeometry group order [+x,-x,+y,-y,+z,-z]) is turned to face world +y by the +90 deg X
- * rotation, applied after the existing Y yaw that keeps the tape's long axis aligned along the shelf run.
+ * A visible cassette lying flat on its support surface, label face up (premerge-polish 7.4). One shared 12-triangle
+ * box carries the emissive label face (local +z, material index 4). The -90 deg X rotation turns +z to world +y and
+ * puts the box's local y on world z, so the scale is [world x, world z, thickness] from the PICKUP_PLACEMENT footprint
+ * (0.11 x 0.15, 0.035 thick). The active pulse scales x/z only and never lifts the tape off the surface.
  */
 function PhysicalTape({ id, position, active }: { id: WorldTapeId; position: [number, number, number]; active: boolean }) {
   const groupRef = useRef<Group>(null)
   useFrame(() => {
-    if (groupRef.current && active) groupRef.current.scale.setScalar(1 + Math.sin(performance.now() / 330) * 0.025)
+    if (groupRef.current && active) {
+      const pulse = 1 + Math.sin(performance.now() / 330) * 0.025
+      groupRef.current.scale.set(pulse, 1, pulse)
+    }
   })
-  const westShelf = id !== THIRD_TAPE_ID
   const faceMaterials = [
     materials.tapeBlack,
     materials.tapeBlack,
@@ -245,21 +236,22 @@ function PhysicalTape({ id, position, active }: { id: WorldTapeId; position: [nu
     materials.tapeBlack,
   ]
   return (
-    <group ref={groupRef} position={position} rotation={[Math.PI / 2, westShelf ? Math.PI / 2 : 0, 0]}>
-      <mesh castShadow geometry={geometries.box} scale={[0.12, 0.16, 0.035]} material={faceMaterials} />
+    <group ref={groupRef} position={position}>
+      <mesh castShadow geometry={geometries.box} rotation={[-Math.PI / 2, 0, 0]} scale={tapeRenderScale(id)} material={faceMaterials} />
     </group>
   )
 }
 
+const WORLD_TAPE_IDS: readonly string[] = [FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID]
+
 function WorldTapes({ available }: { available: readonly string[] }) {
   const activeId = available[0]
   return <group>{available.map((id) => {
-    if (!(id in TAPE_POSITIONS)) return null
+    if (!WORLD_TAPE_IDS.includes(id)) return null
     const tapeId = id as WorldTapeId
-    return <PhysicalTape key={tapeId} id={tapeId} position={TAPE_POSITIONS[tapeId]} active={tapeId === activeId} />
+    return <PhysicalTape key={tapeId} id={tapeId} position={pickupRenderPosition(tapeId)} active={tapeId === activeId} />
   })}</group>
 }
-
 /**
  * Task 41.3: a very subtle emissive shimmer on the FOR J. glow plane once the hidden box is available to
  * pick up, so an attentive player notices it without a new material or any extra geometry/triangles: the

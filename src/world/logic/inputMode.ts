@@ -50,9 +50,8 @@ export type ModeEvent =
       targetIsCollectible?: boolean;
       /**
        * True when the current target is the VHS Station (the CRT television / VCR shelf). F opens it, the
-       * same as E opens every other Station; E is inert on the VHS Station (task 43): recovering a tape,
-       * a token, the FOR J. box and watching or inserting a tape into the VCR are all F-only actions, so a
-       * player who learns "F collects and loads the tapes" never needs E for anything VHS-related.
+       * same as E opens every other Station. E also opens it (premerge-polish 5.6); the two keys use
+       * independent repeat guards. Collecting tapes, tokens and the FOR J. box stays F-only.
        */
       targetIsVhsStation?: boolean;
     }
@@ -245,10 +244,8 @@ function keyDown(s: ModeState, e: Extract<ModeEvent, { type: 'KEY_DOWN' }>): Mod
       return { state: { ...s, eRepeatGuard: true }, effects: [{ type: 'CLOSE_CARD' }] };
     }
     if (e.hasTarget) {
-      // Omitted targetKind behaves as 'station'. The VHS Station is F-only (task 43): E is inert on it,
-      // consuming the press without an effect.
-      if (e.targetIsVhsStation) return none(s);
-      // Every other Station (or an omitted kind): never suspend; the Station alone decides suspension.
+      // Omitted targetKind behaves as 'station'. Every Station, including the VHS Station (E and F both
+      // open it, premerge-polish 5.6): never suspend; the Station alone decides suspension.
       const mode = s.inputEnabled === undefined ? 'inspecting' : 'capturePending';
       return {
         state: { ...s, mode, pointerLocked: false, eRepeatGuard: true },

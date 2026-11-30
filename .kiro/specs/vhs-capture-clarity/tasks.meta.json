@@ -1,0 +1,111 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Implement the pure helpers and string keys": [
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053048693
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053051962
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053142485
+      }
+    ],
+    "2.1 Implement the overlay elements and styles": [
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053048811
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053143350
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053323865
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053048885
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053324112
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053370005
+      }
+    ],
+    "4.1 Wire the props and run the CSS syntax warning check": [
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053048997
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053370768
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053595765
+      }
+    ],
+    "5. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053049081
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053596173
+      },
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053689261
+      }
+    ],
+    "1. Add pure capture-state and confirmation-copy helpers with EN/ES strings": [
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053142597
+      }
+    ],
+    "2. Wire the capture UI, confirmation and missed-message overlay into VhsPlayer": [
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053323977
+      }
+    ],
+    "4. Wire App.tsx to supply the unlock/hint props and check the production build for CSS syntax warnings": [
+      {
+        "executionId": "1bbf5ccb-e641-45ba-bc5c-29a1acfcd700",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796053595978
+      }
+    ]
+  }
+}

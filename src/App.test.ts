@@ -16,6 +16,7 @@ import {
   THIRD_CLUE_ID,
   THIRD_TAPE_ID,
 } from './core/contracts';
+import { PREFERENCES_KEY } from './ui/preferences';
 
 /** Observed by the world stub: the three props the App is allowed to pass. */
 const world = vi.hoisted(() => ({
@@ -119,6 +120,11 @@ function completedStory(extra: { box?: boolean; restored?: boolean } = {}): void
   });
 }
 
+/** Seeds an explicit language choice through the same storage the App reads. */
+function seedLanguage(language: 'en' | 'es'): void {
+  window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ version: 1, language, languageExplicit: true, reducedDistortion: false, muted: false }));
+}
+
 function savedState(): { introCompleted: boolean; chosenEnding: string | null; collectedTapes: string[]; collectedSecrets: string[] } {
   return JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}');
 }
@@ -145,18 +151,50 @@ describe('opening sequence', () => {
   it('starts on the PLAY screen with the world not mounted', () => {
     renderApp();
     expect(screen.getByRole('button', { name: /PLAY/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'ESPAÑOL' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'ENGLISH' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'ENGLISH' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'ESPA\u00d1OL' }).getAttribute('aria-pressed')).toBe('false');
     expect(world.inputEnabled).toBeUndefined();
   });
 
-  it('switches the cover language before starting the run', () => {
+  it('renders English for a fresh start and for an old Spanish save without languageExplicit, then switches to Spanish and persists the explicit choice', () => {
+    // Fresh start: no saved preferences at all.
+    renderApp();
+    expect(screen.getByText(/Ten years after the fire at Midnight Rentals/)).toBeTruthy();
+    expect(document.documentElement.lang).toBe('en');
+    cleanup();
+
+    // Old save: language 'es' but no languageExplicit marker is not treated as a deliberate choice.
+    window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ version: 1, language: 'es', reducedDistortion: false, muted: false }));
+    renderApp();
+    expect(screen.getByText(/Ten years after the fire at Midnight Rentals/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'ENGLISH' }).getAttribute('aria-pressed')).toBe('true');
+
+    // A real click switches the page language and persists the explicit marker.
+    fireEvent.click(screen.getByRole('button', { name: 'ESPA\u00d1OL' }));
+    expect(screen.getByText(/Diez a\u00f1os despu\u00e9s del incendio en Midnight Rentals/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'ESPA\u00d1OL' }).getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.lang).toBe('es');
+    const saved = JSON.parse(window.localStorage.getItem(PREFERENCES_KEY) ?? '{}');
+    expect(saved.language).toBe('es');
+    expect(saved.languageExplicit).toBe(true);
+  });
+
+  it('keeps Spanish on the next load once the player chose it explicitly', () => {
+    seedLanguage('es');
+    renderApp();
+    expect(screen.getByRole('button', { name: 'ESPA\u00d1OL' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/Diez a\u00f1os despu\u00e9s del incendio/)).toBeTruthy();
+    expect(document.documentElement.lang).toBe('es');
+  });
+
+  it('switches the cover language back to English before starting the run', () => {
+    seedLanguage('es');
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'ENGLISH' }));
     expect(screen.getByText(/Ten years after the fire at Midnight Rentals/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'ENGLISH' }).getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.lang).toBe('en');
   });
-
   it('advances warm memory, electric cut and wake-up on its own timers', () => {
     vi.useFakeTimers();
     renderApp();
@@ -172,7 +210,7 @@ describe('opening sequence', () => {
     act(() => {
       vi.advanceTimersByTime(2200);
     });
-    expect(screen.getByText(/Julian, otra vez aquí/)).toBeTruthy();
+    expect(screen.getByText(/Julian, you came back/)).toBeTruthy();
     expect(world.inputEnabled).toBe(false);
 
     act(() => {
@@ -185,7 +223,7 @@ describe('opening sequence', () => {
   it('lets the Skip button end the opening with a click', () => {
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /PLAY/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Saltar/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
     expect(world.inputEnabled).toBe(true);
     expect(savedState().introCompleted).toBe(true);
   });
@@ -193,7 +231,7 @@ describe('opening sequence', () => {
   it('moves focus to the world once the opening ends', () => {
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /PLAY/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Saltar/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
     expect(document.activeElement).toBe(document.querySelector('.world-wrapper'));
   });
 });
@@ -205,9 +243,9 @@ describe('VHS shelf and Archive 09', () => {
     renderApp();
     fireEvent.click(screen.getByText('stub-tape-001'));
     fireEvent.click(screen.getByText('stub-vhs'));
-    fireEvent.click(screen.getByRole('button', { name: /INSERTAR CINTA/ }));
+    fireEvent.click(screen.getByRole('button', { name: /INSERT TAPE/ }));
     act(() => vi.advanceTimersByTime(650));
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Platina VHS');
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('VHS deck');
     expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
   });
 
@@ -220,7 +258,7 @@ describe('VHS shelf and Archive 09', () => {
     });
     renderApp();
     fireEvent.click(screen.getByText('stub-vhs'));
-    expect(screen.getAllByRole('button', { name: /INSERTAR CINTA/ })[0]!).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /INSERT TAPE/ })[0]!).toBeTruthy();
     expect(screen.queryByRole('button', { name: /ARCHIVE-09/ })).toBeNull();
   });
 
@@ -282,7 +320,7 @@ describe('VHS shelf and Archive 09', () => {
       // always the first "insert" card, per deckOptions' story order.
       fireEvent.click(screen.getAllByRole('button', { name: nameMatch })[0]!);
       act(() => vi.advanceTimersByTime(650));
-      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Platina VHS');
+      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('VHS deck');
       fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
       act(() => vi.advanceTimersByTime(750));
       expect(screen.queryByRole('dialog')).toBeNull();
@@ -291,7 +329,7 @@ describe('VHS shelf and Archive 09', () => {
       act(() => vi.advanceTimersByTime(650));
       expect(screen.getByRole('dialog').getAttribute('aria-label')).toMatch(nameMatch);
       fireEvent.click(screen.getByRole('button', { name: /Dev/ }));
-      fireEvent.click(screen.getByRole('button', { name: /Simular victoria/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Simulate win/ }));
     }
 
     // --- Tape 01: picked up with E (a world station click stands in for the keyboard event). ---
@@ -299,7 +337,7 @@ describe('VHS shelf and Archive 09', () => {
     renderApp();
     expect(() => fireEvent.click(screen.getByText('stub-tape-001'))).not.toThrow();
     expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
-    openVcrAndSeeInVcr(/INSERTAR CINTA/);
+    openVcrAndSeeInVcr(/INSERT TAPE/);
 
     // --- Win SNAKE.EXE (Act 1): the tape, its clue and its Polaroid are granted the same way watching the
     // tape to its clue window would (every other integration test in this file seeds them the same way). ---
@@ -327,7 +365,7 @@ describe('VHS shelf and Archive 09', () => {
     renderApp();
     expect(() => fireEvent.click(screen.getByText('stub-tape-002-via-f'))).not.toThrow();
     expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID, SECOND_TAPE_ID]);
-    openVcrAndSeeInVcr(/INSERTAR CINTA/);
+    openVcrAndSeeInVcr(/INSERT TAPE/);
 
     // --- Win LAST EXIT (Act 2, SHADOW_FIGHT_GAME_ID). ---
     cleanup();
@@ -417,7 +455,7 @@ describe('VHS shelf and Archive 09', () => {
     expect(() => fireEvent.click(screen.getByText('stub-vhs'))).not.toThrow();
     expect(world.inputEnabled).toBe(false);
     const shelfDialog = screen.getByRole('dialog');
-    expect(shelfDialog.getAttribute('aria-label')).toBe('Platina VHS');
+    expect(shelfDialog.getAttribute('aria-label')).toBe('VHS deck');
 
     // 3. Close it with Escape: activeStation clears, input resumes, focus returns to the world.
     expect(() => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })).not.toThrow();
@@ -444,7 +482,7 @@ describe('VHS shelf and Archive 09', () => {
     seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID], capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`] });
     renderApp();
     fireEvent.click(screen.getByText('stub-arcade'));
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Recreativas');
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Arcade cabinets');
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(document.querySelector('.world-wrapper'));
@@ -460,7 +498,7 @@ describe('VHS shelf and Archive 09', () => {
     expect(dialog.getAttribute('aria-label')).toBe('SNAKE.EXE');
     // The cabinet picker list (every cabinet with its own lock status) is never shown.
     expect(screen.queryByText('ARCADE / MÓDULO 02', { exact: false })).toBeNull();
-    expect(screen.getByRole('img', { name: /manzanas/i })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /apples/i })).toBeTruthy();
   });
 
   it('pressing E on a locked cabinet shows the lock notice instead of opening any game', () => {
@@ -468,7 +506,7 @@ describe('VHS shelf and Archive 09', () => {
     renderApp();
     fireEvent.click(screen.getByText('stub-arcade-snake'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.querySelector('.hud-status')?.textContent).toMatch(/RECREATIVA BLOQUEADA/);
+    expect(document.querySelector('.hud-status')?.textContent).toMatch(/ARCADE LOCKED/);
   });
 
   it('pressing E on an unlocked cabinet with no tokens shows the no-tokens notice', () => {
@@ -483,9 +521,9 @@ describe('endings, Final 3 and the member card', () => {
   it('lists the secret ending as locked with readable missing items, never raw ids', () => {
     completedStory({ box: false });
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
+    fireEvent.click(screen.getByRole('button', { name: /View endings/ }));
     const locked = document.querySelector('.ending__choice--locked')?.textContent ?? '';
-    expect(locked).toContain('Caja de Julian y Maya');
+    expect(locked).toContain('Julian and Maya\u2019s box');
     expect(locked).not.toMatch(/tape-00\d/);
     expect(locked).not.toMatch(/julian-maya-box/);
   });
@@ -494,12 +532,12 @@ describe('endings, Final 3 and the member card', () => {
     vi.useFakeTimers();
     completedStory({ box: false });
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
+    fireEvent.click(screen.getByRole('button', { name: /View endings/ }));
     // Still the plain choice list: no cinematic overlay yet.
     expect(document.querySelector('.ending-cinematic-overlay')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Turn off the television and open the door/ }));
     // The cinematic is already on screen on the very next render: no 2800 ms in-room beat first.
-    expect(screen.getByRole('heading', { name: '1 de Octubre' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'October 1st' })).toBeTruthy();
     expect(savedState().chosenEnding).toBe('bittersweet-dawn');
     const overlay = document.querySelector('.ending-cinematic-overlay');
     expect(overlay).not.toBeNull();
@@ -514,41 +552,41 @@ describe('endings, Final 3 and the member card', () => {
     vi.useFakeTimers();
     completedStory({ box: false });
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Apagar el televisor y abrir la puerta/ }));
+    fireEvent.click(screen.getByRole('button', { name: /View endings/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Turn off the television and open the door/ }));
     // No "continue" click needed: the moment the CRT route animation completes, the card appears right here.
     act(() => vi.advanceTimersByTime(1800));
     const overlay = document.querySelector<HTMLElement>('.ending-cinematic-overlay')!;
     const card = overlay.querySelector('.member-card');
     expect(card).not.toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Credencial de socio' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Continuar a la credencial' })).toBeNull();
-    fireEvent.click(within(overlay).getByRole('button', { name: /Reiniciar partida/ }));
-    expect(screen.getByText(/Borrar esta partida/)).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Member card' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue to the member card' })).toBeNull();
+    fireEvent.click(within(overlay).getByRole('button', { name: /Restart the run/ }));
+    expect(screen.getByText(/Delete this run/)).toBeTruthy();
   });
 
   it('unlocks Final 3 only with the box and three Polaroids, and shows its title on the inline operator card', () => {
     vi.useFakeTimers();
     completedStory();
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Ver finales/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Escuchar el mensaje de FOR J/ }));
-    expect(screen.getByRole('heading', { name: 'Lo que dec\u00eda FOR J.' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /View endings/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Listen to the FOR J. message/ }));
+    expect(screen.getByRole('heading', { name: 'What FOR J. Said' })).toBeTruthy();
     act(() => vi.advanceTimersByTime(1800));
-    expect(document.querySelector('.member-card__title')?.textContent).toContain('El Que Escuch\u00f3 FOR J.');
+    expect(document.querySelector('.member-card__title')?.textContent).toContain('The One Who Heard FOR J.');
     expect(savedState().chosenEnding).toBe('archivists-truth');
   });
 
   it('keeps a way back to the card after Escape, and a POWER button next to it', () => {
     seedRun(finishedRun());
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Credencial de socio/ }));
-    expect(screen.getByRole('dialog', { name: 'Credencial de socio' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Member card/ }));
+    expect(screen.getByRole('dialog', { name: 'Member card' })).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'Credencial de socio' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Member card' })).toBeNull();
     expect(screen.getByRole('button', { name: /POWER/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Credencial de socio/ }));
-    expect(screen.getByRole('dialog', { name: 'Credencial de socio' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Member card/ }));
+    expect(screen.getByRole('dialog', { name: 'Member card' })).toBeTruthy();
   });
 });
 
@@ -573,8 +611,8 @@ describe('power off and reset', () => {
     vi.useFakeTimers();
     seedRun(finishedRun());
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Credencial de socio/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apagar televisor' }));
+    fireEvent.click(screen.getByRole('button', { name: /Member card/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Power off TV' }));
     expect(document.querySelector('.crt-shutdown')).not.toBeNull();
     act(() => {
       vi.advanceTimersByTime(1200);
@@ -587,18 +625,18 @@ describe('power off and reset', () => {
   it('asks for confirmation before a reset, and cancelling keeps the run', () => {
     seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID] });
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Reiniciar/ }));
-    expect(screen.getByText(/Borrar esta partida/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.queryByText(/Borrar esta partida/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Reset/ }));
+    expect(screen.getByText(/Delete this run/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText(/Delete this run/)).toBeNull();
     expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
   });
 
   it('starts a clean run after the confirmed reset', () => {
     seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID] });
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /Reiniciar/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'S\u00ed, reiniciar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Reset/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
     expect(screen.getByRole('button', { name: /PLAY/ })).toBeTruthy();
     expect(savedState().collectedTapes).toEqual([]);
   });
@@ -610,5 +648,66 @@ describe('power off and reset', () => {
     expect(screen.getByRole('button', { name: /PLAY/ })).toBeTruthy();
     expect(savedState().collectedTapes).toEqual([]);
     window.history.replaceState({}, '', '/');
+  });
+});
+
+/** Text of the HUD status line ('' when no notice is showing). */
+function hudStatus(): string {
+  return document.querySelector('.hud-status')?.textContent ?? '';
+}
+
+describe('VHS Station empty-deck and shelf outcomes (premerge-polish 5.8)', () => {
+  /** Feature: premerge-polish, Property 17. **Validates: Requirements 5.8** */
+  it('names the next tape in the status line whenever no tape is collected, in both languages and for any token count', () => {
+    const expected = {
+      en: 'No VHS tape inserted \u2014 Search the archive shelves for Tape 01',
+      es: 'No hay cinta VHS insertada \u2014 Busca la Cinta 01 en los estantes del archivo',
+    } as const;
+    for (const language of ['en', 'es'] as const) {
+      for (const arcadeTokens of [0, 1, 3]) {
+        seedLanguage(language);
+        seedRun({ arcadeTokens });
+        const { unmount } = renderApp();
+        fireEvent.click(screen.getByText('stub-vhs'));
+        expect(hudStatus()).toBe(expected[language]);
+        expect(screen.queryByRole('button', { name: /INSERT TAPE|INSERTAR/ })).toBeNull();
+        unmount();
+        cleanup();
+      }
+    }
+  });
+
+  /** Feature: premerge-polish, Property 18. **Validates: Requirements 5.9** */
+  it('opens the tape shelf immediately whenever at least one tape is collected', () => {
+    const runs: Record<string, unknown>[] = [
+      { collectedTapes: [FIRST_TAPE_ID] },
+      { collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID] },
+      {
+        collectedTapes: [FIRST_TAPE_ID, SECOND_TAPE_ID],
+        discoveredClues: [FIRST_CLUE_ID, SECOND_CLUE_ID],
+        completedArcades: [SNAKE_GAME_ID],
+        capturedPhotos: [PHOTOS[0]],
+      },
+    ];
+    for (const run of runs) {
+      seedRun(run);
+      const { unmount } = renderApp();
+      fireEvent.click(screen.getByText('stub-vhs'));
+      expect(screen.getAllByRole('button', { name: /INSERT TAPE/ }).length).toBeGreaterThan(0);
+      expect(hudStatus()).toBe('');
+      unmount();
+      cleanup();
+    }
+  });
+
+  it('opens the shelf listing a tape right after it is collected in the world (Requirement 5.10)', () => {
+    seedRun();
+    renderApp();
+    fireEvent.click(screen.getByText('stub-vhs'));
+    expect(hudStatus()).toContain('Tape 01');
+    fireEvent.click(screen.getByText('stub-tape-001'));
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
+    fireEvent.click(screen.getByText('stub-vhs'));
+    expect(screen.getAllByRole('button', { name: /INSERT TAPE/ }).length).toBe(1);
   });
 });

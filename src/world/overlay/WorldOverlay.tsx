@@ -10,6 +10,7 @@ import { PanelOpenNotice } from './PanelOpenNotice';
 import { WorldInspectorCard } from './WorldInspectorCard';
 import { WorldMessage } from './WorldMessage';
 import type { CardPage } from '../logic/archiveDocuments';
+import { localizeInsertCoin } from '../logic/worldStrings';
 import type { WorldMessage as WorldMessageData } from '../logic/propState';
 import type { InteractionTarget, LampId, ReadableId, TurntableId } from '../worldTypes';
 import './world.css';
@@ -84,16 +85,16 @@ export function WorldOverlay({ mode, target = null, lampOn, message = null, card
   const inspecting = mode === 'inspecting';
   return (
     <div className="world-overlay">
-      <WorldMessage message={inspecting ? null : message} language={hudStrings.language} />
-      <WorldInspectorCard id={inspecting ? null : card} page={cardPage} onPage={onCardPage} track={track} playingTrack={playingTrack} onTrack={onTrack} notebookLines={notebookLines} />
+      <WorldMessage message={inspecting ? null : message} language={language} lampOn={lampOn} />
+      <WorldInspectorCard id={inspecting ? null : card} page={cardPage} onPage={onCardPage} track={track} playingTrack={playingTrack} onTrack={onTrack} notebookLines={notebookLines} language={language} />
       <InteractionPrompt target={inspecting ? null : target} lampOn={lampOn} playingTrack={playingTrack} language={language} />
       {inspecting ? null : <Crosshair />}
-      {mode === 'capturePending' ? <CaptureOverlay /> : null}
+      {mode === 'capturePending' ? <CaptureOverlay language={language} /> : null}
       {inspecting ? <PanelOpenNotice canResume={canResume} strings={hudStrings} /> : null}
       {keyboardLookHint && !inspecting ? <KeyboardLookHint strings={hudStrings} /> : null}
       {notesRead !== undefined && !inspecting ? <NotesCounter read={notesRead} strings={hudStrings} /> : null}
       {onToggleAudio ? <AudioBadge muted={audioMuted} onToggle={onToggleAudio} strings={hudStrings} /> : null}
-      {handAction === 'coin' ? <div className="world-hand-cue" role="status" translate="no">◉ INSERT COIN</div> : null}
+      {handAction === 'coin' ? <div className="world-hand-cue" role="status" translate="no">{localizeInsertCoin(language)}</div> : null}
       <ControlsHint strings={hudStrings} />
     </div>
   );

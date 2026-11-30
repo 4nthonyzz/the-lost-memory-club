@@ -612,3 +612,33 @@ See `.kiro/specs/world-exploration/proposals.md`. In short: P1 implemented; P3 a
 - When `inputEnabled` is absent, the world cannot tell when a panel closed.
 - The production bundle is a single 1,358.15 kB JS chunk (393.74 kB gzip, task 35.3 build) per `performance-log.md`; no code splitting.
 - Optional property-based tests are not implemented.
+
+## Language: localized text and diegetic artwork (premerge-polish task 5.4)
+
+**Localized text.** All overlay, prompt, card and objective text is localized in English and Spanish. The World-owned tables live in `logic/worldStrings.ts`: the seven Archive Documents, the turntable card and track titles, the capture overlay text, the WebGL fallback, the `WorldScene` aria label and the INSERT COIN cue. `src/App.tsx` supplies the HUD strings (`hudStrings`) and the objective line, and passes `language` down to the world. The default language is English. Spanish appears only after the player picks ESPAÑOL on the play screen, because `languageExplicit` is set only by that choice (`src/ui/preferences.ts`).
+
+Status: **verified by automated test** for the string tables, the `language` prop re-rendering the card, capture chip, turntable card, INSERT COIN cue, WebGL fallback and lamp pill without unmounting (`logic/worldStrings.test.ts`, `overlay/worldLanguage.test.ts`), and for the English default and explicit-choice loading (`src/ui/preferences.test.ts`). These three files passed when this note was written (35 tests). How the Spanish text looks in a real browser, including line fit inside the cards, is **not verified visually**.
+
+**Intentionally not translated.** The text painted into in-scene canvas textures is diegetic artwork: it is part of the fictional 1996 room and is not UI. It stays in English in both languages, because a texture is generated once and has no `language` input. This list comes from the `fillText` calls in `scene/proceduralTextures.ts`, the only file in `src/world/` that draws text onto a canvas.
+
+| Texture id | English text drawn into it |
+| --- | --- |
+| `signFace` | ARCADE (overhead sign) |
+| `marqueeSnake`, `marqueeMaze`, `marqueeFrequency` | Cabinet marquees: `MARQUEE_TEXTS` (SNAKE.EXE // THE HUNGRY TAPE, LAST EXIT // THE MAZE, DEAD FREQUENCY // THE LOST SIGNAL) |
+| `attractSnake`, `attractMaze`, `attractFrequency` | Cabinet attract screens: SNAKE.EXE, PRESS E, INSERT 25¢, LAST EXIT, DEAD FREQUENCY, 89.4 MHz |
+| `cabinetAndManualDetail` | Cabinet front: INSERT COIN, 25¢, REJECT, MOVE / ACTION / 1P START, SER. 0996-LMC; manual spine titles (01 SNAKE.EXE, 02 LAST EXIT, 03 DEAD FREQUENCY) |
+| `posterSunset` | MIDNIGHT RENTALS, OPEN ALL NIGHT |
+| `posterReel` | ARCHIVE, ARCHIVE 09 · EST. 1996, MEMBERS ONLY |
+| `shiftPoster` | PLEASE REWIND, THE TAPE, REMEMBERS YOU |
+| `shiftPlaque` | MEMBERS REMAIN, SINCE 1996 |
+| `corkBoard` | Index cards: TAPE 001, ARCHIVE 09, WHO TAPED OVER?, DO NOT ERASE |
+| `crtGlass` | NO SIGNAL, CH 03, INSERT TAPE |
+| `crtCasing` | KV-1996, CH, VOL, channel numbers, PWR |
+| `vcrDeck` | PLAY, STOP, REW, EJECT, HI-FI STEREO |
+| `timecode` | VCR display digits (00:19:96) |
+| `vhsShell` | Cassette labels: TAPE 001, ARCHIVE |
+| `spineAtlas` | Book and slipcase spines: ARCHIVE, VOL. 3, REWIND |
+| `crate` | Stencil ARCHIVE // HANDLE WITH CARE and the SHIP TO label header |
+| `metalCabinet` | Filing-cabinet drawer label text |
+
+The texture drawing is exercised by recorded-canvas tests in `scene/proceduralTextures.test.ts` (not re-run for this note), which check the draw calls and not the final look. How these textures look in the room is **not verified visually**. The INSERT COIN hand cue shown by the overlay is a separate, localized string (`localizeInsertCoin`); only the legend painted on the cabinet is fixed English.

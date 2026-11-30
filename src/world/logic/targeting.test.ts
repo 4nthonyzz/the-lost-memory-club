@@ -338,7 +338,10 @@ describe('readable notes in the room layout (task 24.2)', () => {
     expect(label(pick(pos, 0, false))).toBeNull();
     expect(label(pick(pos, 0, true))).toBe('poster-shift');
     // The default (flag omitted) is not shifted.
-    expect(selectInteractionTargetAll(pos, 0, STATION_DEFS, INTERACTABLE_DEFS, COLLIDERS)).toBeNull();
+    // Premerge-polish 7.1: collectibles are excluded, as in `pick`. Tape 03 now rests on filing-cabinet-b's front half and a coin-sized
+    // collectible's 75 degree cone legitimately reaches it from this cell; this test is about the shifted poster only.
+    const notesOnly = INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box' && d.kind !== 'token');
+    expect(selectInteractionTargetAll(pos, 0, STATION_DEFS, notesOnly, COLLIDERS)).toBeNull();
   });
 
   it('the new notes do not steal Station targets where a Station is nearer', () => {
@@ -369,7 +372,7 @@ describe('Club Archive Notice in the Arcade_Area (task 25.2)', () => {
   const cells = reachableCells(ROOM.start);
   const reachable = (x: number, z: number) => cells.some((c) => Math.abs(c.x - x) < 1e-6 && Math.abs(c.z - z) < 1e-6);
   const pick = (pos: { x: number; z: number }, yaw: number, shifted = false) =>
-    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box'), COLLIDERS, undefined, shifted);
+    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box' && d.kind !== 'token'), COLLIDERS, undefined, shifted);
   const label = (t: ReturnType<typeof pick>) => (t === null ? null : t.type === 'prop' ? t.prop.id : `station:${t.station.id}`);
   const def = INTERACTABLE_DEFS.find((d) => d.id === 'poster-archive')!;
 

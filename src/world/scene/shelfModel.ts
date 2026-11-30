@@ -4,6 +4,7 @@
  * Layout stays the single source of truth: the carcass is derived from the shelf footprint and height.
  */
 import { MANUAL_PLACEMENT, ROOM } from '../layout/roomLayout'
+import { SHELF_BOARD_T, SHELF_CORNICE_H, SHELF_LEVELS, SHELF_TOP_T, shelfPlankLevels, type PlankLevel } from '../layout/shelfPlanks'
 import type { Aabb, ManualId } from '../worldTypes'
 import { cullFloorBottoms, cullWallFlush } from './floorCull'
 import type { MaterialKey, Part, Vec3 } from './modelDetail'
@@ -78,24 +79,14 @@ function shelfFrame(box: Aabb): ShelfFrame {
 
 // Carcass dimensions in metres. The carcass is derived from the layout footprint and never exceeds it.
 export const SHELF_IDS = ['shelf-a', 'shelf-b', 'shelf-c'] as const
-export const SHELF_LEVELS = 4
+// The plank constants live in layout/shelfPlanks.ts (premerge-polish 7.1) so the layout can read plank heights without a circular import.
+export { SHELF_LEVELS, SHELF_BOARD_T }
 export const SHELF_SIDE_T = 0.045
-export const SHELF_BOARD_T = 0.03
-const SHELF_TOP_T = 0.035
 const SHELF_BACK_T = 0.02
 /** Plinth 0.09 + base moulding 0.03: the body (sides, back, boards) starts here. */
 const SHELF_BASE_H = 0.12
-/** Stepped cornice on top: fillet 0.035 + crown 0.04 + cap 0.035. */
-const SHELF_CORNICE_H = 0.11
-/** Top of the lowest board. */
-const SHELF_FLOOR0 = 0.15
 
-export interface ShelfLevel {
-  /** Y of the board top the books stand on. */
-  floor: number
-  /** Y of the underside of the board (or top panel) above. */
-  ceil: number
-}
+export type ShelfLevel = PlankLevel
 
 /**
  * Bookcase geometry in a local frame: x runs along the shelf as seen from the open side (right = +x),
@@ -130,13 +121,7 @@ export function shelfGeometry(box: Aabb, height: number): ShelfGeometry {
   const zBack = -depth / 2 + 0.005
   const zFront = depth / 2 - 0.01
   const bodyTop = height - SHELF_CORNICE_H
-  const topUnder = bodyTop - SHELF_TOP_T
-  const pitch = (topUnder + SHELF_BOARD_T - SHELF_FLOOR0) / SHELF_LEVELS
-  const levels: ShelfLevel[] = []
-  for (let i = 0; i < SHELF_LEVELS; i++) {
-    const floor = SHELF_FLOOR0 + i * pitch
-    levels.push({ floor, ceil: floor + pitch - SHELF_BOARD_T })
-  }
+  const levels: ShelfLevel[] = shelfPlankLevels(height)
   const li = bodyW - 2 * SHELF_SIDE_T
   return {
     alongX: f.alongX,

@@ -49,6 +49,7 @@ import {
   type DeckOption,
 } from './memories/storyFlow';
 import type { ClueDetection, TapeDefinition } from './memories/restoration/types';
+import { captureOutlook } from './memories/captureOutlook';
 import { VhsPlayerBoundary } from './memories/VhsPlayerBoundary';
 import { AccessibilitySettings } from './ui/AccessibilitySettings';
 import { ArcadeCabinets } from './ui/ArcadeCabinets';
@@ -721,7 +722,7 @@ export function App() {
           language={language}
           reducedDistortion={reducedDistortion}
           onPlay={handlePlayScreen}
-          onLanguageChange={(nextLanguage) => updatePreferences({ language: nextLanguage })}
+          onLanguageChange={(nextLanguage) => updatePreferences({ language: nextLanguage, languageExplicit: true })}
         />
       )}
 
@@ -845,6 +846,7 @@ export function App() {
                 onClueDetected={handleDetection}
                 onEvidenceCaptured={captureEvidence}
                 onPhotoCaptured={handlePhotoCaptured}
+                {...captureOutlook(state, deckTape.id, language)}
                 onClose={closePanel}
               />
             )}

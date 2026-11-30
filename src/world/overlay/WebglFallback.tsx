@@ -1,23 +1,23 @@
 import type { StationId } from '../../core/contracts';
+import { localizeWebglFallback, type WorldLanguage } from '../logic/worldStrings';
 import './world.css';
 
 export interface WebglFallbackProps {
   onInspect: (id: StationId) => void;
+  language?: WorldLanguage;
 }
 
-export function WebglFallback({ onInspect }: WebglFallbackProps) {
+export function WebglFallback({ onInspect, language = 'en' }: WebglFallbackProps) {
+  const text = localizeWebglFallback(language);
   return (
-    <div className="world-fallback" role="group" aria-label="3D view unavailable">
-      <p>
-        The 3D view is unavailable in this browser. You can still open the stations with the buttons below.
-        Status messages appear in the status line at the bottom of the screen.
-      </p>
+    <div className="world-fallback" role="group" aria-label={text.groupLabel} lang={language}>
+      <p>{text.body}</p>
       <div className="world-fallback-actions">
         <button type="button" className="world-button" onClick={() => onInspect('vhs')}>
-          Inspect the CRT television
+          {text.inspectTv}
         </button>
         <button type="button" className="world-button" onClick={() => onInspect('arcade')}>
-          Use the arcade cabinet
+          {text.useArcade}
         </button>
       </div>
     </div>
