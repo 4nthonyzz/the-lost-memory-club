@@ -76,7 +76,7 @@ export interface WorldOverlayProps {
   language?: 'en' | 'es';
   notebookLines?: readonly string[];
   hudStrings?: WorldHudStrings;
-  handAction?: 'idle' | 'search' | 'tape-pickup' | 'vcr' | 'vcr-eject' | 'coin';
+  handAction?: 'idle' | 'search' | 'tape-pickup' | 'token-pickup' | 'vcr' | 'vcr-eject' | 'coin';
 }
 
 /** Rendered inside the World_Wrapper; never covers the App status line. */

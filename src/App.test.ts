@@ -30,6 +30,7 @@ vi.mock('./world/WorldScene', async () => {
       inputEnabled?: boolean;
       memoryShifted: boolean;
       onInspect: (station: 'vhs' | 'arcade') => void;
+      onArcadeInspect?: (kind: 'snake' | 'maze' | 'frequency') => void;
       onWorldPropInteract?: (id: string) => void;
       endingCinematic?: string;
       onEndingCinematicDone?: () => void;
@@ -46,9 +47,11 @@ vi.mock('./world/WorldScene', async () => {
         { className: 'world-wrapper', tabIndex: 0 },
         ce('button', { type: 'button', onClick: () => props.onInspect('vhs') }, 'stub-vhs'),
         ce('button', { type: 'button', onClick: () => props.onInspect('arcade') }, 'stub-arcade'),
+        ce('button', { type: 'button', onClick: () => props.onArcadeInspect?.('snake') }, 'stub-arcade-snake'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(FIRST_TAPE_ID) }, 'stub-tape-001'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECOND_TAPE_ID) }, 'stub-tape-002'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(THIRD_TAPE_ID) }, 'stub-tape-003'),
+        ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECRET_BOX_ID) }, 'stub-box'),
       );
     },
   };
@@ -116,7 +119,7 @@ function completedStory(extra: { box?: boolean; restored?: boolean } = {}): void
   });
 }
 
-function savedState(): { introCompleted: boolean; chosenEnding: string | null; collectedTapes: string[] } {
+function savedState(): { introCompleted: boolean; chosenEnding: string | null; collectedTapes: string[]; collectedSecrets: string[] } {
   return JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}');
 }
 
@@ -228,6 +231,59 @@ describe('VHS shelf and Archive 09', () => {
     expect(screen.getByText('ARCHIVE-09')).toBeTruthy();
   });
 
+  it('collects Tape 02 once chapter 1 is finished, the moment its onWorldPropInteract id is reported', () => {
+    seedRun({
+      collectedTapes: [FIRST_TAPE_ID],
+      discoveredClues: [FIRST_CLUE_ID, SECOND_CLUE_ID],
+      completedArcades: [SNAKE_GAME_ID],
+      capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`],
+    });
+    renderApp();
+    fireEvent.click(screen.getByText('stub-tape-002'));
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID, SECOND_TAPE_ID]);
+  });
+
+  it('collects Tape 03 once chapter 2 is finished, the moment its onWorldPropInteract id is reported', () => {
+    seedRun({
+      collectedTapes: [FIRST_TAPE_ID, SECOND_TAPE_ID],
+      discoveredClues: [FIRST_CLUE_ID, SECOND_CLUE_ID, THIRD_CLUE_ID],
+      completedArcades: [SNAKE_GAME_ID, SHADOW_FIGHT_GAME_ID],
+      capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`, `${SECOND_TAPE_ID}:${SECOND_TAPE_ID}-memory`],
+    });
+    renderApp();
+    fireEvent.click(screen.getByText('stub-tape-003'));
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID]);
+  });
+
+  it('collects the FOR J. box once every cabinet and all three Polaroids are done', () => {
+    completedStory({ box: false, restored: false });
+    renderApp();
+    fireEvent.click(screen.getByText('stub-box'));
+    expect(savedState().collectedSecrets).toEqual([SECRET_BOX_ID]);
+  });
+
+  it('chains a tape pickup straight into opening the VCR, closing it with Escape, and opening it again with no stuck state (task 37.1)', () => {
+    vi.useFakeTimers();
+    seedRun();
+    renderApp();
+    // Pick up Tape 01 (a fast, non-blocking world interaction), then immediately open the VCR, as a
+    // player chaining a pickup into a station interaction in rapid succession would.
+    fireEvent.click(screen.getByText('stub-tape-001'));
+    fireEvent.click(screen.getByText('stub-vhs'));
+    expect(world.inputEnabled).toBe(false);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    // Escape closes it: WASD/the world regain input immediately, with no reload and no leftover timers.
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(world.inputEnabled).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('.world-wrapper'));
+    // The very next station interaction fires immediately: nothing from the pickup or the first VCR
+    // visit left E, the hand gesture or the station panel stuck.
+    fireEvent.click(screen.getByText('stub-vhs'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(world.inputEnabled).toBe(false);
+  });
+
   it('closes an arcade with Escape and returns focus to the world', () => {
     seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID], capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`] });
     renderApp();
@@ -236,6 +292,34 @@ describe('VHS shelf and Archive 09', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(document.querySelector('.world-wrapper'));
+  });
+
+  it('pressing E on one unlocked cabinet with a token inserts the coin and opens that game directly, with no picker menu', () => {
+    vi.useFakeTimers();
+    seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID], capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`], arcadeTokens: 1 });
+    renderApp();
+    fireEvent.click(screen.getByText('stub-arcade-snake'));
+    act(() => vi.advanceTimersByTime(650));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-label')).toBe('SNAKE.EXE');
+    // The cabinet picker list (every cabinet with its own lock status) is never shown.
+    expect(screen.queryByText('ARCADE / MÓDULO 02', { exact: false })).toBeNull();
+    expect(screen.getByRole('img', { name: /manzanas/i })).toBeTruthy();
+  });
+
+  it('pressing E on a locked cabinet shows the lock notice instead of opening any game', () => {
+    seedRun({ arcadeTokens: 1 });
+    renderApp();
+    fireEvent.click(screen.getByText('stub-arcade-snake'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.querySelector('.hud-status')?.textContent).toMatch(/RECREATIVA BLOQUEADA/);
+  });
+
+  it('pressing E on an unlocked cabinet with no tokens shows the no-tokens notice', () => {
+    seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID], capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`], arcadeTokens: 0 });
+    renderApp();
+    fireEvent.click(screen.getByText('stub-arcade-snake'));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

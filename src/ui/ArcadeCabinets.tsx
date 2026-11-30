@@ -295,7 +295,7 @@ function DeadGame({ language, onWin, onLose }: GameProps) {
  * and a development build can also record a quick win. Each win reports the real game id.
  */
 export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3, arcadeFailures = {}, autoStartGameId = null, onStart, onLose, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(autoStartGameId);
   const [coinPulse, setCoinPulse] = useState(false);
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -319,8 +319,10 @@ export function ArcadeCabinets({ language, unlocked, completed, arcadeTokens = 3
     if (event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
-    if (selected !== null) setSelected(null);
-    else onClose();
+    if (selected !== null) {
+      setSelected(null);
+      onClose();
+    } else onClose();
   }
 
   function handleLose(gameId: string): void {

@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Group, Mesh } from 'three';
 import { Vector3 } from 'three';
 
-export type HandAction = 'idle' | 'search' | 'tape-pickup' | 'vcr' | 'vcr-eject' | 'coin';
+export type HandAction = 'idle' | 'search' | 'tape-pickup' | 'token-pickup' | 'vcr' | 'vcr-eject' | 'coin';
 
 interface FirstPersonHandProps {
   action: HandAction;
@@ -14,6 +14,7 @@ interface FirstPersonHandProps {
 export const HAND_ACTION_DURATION_MS: Readonly<Record<Exclude<HandAction, 'idle'>, number>> = {
   search: 450,
   'tape-pickup': 450,
+  'token-pickup': 400,
   vcr: 650,
   'vcr-eject': 650,
   coin: 650,
@@ -90,7 +91,7 @@ export function FirstPersonHand({ action, nonce, reducedDistortion = false }: Fi
       camera.position.copy(cameraBaseRef.current).addScaledVector(cameraDirectionRef.current, approach * 0.09);
     }
 
-    const targetX = action === 'coin' ? 0.16 : action === 'search' ? 0.1 : action === 'tape-pickup' ? 0.08 : 0.02;
+    const targetX = action === 'coin' ? 0.16 : action === 'search' ? 0.1 : action === 'tape-pickup' ? 0.08 : action === 'token-pickup' ? 0.06 : 0.02;
     const targetY = action === 'vcr' || action === 'vcr-eject' ? -0.28 : -0.32;
     hand.position.set(0.24 + (targetX - 0.24) * movement, -0.2 + (targetY + 0.2) * movement, -0.58 - movement * 0.18);
     hand.rotation.set(-0.22 - movement * 0.22, 0.14 - movement * 0.2, 0.12 - movement * 0.4);

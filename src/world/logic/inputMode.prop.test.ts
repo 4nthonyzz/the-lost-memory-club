@@ -87,6 +87,45 @@ describe('E on a prop while suspended by inputEnabled=false', () => {
   });
 });
 
+describe('chained interactions never leave E stuck down (task 37.1)', () => {
+  it('a token pickup followed by the App closing a modal (EXTERNAL_ENABLED false then true) releases the guard, so the very next E on a different prop still fires', () => {
+    const active = reduceMode(initialModeState(true), { type: 'LOCK_ACQUIRED' }).state;
+    // E on the token is pressed, but its KEY_UP never arrives: focus moved to an overlay (e.g. the tape
+    // shelf opened right after the pickup), which is exactly what EXTERNAL_ENABLED(false) models.
+    const picked = reduceMode(active, propE('token-couch')).state;
+    expect(picked.eRepeatGuard).toBe(true);
+    const closed = reduceMode(picked, { type: 'EXTERNAL_ENABLED', value: false } as ModeEvent).state;
+    const reopened = reduceMode(closed, { type: 'EXTERNAL_ENABLED', value: true } as ModeEvent).state;
+    expect(reopened.eRepeatGuard).toBe(false);
+    // E on a completely different prop (the VCR tape) now fires on the very first press, not swallowed
+    // by a guard left over from the token pickup.
+    const r = reduceMode(reopened, propE(FIRST_TAPE_ID_FOR_TEST));
+    expect(r.effects).toEqual([{ type: 'PROP_INTERACT', id: FIRST_TAPE_ID_FOR_TEST }]);
+  });
+
+  it('a prop pickup followed by a lost pointer lock (Esc, alt-tab) releases the guard before the player can press E again', () => {
+    const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    const picked = reduceMode(active, propE('filing-cabinet-a')).state;
+    expect(picked.eRepeatGuard).toBe(true);
+    const lost = reduceMode(picked, { type: 'LOCK_LOST' }).state;
+    expect(lost.eRepeatGuard).toBe(false);
+    const r = reduceMode(lost, propE('filing-cabinet-b'));
+    expect(r.effects).toEqual([{ type: 'PROP_INTERACT', id: 'filing-cabinet-b' }]);
+  });
+
+  it('a prop pickup followed by a window blur (tab switch) releases the guard, so a station E right after still inspects', () => {
+    const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    const picked = reduceMode(active, propE('couch')).state;
+    const blurred = reduceMode(picked, { type: 'WINDOW_BLUR_OR_HIDDEN' }).state;
+    expect(blurred.eRepeatGuard).toBe(false);
+    const r = reduceMode(blurred, stationE);
+    expect(r.effects.map((e) => e.type)).toEqual(['CALL_ON_INSPECT', 'RELEASE_POINTER_LOCK', 'CLEAR_INPUT']);
+  });
+});
+
+/** Any WorldTapeId works here; the guard-release path does not care which prop it targets. */
+const FIRST_TAPE_ID_FOR_TEST = 'tape-001' as PropInteractableId;
+
 describe('station E is unchanged when targetKind is supplied', () => {
   it('matches the event without targetKind', () => {
     const s = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;

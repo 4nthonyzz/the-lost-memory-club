@@ -20,7 +20,7 @@ import {
 import type { CardPage } from './logic/archiveDocuments';
 import type { CardScroll } from './logic/inputState';
 import { INTERACTABLE_DEFS } from './layout/roomLayout';
-import type { InteractionTarget, InteractableDef, PropInteractableId, Vec2 } from './worldTypes';
+import type { ArcadeGameKind, InteractionTarget, InteractableDef, PropInteractableId, Vec2 } from './worldTypes';
 import { Effects } from './scene/Effects';
 import { countLampsOn } from './scene/lampCoupling';
 import { Lighting } from './scene/Lighting';
@@ -34,6 +34,7 @@ import { EndingCinematic } from './scene/EndingCinematic';
 
 export interface WorldSceneProps {
   onInspect: (station: StationId) => void;
+  onArcadeInspect?: (game: ArcadeGameKind) => void;
   onWorldPropInteract?: (id: PropInteractableId) => void;
   collectedWorldTokens?: readonly string[];
   availableWorldTapes?: readonly string[];
@@ -157,6 +158,7 @@ function playStationSfx(audio: WorldAudioEngine, id: StationId): void {
 
 function WorldInteractive({
   onInspect,
+  onArcadeInspect,
   onWorldPropInteract,
   memoryShifted,
   inputEnabled,
@@ -280,11 +282,16 @@ function WorldInteractive({
   }, []);
   const inspectStation = useCallback(
     (id: StationId) => {
+      const targetAtPress = getTargetRef.current();
       closeCard(); // opening a station closes any open card
       playStationSfx(getAudio(), id);
+      if (id === 'arcade' && targetAtPress?.type === 'station' && targetAtPress.station.arcadeGame && onArcadeInspect) {
+        onArcadeInspect(targetAtPress.station.arcadeGame);
+        return;
+      }
       onInspect(id);
     },
-    [closeCard, onInspect, getAudio],
+    [closeCard, getAudio, onArcadeInspect, onInspect],
   );
   const onTargetChange = useCallback((t: InteractionTarget | null) => {
     setTarget(t);
@@ -419,7 +426,7 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, endingCinematic, onEndingCinematicDone }: WorldSceneProps) {
+export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, endingCinematic, onEndingCinematicDone }: WorldSceneProps) {
   const [webgl] = useState(hasWebgl);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -430,7 +437,7 @@ export function WorldScene({ onInspect, onWorldPropInteract, memoryShifted, inpu
   if (!webgl || failed) return fallback;
   return (
     <WorldErrorBoundary fallback={fallback}>
-      <WorldInteractive onInspect={onInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} onFail={fail} getAudio={getAudio} />
+      <WorldInteractive onInspect={onInspect} onArcadeInspect={onArcadeInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} onFail={fail} getAudio={getAudio} />
     </WorldErrorBoundary>
   );
 }

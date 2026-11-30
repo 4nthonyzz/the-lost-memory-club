@@ -266,11 +266,17 @@ describe('Resume_Action', () => {
 });
 
 describe('blur / hidden', () => {
-  it('clears input in every mode without changing mode', () => {
+  it('clears input in every mode without changing mode, and releases a stuck E repeat guard', () => {
     for (const s of [initialModeState(), active(), inspecting()]) {
       const r = reduceMode(s, { type: 'WINDOW_BLUR_OR_HIDDEN' });
-      expect(r.state).toBe(s);
+      expect(r.state).toStrictEqual({ ...s, eRepeatGuard: false });
       expect(r.effects).toEqual([{ type: 'CLEAR_INPUT' }]);
     }
+  });
+
+  it('releases an eRepeatGuard left stuck by a KEY_UP the browser swallowed (focus moved to an overlay button)', () => {
+    const s = { ...active(), eRepeatGuard: true };
+    const r = reduceMode(s, { type: 'WINDOW_BLUR_OR_HIDDEN' });
+    expect(r.state.eRepeatGuard).toBe(false);
   });
 });

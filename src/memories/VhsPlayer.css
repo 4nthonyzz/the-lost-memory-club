@@ -396,3 +396,5 @@
     grid-template-columns: 1fr;
   }
 }
+
+.vhs-player, .vhs-player__panel, .vhs-shelf { width: min(640px, 92vw); max-width: 100%; box-sizing: border-box; overflow-x: hidden; padding-left: 28px; padding-right: 28px; }

@@ -31,8 +31,8 @@ describe('arcade cabinets', () => {
   it('lists the three cabinets and explains why the locked ones are closed', () => {
     renderCabinets();
     expect(screen.getByText('SNAKE.EXE')).toBeTruthy();
-    expect(screen.getByText(/Locked: complete Tape 01 and capture Leo\u2019s Polaroid first/)).toBeTruthy();
-    expect(screen.getByText(/Locked: complete Tape 02 and capture Sam\u2019s Polaroid first/)).toBeTruthy();
+    expect(screen.getByText(/Cabinet locked — complete SNAKE\.EXE and collect Tape 02 first/)).toBeTruthy();
+    expect(screen.getByText(/Cabinet locked — complete SHADOW FIGHT and collect Tape 03 first/)).toBeTruthy();
     const playButtons = screen.getAllByRole('button', { name: 'Play' });
     expect((playButtons[0] as HTMLButtonElement).disabled).toBe(false);
     expect((playButtons[1] as HTMLButtonElement).disabled).toBe(true);

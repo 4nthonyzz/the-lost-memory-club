@@ -258,7 +258,7 @@ const EN: FlowStrings = {
     back: 'Back to the cabinets',
     done: 'Completed',
     ready: 'Ready',
-    lockedBy: (act) => act === 1 ? `Locked: watch Tape 01 and capture Maya\u2019s Polaroid first.` : act === 2 ? `Locked: complete Tape 01 and capture Leo\u2019s Polaroid first.` : `Locked: complete Tape 02 and capture Sam\u2019s Polaroid first.` ,
+    lockedBy: (act) => act === 1 ? `Cabinet locked \u2014 watch Tape 01 and capture Maya\u2019s Polaroid first.` : act === 2 ? `Cabinet locked \u2014 complete SNAKE.EXE and collect Tape 02 first.` : `Cabinet locked \u2014 complete SHADOW FIGHT and collect Tape 03 first.` ,
     help: {
       snake: 'Eat five apples. Arrows or WASD turn the snake. Walls and your own body end the run.',
       shadow: 'Repeat the shadow\u2019s stance with the arrows or WASD. A wrong key resets the round.',
@@ -287,7 +287,7 @@ const EN: FlowStrings = {
     apples: (eaten, goal) => `Apples: ${eaten} of ${goal}`,
     dial: 'Dial',
     tokens: (count) => `Tokens ready: ${count}/3`,
-    noTokens: 'Find the three tokens under the VHS shelf before playing again.',
+    noTokens: 'No arcade token. Search the filing cabinets or the red couch for another one.',
     failureHeading: '[ SIGNAL LOST // 31-09-98 ]',
     retry: 'Retry (Insert token)',
     failureLines: {
@@ -456,7 +456,7 @@ const ES: FlowStrings = {
     back: 'Volver a las recreativas',
     done: 'Completada',
     ready: 'Disponible',
-    lockedBy: (act) => act === 1 ? 'Bloqueada: reproduce la Cinta 01 y captura primero la Polaroid de Maya.' : act === 2 ? 'Bloqueada: completa la Cinta 01 y captura primero la Polaroid de Leo.' : 'Bloqueada: completa la Cinta 02 y captura primero la Polaroid de Sam.',
+    lockedBy: (act) => act === 1 ? 'Cabina bloqueada — reproduce la Cinta 01 y captura primero la Polaroid de Maya.' : act === 2 ? 'Cabina bloqueada — completa SNAKE.EXE y recoge primero la Cinta 02.' : 'Cabina bloqueada — completa SHADOW FIGHT y recoge primero la Cinta 03.',
     help: {
       snake: 'Come cinco manzanas. Las flechas o WASD giran la serpiente. Las paredes y tu propio cuerpo terminan la partida.',
       shadow: 'Repite la postura de la sombra con las flechas o WASD. Una tecla err\u00f3nea reinicia la ronda.',
@@ -485,7 +485,7 @@ const ES: FlowStrings = {
     apples: (eaten, goal) => `Manzanas: ${eaten} de ${goal}`,
     dial: 'Sinton\u00eda',
     tokens: (count) => `Fichas listas: ${count}/3`,
-    noTokens: 'Busca las tres fichas bajo el estante de VHS para volver a jugar.',
+    noTokens: 'No hay ficha de recreativa. Busca otra en los archivadores o en el sofá rojo.',
     failureHeading: '[ SEÑAL PERDIDA // 31-09-98 ]',
     retry: 'Reintentar (Insertar ficha)',
     failureLines: {

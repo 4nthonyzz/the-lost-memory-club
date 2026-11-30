@@ -89,7 +89,9 @@ export function reduceMode(s: ModeState, e: ModeEvent): ModeResult {
 
     case 'LOCK_LOST':
       if (s.mode === 'inspecting') return none(s);
-      return none({ ...s, mode: 'capturePending', pointerLocked: false });
+      // The matching KEY_UP for E can be lost along with the lock (e.g. the browser's own Esc). Releasing
+      // the repeat guard here keeps a fast prop interaction from leaving E "stuck down".
+      return none({ ...s, mode: 'capturePending', pointerLocked: false, eRepeatGuard: false });
 
     case 'LOCK_DENIED':
     case 'LOCK_UNSUPPORTED':
@@ -106,7 +108,10 @@ export function reduceMode(s: ModeState, e: ModeEvent): ModeResult {
       return externalEnabled(s, e.value);
 
     case 'WINDOW_BLUR_OR_HIDDEN':
-      return { state: s, effects: [{ type: 'CLEAR_INPUT' }] };
+      // A blur or a hidden tab can swallow the matching KEY_UP for E (focus moved to an overlay button,
+      // or the pointer lock was lost mid-interaction). Clearing the repeat guard here too means a chained
+      // pickup -> drawer -> tape -> VCR sequence never leaves E "stuck down" after an interruption.
+      return { state: { ...s, eRepeatGuard: false }, effects: [{ type: 'CLEAR_INPUT' }] };
 
     case 'KEY_DOWN':
       return keyDown(s, e);
@@ -117,15 +122,20 @@ function externalEnabled(s: ModeState, value: boolean): ModeResult {
   if (s.inputEnabled === value) return none(s);
   const first = s.inputEnabled === undefined;
   if (!value) {
+    // The App opened a modal (tape shelf, VCR, arcade cabinets...) right after a prop interaction. The
+    // guard is released here too, so a chained pickup -> open panel -> close panel sequence never leaves
+    // a stale eRepeatGuard from the interaction that opened the panel.
     return {
-      state: { ...s, inputEnabled: false, mode: 'inspecting', pointerLocked: false },
+      state: { ...s, inputEnabled: false, mode: 'inspecting', pointerLocked: false, eRepeatGuard: false },
       effects: [{ type: 'RELEASE_POINTER_LOCK' }, { type: 'CLEAR_INPUT' }],
     };
   }
   // value true: first supplied value changes nothing else; false -> true needs a later gesture.
   if (first) return none({ ...s, inputEnabled: true });
+  // The App just closed its modal: WASD, look and E must respond immediately, never still guarded by the
+  // key press that opened it.
   return {
-    state: { ...s, inputEnabled: true, mode: 'capturePending', pointerLocked: false },
+    state: { ...s, inputEnabled: true, mode: 'capturePending', pointerLocked: false, eRepeatGuard: false },
     effects: [{ type: 'CLEAR_INPUT' }, { type: 'FOCUS_CANVAS' }],
   };
 }

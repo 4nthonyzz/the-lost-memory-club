@@ -5,8 +5,9 @@
 
 /** Walking speed in world units per second (2.5 * 1.15 = 2.875, rounded to 2.88). */
 export const WALK_SPEED = 2.88;
-/** Radius of the Player's circular footprint, in world units. */
-export const PLAYER_RADIUS = 0.35;
+/** Radius of the Player's circular footprint, in world units. Narrowed from 0.35 m to 0.28 m (task 36.1)
+ * so the player clears both door jambs and every furniture-front walkway with comfortable margin. */
+export const PLAYER_RADIUS = 0.28;
 /** Maximum Player-to-Station distance for targeting, in world units. */
 export const INTERACTION_RANGE = 2.0;
 /** Maximum angle between camera forward and the direction to a Station, in degrees. */

@@ -2,6 +2,9 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import {
   FIRST_CLUE_ID,
   FIRST_TAPE_ID,
+  DEAD_FREQUENCY_GAME_ID,
+  SHADOW_FIGHT_GAME_ID,
+  SNAKE_GAME_ID,
   SECOND_TAPE_ID,
   THIRD_TAPE_ID,
   MEMORY_ID,
@@ -69,7 +72,7 @@ import { WorldScene } from './world/WorldScene';
 
 type Panel = StationId | 'ending' | 'memory' | 'member' | null;
 type ViewZoomPhase = ZoomTransitionPhase | 'held' | null;
-type WorldHandAction = 'idle' | 'search' | 'tape-pickup' | 'vcr' | 'vcr-eject' | 'coin';
+type WorldHandAction = 'idle' | 'search' | 'tape-pickup' | 'token-pickup' | 'vcr' | 'vcr-eject' | 'coin';
 
 /** -1 play screen, 0 to 2 opening sequence, 3 the world is running. */
 type IntroPhase = -1 | IntroPhaseIndex | 3;
@@ -147,6 +150,8 @@ export function App() {
   const arcadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const vhsExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tokenRespawnTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const handTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handAudioRef = useRef<ReturnType<typeof createActionAudio> | null>(null);
   const pendingTapeRef = useRef<TapeDefinition | null>(null);
   const exitStationRef = useRef<Panel>(null);
   const shellRef = useRef<HTMLElement | null>(null);
@@ -293,17 +298,48 @@ export function App() {
     shellRef.current?.querySelector<HTMLElement>('.world-wrapper')?.focus({ preventScroll: true });
   }
 
+  /**
+   * Cancels any pending hand-gesture timer and closes its AudioContext. Every path that forces `handAction`
+   * back to 'idle' outside of `triggerHand`'s own timeout (closing a panel, an arcade win/loss, a reset)
+   * calls this first, so a still-running pickup/search/VCR gesture can never fire its own stale 'idle' reset
+   * later and fight the next interaction's animation or audio.
+   */
+  function clearHandTimer(): void {
+    if (handTimerRef.current) {
+      window.clearTimeout(handTimerRef.current);
+      handTimerRef.current = null;
+    }
+    if (handAudioRef.current) {
+      handAudioRef.current.close();
+      handAudioRef.current = null;
+    }
+  }
+
   function triggerHand(action: Exclude<WorldHandAction, 'idle'>, duration = 450): void {
+    // Clear any pending hand timer first: rapid pickups (e.g. two tokens in a row) must not stack timers,
+    // keep old AudioContexts alive, or fight over `handAction`/`idle` resets on the main thread.
+    clearHandTimer();
     setHandAction(action);
     setHandNonce((value) => value + 1);
     const audio = createActionAudio();
-    if (!muted) audio.play(action === 'coin' ? 'coin' : action === 'search' ? 'clunk' : action === 'tape-pickup' ? 'tape-pickup' : 'vcr');
+    handAudioRef.current = audio;
+    if (!muted) {
+      audio.play(
+        action === 'coin' ? 'coin'
+        : action === 'search' ? 'clunk'
+        : action === 'tape-pickup' ? 'tape-pickup'
+        : action === 'token-pickup' ? 'tape-pickup'
+        : 'vcr',
+      );
+    }
     const coinDropTimer = action === 'coin' && !muted && !reducedDistortion
       ? window.setTimeout(() => audio.play('coin-drop'), 420)
       : null;
-    window.setTimeout(() => {
+    handTimerRef.current = window.setTimeout(() => {
       if (coinDropTimer !== null) window.clearTimeout(coinDropTimer);
       audio.close();
+      if (handAudioRef.current === audio) handAudioRef.current = null;
+      handTimerRef.current = null;
       setHandAction('idle');
     }, reducedDistortion ? 0 : duration);
   }
@@ -325,6 +361,8 @@ export function App() {
     for (const timer of tokenRespawnTimersRef.current.values()) clearTimeout(timer);
     tokenRespawnTimersRef.current.clear();
   }, []);
+
+  useEffect(() => clearHandTimer, []);
 
   function skipIntro() {
     dispatch({ type: 'INTRO_COMPLETED' });
@@ -400,6 +438,7 @@ export function App() {
     setZoomPhase(null);
     setZoomTarget(null);
     setPendingArcadeGameId(null);
+    clearHandTimer();
     setHandAction('idle');
     setStation(null);
     focusWorld();
@@ -407,6 +446,23 @@ export function App() {
   }
 
   /** The TV opens a menu of tapes already collected from the room; collecting always happens in the world. */
+  function handleArcadeInspect(kind: 'snake' | 'maze' | 'frequency'): void {
+    const gameId = kind === 'snake' ? SNAKE_GAME_ID : kind === 'maze' ? SHADOW_FIGHT_GAME_ID : DEAD_FREQUENCY_GAME_ID;
+    const link = ACT_LINKS.find((entry) => entry.gameId === gameId);
+    if (!link || !unlockedGames.includes(gameId)) {
+      setNotice('arcadeLocked');
+      setNoticeDetail(link ? flow.arcade.lockedBy(link.act) : flow.arcade.lockedBy(3));
+      window.setTimeout(focusWorld, 0);
+      return;
+    }
+    if (state.arcadeTokens < 1) {
+      setNotice('arcadeLocked');
+      setNoticeDetail(flow.arcade.noTokens);
+      window.setTimeout(focusWorld, 0);
+      return;
+    }
+    startArcade(gameId);
+  }
   function interact(next: StationId) {
     if (next === 'arcade') {
       if (unlockedGames.length === 0) {
@@ -489,7 +545,8 @@ export function App() {
     if (gameReducer(state, event) === state) return;
     dispatch(event);
     if (isToken) scheduleTokenRespawn(propId);
-    triggerHand('search');
+    // Picking up a brass token is a fast, non-blocking gesture: it never touches pointer lock, zoom or focus.
+    triggerHand(isToken ? 'token-pickup' : 'search', isToken ? 400 : 450);
     setNotice('worldSearch');
     const key = propId;
     setNoticeDetail(flow.world.searchFeedback[key] ?? (language === 'es' ? 'Encontraste algo bajo el polvo.' : 'You found something under the dust.'));
@@ -508,6 +565,7 @@ export function App() {
     dispatch({ type: 'ARCADE_STARTED', gameId });
     if (arcadeTimerRef.current) clearTimeout(arcadeTimerRef.current);
     arcadeTimerRef.current = window.setTimeout(() => {
+      clearHandTimer();
       setHandAction('idle');
       setZoomPhase('held');
       setStation('arcade');
@@ -526,6 +584,7 @@ export function App() {
       setPendingArcadeGameId(null);
       setZoomPhase(null);
       setZoomTarget(null);
+      clearHandTimer();
       setHandAction('idle');
       setStation(null);
       window.setTimeout(focusWorld, 0);
@@ -537,6 +596,7 @@ export function App() {
     setPendingArcadeGameId(null);
     setZoomPhase(null);
     setZoomTarget(null);
+    clearHandTimer();
     setHandAction('idle');
     setStation('memory');
   }
@@ -595,6 +655,7 @@ export function App() {
     if (vhsTimerRef.current) clearTimeout(vhsTimerRef.current);
     if (vhsExitTimerRef.current) clearTimeout(vhsExitTimerRef.current);
     if (arcadeTimerRef.current) clearTimeout(arcadeTimerRef.current);
+    clearHandTimer();
     for (const timer of tokenRespawnTimersRef.current.values()) clearTimeout(timer);
     tokenRespawnTimersRef.current.clear();
     setZoomTarget(null);
@@ -608,7 +669,9 @@ export function App() {
 
   const dialogTitle =
     station === 'vhs' ? shell.deck.title
-    : station === 'arcade' ? flow.arcade.heading
+    // Pressing E on one specific cabinet (pendingArcadeGameId) opens that game directly: the dialog
+    // name follows it, so it never reads the generic picker heading while no picker is shown.
+    : station === 'arcade' ? (pendingArcadeGameId ? cabinetLabel(pendingArcadeGameId, language) : flow.arcade.heading)
     : station === 'memory' ? (language === 'es' ? 'Recuerdo desbloqueado' : 'Memory unlocked')
     : station === 'member' ? (language === 'es' ? 'Credencial de socio' : 'Member card')
     : shell.progress.openEnding;
@@ -626,7 +689,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} endingCinematic={endingCinematic ?? undefined} onEndingCinematicDone={() => setEndingCinematic(null)} />
+          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} endingCinematic={endingCinematic ?? undefined} onEndingCinematicDone={() => setEndingCinematic(null)} />
         </div>
       )}
 
@@ -642,13 +705,12 @@ export function App() {
       )}
 
       {!showPlayScreen && (
-        <InventoryStrip language={language} tapeIds={state.collectedTapes.filter((id) => id !== MEMORY_ID)} arcadeTokens={state.arcadeTokens} />
-      )}
-
-      {!showPlayScreen && (
-        <div className="operator-badge" aria-label={flow.operator.cover}>
-          <span>{flow.operator.cover}</span>
-          <small>{flow.operator.role}</small>
+        <div className="hud-top-left">
+          <InventoryStrip language={language} tapeIds={state.collectedTapes.filter((id) => id !== MEMORY_ID)} arcadeTokens={state.arcadeTokens} />
+          <div className="operator-badge" aria-label={flow.operator.cover}>
+            <span>{flow.operator.cover}</span>
+            <small>{flow.operator.role}</small>
+          </div>
         </div>
       )}
 

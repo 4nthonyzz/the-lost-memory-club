@@ -6,6 +6,7 @@ import {
   MOUSE_SENSITIVITY,
   MOVE_SMOOTHING_LAMBDA,
   PITCH_LIMIT_DEG,
+  PLAYER_RADIUS,
   WALK_SPEED,
 } from './constants';
 import type { InputMode } from './inputMode';
@@ -93,7 +94,7 @@ describe('stepPlayer movement', () => {
     for (let n = 0; n < 60; n++) {
       pos = stepPlayer(input({ pos, keys: keys('forward'), colliders: [wall] })).pos;
     }
-    expect(pos.z).toBeGreaterThanOrEqual(-0.5 + 0.35 - 1e-9);
+    expect(pos.z).toBeGreaterThanOrEqual(-0.5 + PLAYER_RADIUS - 1e-9);
   });
 });
 
@@ -179,7 +180,7 @@ describe('stepPlayer smoothing', () => {
       );
       pos = r.pos;
       velocity = r.velocity;
-      expect(pos.x).toBeLessThanOrEqual(-0.35 + 1e-9);
+      expect(pos.x).toBeLessThanOrEqual(-PLAYER_RADIUS + 1e-9);
     }
   });
 
@@ -241,7 +242,7 @@ describe('stepPlayer smoothing', () => {
       const r = stepPlayer(input({ pos, velocity, keys: keys('forward'), colliders: [wall], dt: 1 / 60 }));
       pos = r.pos;
       velocity = r.velocity;
-      expect(pos.z).toBeGreaterThanOrEqual(-0.5 + 0.35 - 1e-9);
+      expect(pos.z).toBeGreaterThanOrEqual(-0.5 + PLAYER_RADIUS - 1e-9);
     }
     expect(velocity.z).toBeGreaterThanOrEqual(-1e-9);
   });

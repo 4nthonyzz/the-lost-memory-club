@@ -699,7 +699,10 @@
 .world-prompt, .world-message, .world-controls-body, .world-panel-notice .world-chip, .world-keyboard-look, .world-notes .world-chip, .world-audio-button { border: 1px solid #526573; background: rgba(9, 13, 22, .92); color: #edf7f5; font-size: 15px; line-height: 1.35; box-shadow: 0 3px 18px rgba(0, 0, 0, .28); }
 .world-controls-toggle { font-size: 15px; }
 .world-controls-body { min-width: min(300px, calc(100vw - 28px)); padding: 10px 12px; }
-.world-notes .world-chip, .world-audio-button { padding: 8px 12px; }
+.world-controls-body { min-width: min(300px, calc(100vw - 32px)); max-width: 310px; padding: 10px 12px; }
+.world-controls { left: 16px; bottom: 72px; max-width: 310px; font-size: 13px; }
+.world-prompt-region { bottom: 18px; width: min(720px, calc(100% - 32px)); }
+.world-message-region { bottom: 74px; width: min(720px, calc(100% - 32px)); }
 
 .world-hand-cue {
   position: absolute;

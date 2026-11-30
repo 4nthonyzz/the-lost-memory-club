@@ -221,7 +221,13 @@ const TAPE_POSITIONS: Readonly<Record<WorldTapeId, [number, number, number]>> = 
   [THIRD_TAPE_ID]: [-1.25, 1.58, -3.30],
 }
 
-/** A visible upright cassette on the shelf lip. One shared 12-triangle box carries the emissive label face. */
+/**
+ * A visible cassette resting flat on the shelf lip, label face up, like a real VHS laid on its back
+ * (task 36.1: it previously stood on end like a book, rotated only around Y). One shared 12-triangle box
+ * carries the emissive label face. The box geometry's local +z face (the label, material index 4 in the
+ * standard BoxGeometry group order [+x,-x,+y,-y,+z,-z]) is turned to face world +y by the +90 deg X
+ * rotation, applied after the existing Y yaw that keeps the tape's long axis aligned along the shelf run.
+ */
 function PhysicalTape({ id, position, active }: { id: WorldTapeId; position: [number, number, number]; active: boolean }) {
   const groupRef = useRef<Group>(null)
   useFrame(() => {
@@ -237,7 +243,7 @@ function PhysicalTape({ id, position, active }: { id: WorldTapeId; position: [nu
     materials.tapeBlack,
   ]
   return (
-    <group ref={groupRef} position={position} rotation={[0, westShelf ? Math.PI / 2 : 0, 0]}>
+    <group ref={groupRef} position={position} rotation={[Math.PI / 2, westShelf ? Math.PI / 2 : 0, 0]}>
       <mesh castShadow geometry={geometries.box} scale={[0.12, 0.16, 0.035]} material={faceMaterials} />
     </group>
   )

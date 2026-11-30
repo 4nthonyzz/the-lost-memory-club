@@ -719,7 +719,7 @@
 @keyframes intro-wake { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 
 /* -- Story HUD: objective, hint, top-right actions, reset confirmation ---------------------- */
-.hud-top-center { position: absolute; z-index: 6; top: 14px; left: 50%; display: grid; gap: 8px; width: min(620px, calc(100% - 40px)); transform: translateX(-50%); justify-items: center; }
+.hud-top-center { position: absolute; z-index: 6; top: 14px; left: 50%; display: grid; gap: 8px; width: max(260px, min(540px, calc(100vw - 620px))); max-width: max(260px, min(540px, calc(100vw - 620px))); transform: translateX(-50%); justify-items: center; }
 .hud-objective { position: static; max-width: 100%; padding: 7px 14px; border: 1px solid rgba(145, 219, 212, .42); border-radius: 999px; background: rgba(5, 10, 18, .78); color: #e8edf5; font: 700 12px/1.35 ui-monospace, monospace; text-align: center; pointer-events: none; }
 .hud-hint { position: static; max-width: 100%; padding: 6px 10px; border-radius: 6px; background: rgba(5, 10, 18, .7); color: #cfd8e6; font: 12px/1.35 ui-monospace, monospace; text-align: center; pointer-events: none; }
 .run-actions { position: absolute; z-index: 7; top: 14px; right: 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: min(460px, calc(100% - 28px)); }
@@ -772,6 +772,13 @@
 .deck-shelf__empty-screen span { max-width: 42ch; padding: 0 14px; font: 14px/1.25 'VT323', 'IBM Plex Mono', ui-monospace, monospace; }
 .deck-shelf__key-hint { color: #718691; }
 
+/* Final VCR containment: the modal and every deck child stay inside the viewport. */
+.modal-dialog, .deck-shelf, .vhs-player, .deck-shelf--crt { width: min(640px, 92vw); max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+.deck-shelf, .vhs-player { padding: 24px 28px; }
+.deck-shelf--crt { width: min(640px, 92vw); max-width: 100%; margin-left: 0; margin-right: 0; left: 50%; transform: translateX(-50%); }
+.deck-shelf--crt .deck-shelf__display { min-width: 0; flex-wrap: wrap; }
+.deck-shelf--crt .deck-shelf__display-title, .deck-shelf--crt .deck-shelf__intro, .deck-shelf__key-hint { overflow-wrap: anywhere; }
+
 .deck-shelf__item--replay { color: #c9b98f; }
 
 /* -- Arcade cabinets and mini games --------------------------------------------------------- */
@@ -815,13 +822,16 @@
 .play-screen__casefile strong { color: #ffd979; font-size: 11px; }
 .play-screen__casefile span { color: #a9d5d0; }
 .play-screen__casefile small { color: #a8a7ac; font: 10px Georgia, serif; line-height: 1.35; }
-.operator-badge { position: absolute; z-index: 7; top: 78px; left: 14px; display: grid; gap: 3px; max-width: min(420px, calc(100% - 28px)); padding: 7px 10px; border-left: 2px solid #c8942a; background: rgba(5, 10, 18, .76); color: #ffd27a; font: 700 9px ui-monospace, monospace; letter-spacing: .08em; }
+.hud-top-left { position: absolute; z-index: 7; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 10px; max-width: 280px; }
+.hud-top-left .inventory-strip,
+.hud-top-left .operator-badge { position: static; top: auto; left: auto; z-index: auto; max-width: 100%; }
+.operator-badge { display: grid; gap: 3px; padding: 7px 10px; border-left: 2px solid #c8942a; background: rgba(5, 10, 18, .76); color: #ffd27a; font: 700 9px ui-monospace, monospace; letter-spacing: .08em; }
 .operator-badge small { color: #a9d5d0; font: 10px ui-monospace, monospace; letter-spacing: 0; }
 .intro-operator { position: absolute; left: 50%; bottom: 21%; z-index: 2; transform: translateX(-50%); width: min(620px, calc(100vw - 48px)); margin: 0; color: #b7d6d1; font: 11px ui-monospace, monospace; line-height: 1.45; text-align: center; }
 .ending-cinematic-copy { position: fixed; left: 50%; bottom: 8%; z-index: 135; display: grid; gap: 8px; width: min(760px, calc(100vw - 36px)); transform: translateX(-50%); padding: 12px 16px; border-left: 2px solid #d8a84b; background: rgba(3, 5, 10, .72); color: #f7e0ad; text-align: center; font: 12px Georgia, serif; line-height: 1.45; pointer-events: none; }
 .ending-cinematic-copy strong { font: 800 13px ui-monospace, monospace; }
 .ending-cinematic-copy span { color: #a9d5d0; font: 10px ui-monospace, monospace; }
-.inventory-strip { position: absolute; z-index: 7; top: 14px; left: 14px; display: grid; gap: 5px; max-width: min(430px, calc(100% - 28px)); padding: 8px 10px; border: 1px solid rgba(145, 219, 212, .38); border-radius: 7px; background: rgba(5, 10, 18, .82); color: #d9e7e3; font: 10px ui-monospace, monospace; box-shadow: 0 0 14px rgba(65, 189, 177, .08); }
+.inventory-strip { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid rgba(145, 219, 212, .38); border-radius: 7px; background: rgba(5, 10, 18, .82); color: #d9e7e3; font: 10px ui-monospace, monospace; box-shadow: 0 0 14px rgba(65, 189, 177, .08); }
 .inventory-strip__title { color: #ffd27a; font-size: 9px; letter-spacing: .14em; }
 .inventory-strip__group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .inventory-strip__label { color: #93a5ad; }
@@ -830,7 +840,7 @@
 .inventory-strip__tokens { color: #88e9d2; }
 
 /* -- High-contrast world HUD -------------------------------------------------------------- */
-.hud-top-center { width: min(700px, calc(100% - 32px)); gap: 9px; }
+.hud-top-center { width: max(260px, min(700px, calc(100vw - 620px))); max-width: max(260px, min(700px, calc(100vw - 620px))); gap: 9px; }
 .hud-objective, .hud-hint { border: 1px solid #526573; background: rgba(9, 13, 22, .92); color: #edf7f5; font-size: 15px; line-height: 1.35; box-shadow: 0 3px 18px rgba(0, 0, 0, .28); }
 .hud-objective { padding: 9px 16px; }
 .hud-hint { padding: 8px 12px; }

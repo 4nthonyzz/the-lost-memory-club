@@ -73,10 +73,19 @@ function prop(
 const BOUNDS: Aabb = box(-5, 9.3, -4, 4);
 const WALL_THICKNESS = 0.3;
 
-/** Frame jamb width on each side of a door opening. */
-const JAMB = 0.15;
+/**
+ * Frame jamb width on each side of a door opening. Narrowed from 0.15 m (task 36.1: the former 1.2 m-wide
+ * opening with a 0.35 m player radius left only a 0.5 m clear band at the centre and pinched to 0 m exactly
+ * at the jamb edges, so the player visibly caught on the frame when not walking dead-centre).
+ */
+const JAMB = 0.1;
+/** Door opening width, in metres. Widened from 1.2 m to 1.6 m (task 36.1) so a 0.28 m-radius player keeps
+ * clearance well past both jambs across the whole opening, not only at its midpoint. */
+const DOOR_OPENING_WIDTH = 1.6;
 
-function door(id: string, z0: number, z1: number): DoorDef {
+function door(id: string, zMid: number): DoorDef {
+  const z0 = zMid - DOOR_OPENING_WIDTH / 2;
+  const z1 = zMid + DOOR_OPENING_WIDTH / 2;
   return Object.freeze({
     id,
     opening: box(5 - 0.15, 5.3 + 0.15, z0, z1),
@@ -85,16 +94,18 @@ function door(id: string, z0: number, z1: number): DoorDef {
   });
 }
 
-const DOORS: readonly DoorDef[] = Object.freeze([door('door-east-north', -1.8, -0.6), door('door-east-south', 0.6, 1.8)]);
+/** Door midpoints unchanged (-1.15 and 1.15, was -1.2 and 1.2): the extra 0.4 m of opening width is split evenly
+ * around the former centre, so the arcade cabinet anchors and lanes further east are untouched. */
+const DOORS: readonly DoorDef[] = Object.freeze([door('door-east-north', -1.15), door('door-east-south', 1.15)]);
 
 /** Wall Colliders: main room, east wall segments between the doors, Arcade_Area walls. */
 const WALLS: readonly Aabb[] = Object.freeze([
   box(-5 - WALL_THICKNESS, 5 + WALL_THICKNESS, -4 - WALL_THICKNESS, -4), // north
   box(-5 - WALL_THICKNESS, 5 + WALL_THICKNESS, 4, 4 + WALL_THICKNESS), // south
   box(-5 - WALL_THICKNESS, -5, -4, 4), // west
-  box(5, 5.3, -4, -1.95), // east, north of door 1
-  box(5, 5.3, -0.45, 0.45), // east, pillar between the doors
-  box(5, 5.3, 1.95, 4), // east, south of door 2
+  box(5, 5.3, -4, -2.05), // east, north of door 1
+  box(5, 5.3, -0.25, 0.25), // east, pillar between the doors (narrowed from 0.9 m to 0.5 m, task 36.1)
+  box(5, 5.3, 2.05, 4), // east, south of door 2
   box(5.3, 9.6, -2.3, -2), // Arcade_Area north
   box(5.3, 9.6, 2, 2.3), // Arcade_Area south
   box(9.3, 9.6, -2, 2), // Arcade_Area east
