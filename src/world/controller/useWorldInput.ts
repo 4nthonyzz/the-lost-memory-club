@@ -261,6 +261,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
       const targetKind = current === null ? null : current.type;
       const targetPropId = current !== null && current.type === 'prop' ? current.prop.id : null;
       const targetIsCollectible = current !== null && current.type === 'prop' && isCollectibleKind(current.prop.kind);
+      const targetIsVhsStation = current !== null && current.type === 'station' && current.station.id === 'vhs';
       // keydown is a valid activation gesture (Enter or E on the capture overlay).
       dispatch(
         {
@@ -273,6 +274,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
           targetKind,
           targetPropId,
           targetIsCollectible,
+          targetIsVhsStation,
           cardOpen: role === 'interact' || isPageKey ? cardOpen : false,
         },
         true,

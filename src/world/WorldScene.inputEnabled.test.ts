@@ -84,13 +84,15 @@ function setup(inputEnabled?: boolean) {
 }
 
 const pressE = (el: HTMLElement) => fireEvent.keyDown(el, { code: 'KeyE', key: 'e' });
+// F opens the VHS Station (task 43).
+const pressF = (el: HTMLElement) => fireEvent.keyDown(el, { code: 'KeyF', key: 'f' });
 const pressEnter = (el: HTMLElement) => fireEvent.keyDown(el, { code: 'Enter', key: 'Enter' });
 
 describe('WorldScene inputEnabled (jsdom)', () => {
-  it('prop absent: E with a target inspects and shows the default panel notice', () => {
+  it('prop absent: F on the VHS Station inspects and shows the default panel notice', () => {
     h.target = 'vhs';
     const s = setup();
-    pressE(s.wrapper());
+    pressF(s.wrapper());
     expect(s.onInspect).toHaveBeenCalledTimes(1);
     expect(s.onInspect).toHaveBeenCalledWith('vhs');
     expect(s.hasNotice()).toBe(true);
@@ -213,3 +215,4 @@ describe('WorldScene inputEnabled (jsdom)', () => {
     expect(s.onInspect).not.toHaveBeenCalled();
   });
 });
+

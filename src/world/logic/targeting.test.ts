@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { COLLIDERS, INTERACTABLE_DEFS, PROP_INTERACTION_RANGE, ROOM, STATION_DEFS, reachableCells } from '../layout/roomLayout';
 import type { Aabb, InteractableDef, StationDef } from '../worldTypes';
 import { INTERACTION_CONE_DEG, INTERACTION_RANGE } from './constants';
-import { segmentIntersectsAabb, selectInteractionStation, selectInteractionTarget, selectInteractionTargetAll } from './targeting';
+import {
+  COLLECTIBLE_CONE_DEG,
+  COLLECTIBLE_RANGE_M,
+  segmentIntersectsAabb,
+  selectInteractionStation,
+  selectInteractionTarget,
+  selectInteractionTargetAll,
+} from './targeting';
 
 // Player at origin, yaw 0 looks toward -z.
 const ORIGIN = { x: 0, z: 0 };
@@ -161,8 +168,11 @@ describe('selectInteractionTargetAll (stations and world-local props, task 23.2)
 describe('room layout interactables (task 23.2)', () => {
   const cells = reachableCells(ROOM.start);
   const reachable = (x: number, z: number) => cells.some((c) => Math.abs(c.x - x) < 1e-6 && Math.abs(c.z - z) < 1e-6);
+  // Task 43.1: tokens now get the same comfortable 2.2 m / 75 deg detection as tapes and the FOR J. box
+  // (previously a 0.35 m hard limit), so this describe block's notes/lamps/stations checks exclude every
+  // collectible kind, same as it already excluded tape and box, to stay about what it actually tests.
   const pick = (pos: { x: number; z: number }, yaw: number, shifted = false) =>
-    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box'), COLLIDERS, undefined, shifted);
+    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box' && d.kind !== 'token'), COLLIDERS, undefined, shifted);
   const propId = (t: ReturnType<typeof pick>) => (t?.type === 'prop' ? t.prop.id : null);
   const stationId = (t: ReturnType<typeof pick>) => (t?.type === 'station' ? t.station.id : null);
 
@@ -276,8 +286,10 @@ describe('room layout interactables (task 23.2)', () => {
 describe('readable notes in the room layout (task 24.2)', () => {
   const cells = reachableCells(ROOM.start);
   const reachable = (x: number, z: number) => cells.some((c) => Math.abs(c.x - x) < 1e-6 && Math.abs(c.z - z) < 1e-6);
+  // Task 43.1: excludes every collectible kind (token included, same as tape and box), so a nearby coin's
+  // now-wider detection radius never steals the target from the note this block is actually testing.
   const pick = (pos: { x: number; z: number }, yaw: number, shifted = false) =>
-    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box'), COLLIDERS, undefined, shifted);
+    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS.filter((d) => d.kind !== 'tape' && d.kind !== 'box' && d.kind !== 'token'), COLLIDERS, undefined, shifted);
   const label = (t: ReturnType<typeof pick>) => (t === null ? null : t.type === 'prop' ? t.prop.id : `station:${t.station.id}`);
   const def = (id: string) => INTERACTABLE_DEFS.find((d) => d.id === id)!;
 
@@ -426,6 +438,11 @@ describe('record player on the south-wall Hi-Fi table (tasks 33.1, 34.1)', () =>
     expect(STATION_DEFS.some((s) => (s.id as string) === def.id)).toBe(false);
   });
 
+  // Task 43.1: token-couch now gets the same comfortable 2.2 m / 75 deg detection as every other
+  // collectible, so it is excluded here too, same as tape and box already were, to keep testing the
+  // record player and not an unrelated nearby coin.
+  const noTokens = INTERACTABLE_DEFS.filter((d) => d.kind !== 'token');
+
   it.each([
     [{ x: -1.5, z: 2.6 }, 0.95],
     [{ x: -2, z: 2.1 }, 1.54],
@@ -433,7 +450,7 @@ describe('record player on the south-wall Hi-Fi table (tasks 33.1, 34.1)', () =>
   ] as const)('is selected from the reachable cell %j in front of it (%s m)', (pos, _distance) => {
     expect(reachable(pos.x, pos.z)).toBe(true);
     expect(Math.hypot(def.anchor.x - pos.x, def.anchor.z - pos.z)).toBeLessThanOrEqual(2.2);
-    expect(label(pick(pos, yawToward(pos, def.anchor)))).toBe('record-player');
+    expect(label(pick(pos, yawToward(pos, def.anchor), noTokens))).toBe('record-player');
   });
 
   it('is also selected when aiming at the crate end of the table: the line-of-sight box is the whole 1.25 m table, crate end included', () => {
@@ -445,10 +462,10 @@ describe('record player on the south-wall Hi-Fi table (tasks 33.1, 34.1)', () =>
     expect(crateEnd.z).toBeLessThan(body.box.maxZ);
     const pos = { x: -1.7, z: 2.4 };
     expect(reachable(pos.x, pos.z)).toBe(true);
-    expect(label(pick(pos, yawToward(pos, crateEnd)))).toBe('record-player');
+    expect(label(pick(pos, yawToward(pos, crateEnd), noTokens))).toBe('record-player');
     // The far (east) end of the table as well.
     const eastEnd = { x: -0.95, z: 3.8 };
-    expect(label(pick({ x: -1.2, z: 2.4 }, yawToward({ x: -1.2, z: 2.4 }, eastEnd)))).toBe('record-player');
+    expect(label(pick({ x: -1.2, z: 2.4 }, yawToward({ x: -1.2, z: 2.4 }, eastEnd), noTokens))).toBe('record-player');
   });
 
   it('is not selected beyond 2.2 m, when looking away, or from its old north-wall spot', () => {
@@ -500,8 +517,12 @@ describe('floor loudspeaker beside the two-tier console does not disturb targeti
   const withoutSpeaker = COLLIDERS.filter((c) => c !== speaker.box);
   const def = INTERACTABLE_DEFS.find((d) => d.id === 'record-player')!;
   const body = ROOM.props.find((p) => p.id === 'record-player')!;
-  const pick = (pos: { x: number; z: number }, yaw: number, colliders: readonly Aabb[] = COLLIDERS) =>
-    selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS, colliders);
+  // Task 43.1: token-couch's detection is now a comfortable 2.2 m / 75 deg, same as every other
+  // collectible, so it is excluded by default here too (same as the equivalent record-player block
+  // above), to keep testing the speaker's effect on line of sight and not an unrelated nearby coin.
+  const noTokens = INTERACTABLE_DEFS.filter((d) => d.kind !== 'token');
+  const pick = (pos: { x: number; z: number }, yaw: number, colliders: readonly Aabb[] = COLLIDERS, defs: readonly InteractableDef[] = noTokens) =>
+    selectInteractionTargetAll(pos, yaw, STATION_DEFS, defs, colliders);
   const label = (t: ReturnType<typeof pick>) => (t === null ? null : t.type === 'prop' ? t.prop.id : `station:${t.station.id}`);
   const yawToward = (from: { x: number; z: number }, to: { x: number; z: number }) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
@@ -556,5 +577,50 @@ describe('floor loudspeaker beside the two-tier console does not disturb targeti
       expect(label(pick(pos, yaw))).toBe(label(pick(pos, yaw, withoutSpeaker)));
       expect(label(pick(pos, yaw))).not.toBeNull();
     }
+  });
+});
+
+/**
+ * Task 43.1: F's comfortable detection on collectibles (a token, a tape, the FOR J. box). A token used to
+ * be capped at a hard 0.35 m regardless of its own declared 2.2 m range, so standing in front of a coin at
+ * a natural distance could still miss it. Tapes and the FOR J. box already honoured their own range/cone;
+ * this only raises the floor to COLLECTIBLE_RANGE_M / COLLECTIBLE_CONE_DEG for every collectible kind.
+ */
+describe('collectible detection for F: 2.2 m range, 75 deg cone, for every token/tape/box (task 43.1)', () => {
+  const tokenCouch = INTERACTABLE_DEFS.find((d) => d.id === 'token-couch')!;
+
+  it('exports the comfortable range and cone constants used by the collectible branch', () => {
+    expect(COLLECTIBLE_RANGE_M).toBe(2.2);
+    expect(COLLECTIBLE_CONE_DEG).toBe(75);
+  });
+
+  it('selects a token from 2 m away, well past the old 0.35 m hard limit, straight ahead in the cone', () => {
+    const anchor = tokenCouch.anchor;
+    const pos = { x: anchor.x, z: anchor.z + 2 };
+    const yaw = 0; // looks toward -z, straight at the token
+    const result = selectInteractionTargetAll(pos, yaw, [], [tokenCouch], []);
+    expect(result?.type).toBe('prop');
+    expect(result?.type === 'prop' ? result.prop.id : null).toBe('token-couch');
+  });
+
+  it('still rejects a token just past 2.2 m', () => {
+    const anchor = tokenCouch.anchor;
+    const pos = { x: anchor.x, z: anchor.z + 2.25 };
+    const result = selectInteractionTargetAll(pos, 0, [], [tokenCouch], []);
+    expect(result).toBeNull();
+  });
+
+  it('accepts a token up to the 75 deg half-angle off dead-ahead (same convention as every other cone in this module), and rejects it just past that', () => {
+    const anchor = tokenCouch.anchor;
+    const distance = 2;
+    const pos = { x: anchor.x, z: anchor.z + distance };
+    // 74 degrees off dead-ahead is still inside the 75 deg half-angle cone.
+    const insideYaw = (74 * Math.PI) / 180;
+    const inside = selectInteractionTargetAll(pos, insideYaw, [], [tokenCouch], []);
+    expect(inside?.type === 'prop' ? inside.prop.id : null).toBe('token-couch');
+    // 76 degrees is just past the 75 deg half-angle cone.
+    const outsideYaw = (76 * Math.PI) / 180;
+    const outside = selectInteractionTargetAll(pos, outsideYaw, [], [tokenCouch], []);
+    expect(outside).toBeNull();
   });
 });

@@ -139,15 +139,14 @@ export function propPromptText(id: PropInteractableId, lampOn: Readonly<Record<L
   }
   if (id === 'filing-cabinet-a' || id === 'filing-cabinet-b') return language === 'es' ? 'Pulsa E para buscar en el archivador' : 'Press E to search the filing cabinet';
   if (id === 'couch') return language === 'es' ? 'Pulsa E para buscar entre los cojines' : 'Press E to search between the cushions';
-  // Every collectible (a token, a tape or the FOR J. box) offers the dedicated F pickup key next to E
-  // (task 40.2): F never depends on the pointer lock or on eRepeatGuard, so it stays a reliable fallback
-  // the moment the mouse is not driving the camera (e.g. right after closing an arcade cabinet).
-  if (id === 'token-filing-a' || id === 'token-filing-b' || id === 'token-couch') return language === 'es' ? '[E / F] Recoger ficha' : '[E / F] Pick up token';
+  // Every collectible (a token, a tape or the FOR J. box) is F-only (task 43): E never picks one up, so
+  // the prompt names only F.
+  if (isTokenId(id)) return language === 'es' ? '[F] Recoger ficha' : '[F] Pick up token';
   if (id === FIRST_TAPE_ID || id === SECOND_TAPE_ID || id === THIRD_TAPE_ID) {
     const number = id.slice(-2);
-    return language === 'es' ? `[E / F] Recoger Cinta ${number}` : `[E / F] Pick up Tape ${number}`;
+    return language === 'es' ? `[F] Recoger Cinta ${number}` : `[F] Pick up Tape ${number}`;
   }
-  if (id === SECRET_BOX_ID) return language === 'es' ? '[E / F] Recoger caja FOR J.' : '[E / F] Pick up FOR J. box';
+  if (id === SECRET_BOX_ID) return language === 'es' ? '[F] Recoger caja FOR J.' : '[F] Pick up FOR J. box';
   if (!isReadableId(id)) return '';
   if (language === 'es') {
     switch (id) {

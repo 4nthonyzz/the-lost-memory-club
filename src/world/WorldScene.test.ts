@@ -87,6 +87,12 @@ function renderWorld(onInspect = vi.fn(), extra: Record<string, unknown> = {}) {
   return { ...utils, wrapper, onInspect };
 }
 
+/** F opens the VHS Station (task 43); E never does. */
+const pressVhsF = (wrapper: HTMLElement) => {
+  fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+  fireEvent.keyUp(wrapper, { code: 'KeyF', key: 'f' });
+};
+
 describe('WorldScene input (jsdom)', () => {
   it('E with a target calls onInspect with that station', () => {
     h.target = 'arcade';
@@ -105,7 +111,7 @@ describe('WorldScene input (jsdom)', () => {
   it('shows the exact prompt strings', () => {
     h.target = 'vhs';
     const a = renderWorld();
-    expect(screen.getByText('Press E to inspect the CRT television')).toBeTruthy();
+    expect(screen.getByText('Press F to use the VCR')).toBeTruthy();
     a.unmount();
     h.target = 'arcade';
     renderWorld();
@@ -195,15 +201,41 @@ describe('F: dedicated pickup key for tapes, tokens and the FOR J. box (task 40.
     expect(onWorldPropInteract).toHaveBeenCalledWith('token-filing-a');
   });
 
-  it('does nothing on a Station target, a non-collectible prop (a lamp) or no target at all', () => {
+  it('does nothing on the arcade Station, a non-collectible prop (a lamp) or no target at all', () => {
     const onWorldPropInteract = vi.fn();
-    for (const target of ['vhs', 'arcade', 'desk-lamp-left', null] as const) {
+    for (const target of ['arcade', 'desk-lamp-left', null] as const) {
       h.target = target;
       const { wrapper, unmount } = renderWorld(vi.fn(), { onWorldPropInteract });
       fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
       unmount();
     }
     expect(onWorldPropInteract).not.toHaveBeenCalled();
+  });
+
+  it('opens the VHS Station directly, without the pointer lock, the same way E opens every other Station (task 43)', () => {
+    h.target = 'vhs';
+    const { wrapper, onInspect } = renderWorld();
+    fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+    expect(onInspect).toHaveBeenCalledTimes(1);
+    expect(onInspect).toHaveBeenCalledWith('vhs');
+  });
+
+  it('E does nothing on the VHS Station (task 43: VHS is F-only)', () => {
+    h.target = 'vhs';
+    const { wrapper, onInspect } = renderWorld();
+    fireEvent.keyDown(wrapper, { code: 'KeyE', key: 'e' });
+    expect(onInspect).not.toHaveBeenCalled();
+  });
+
+  it('E does nothing on a collectible target (task 43: tapes, tokens and the box are F-only)', () => {
+    for (const id of ['tape-001', 'token-filing-a'] as const) {
+      h.target = id;
+      const onWorldPropInteract = vi.fn();
+      const { wrapper, unmount } = renderWorld(vi.fn(), { onWorldPropInteract });
+      fireEvent.keyDown(wrapper, { code: 'KeyE', key: 'e' });
+      expect(onWorldPropInteract, id).not.toHaveBeenCalled();
+      unmount();
+    }
   });
 
   it('F held down fires once; releasing it lets the next press fire again, independent of E', () => {
@@ -218,13 +250,13 @@ describe('F: dedicated pickup key for tapes, tokens and the FOR J. box (task 40.
     expect(onWorldPropInteract).toHaveBeenCalledTimes(2);
   });
 
-  it('shows the dedicated [E / F] prompt for a tape target', () => {
+  it('shows the dedicated [F] prompt for a tape target', () => {
     h.target = 'tape-001';
     renderWorld();
-    expect(screen.getByText('[E / F] Pick up Tape 01')).toBeTruthy();
+    expect(screen.getByText('[F] Pick up Tape 01')).toBeTruthy();
   });
 
-  it('E collects a tape/token/box target exactly like F, even while a document card is left open on another prop (task 41.1)', () => {
+  it('F collects a tape/token/box target even while a document card is left open on another prop (task 41.1 / 43)', () => {
     h.target = 'manual-maze';
     const onWorldPropInteract = vi.fn();
     const { wrapper } = renderWorld(vi.fn(), { onWorldPropInteract });
@@ -232,26 +264,32 @@ describe('F: dedicated pickup key for tapes, tokens and the FOR J. box (task 40.
       fireEvent.keyDown(wrapper, { code: 'KeyE', key: 'e' });
       fireEvent.keyUp(wrapper, { code: 'KeyE', key: 'e' });
     };
+    const pressF = () => {
+      fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+      fireEvent.keyUp(wrapper, { code: 'KeyF', key: 'f' });
+    };
     // Open the manual's Archive Document Card first (the player left it open, as the bug report describes).
     pressE();
     expect(document.querySelector('.world-card')).not.toBeNull();
-    // Walk up to the tape without closing the card, then press E: it must collect the tape directly,
-    // not be swallowed as "close the card" the way a non-collectible E would.
+    // Walk up to the tape without closing the card, then press F: it must collect the tape directly,
+    // never touching the card at all (task 43: F never reads cardOpen).
     h.setTarget!('tape-001');
-    pressE();
+    pressF();
     expect(onWorldPropInteract).toHaveBeenCalledWith('tape-001');
+    expect(document.querySelector('.world-card')).not.toBeNull(); // the card F ignored is still open
   });
 
-  it('E and F report the exact same onWorldPropInteract call for every collectible kind (tape, token, box)', () => {
+  it('only F reports onWorldPropInteract for every collectible kind (tape, token, box); E is inert on them (task 43)', () => {
     for (const id of ['tape-001', 'token-filing-a'] as const) {
       h.target = id;
       const onWorldPropInteract = vi.fn();
       const { wrapper, unmount } = renderWorld(vi.fn(), { onWorldPropInteract });
       fireEvent.keyDown(wrapper, { code: 'KeyE', key: 'e' });
       fireEvent.keyUp(wrapper, { code: 'KeyE', key: 'e' });
+      expect(onWorldPropInteract, id).not.toHaveBeenCalled();
       fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
-      expect(onWorldPropInteract, id).toHaveBeenNthCalledWith(1, id);
-      expect(onWorldPropInteract, id).toHaveBeenNthCalledWith(2, id);
+      expect(onWorldPropInteract, id).toHaveBeenCalledTimes(1);
+      expect(onWorldPropInteract, id).toHaveBeenCalledWith(id);
       unmount();
     }
   });
@@ -262,7 +300,8 @@ describe('WorldScene feedback ownership text', () => {
     const { wrapper } = renderWorld();
     const label = wrapper.getAttribute('aria-label') ?? '';
     expect(label).toContain('W A S D');
-    expect(label).toContain('press E near a station');
+    expect(label).toContain('press E to interact with furniture, notes and the arcade cabinet');
+    expect(label).toContain('press F to pick up tokens, VHS tapes or the FOR J. box and to use the VCR');
     expect(label).toContain(
       'Station messages, including why a station cannot be used yet, appear in the status line at the bottom of the screen.',
     );
@@ -271,7 +310,7 @@ describe('WorldScene feedback ownership text', () => {
   it('panel notice shows the exact neutral text after inspecting a station', () => {
     h.target = 'vhs';
     const { wrapper } = renderWorld();
-    fireEvent.keyDown(wrapper, { code: 'KeyE', key: 'e' });
+    fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
     expect(
       screen.getByText(
         'Station request sent. Click the view or press Enter to continue exploring. Messages appear at the bottom of the screen.',
@@ -386,7 +425,7 @@ describe('WorldScene interactable props (task 23.2, 24.2)', () => {
     pressE(wrapper);
     expect(card()).not.toBeNull();
     act(() => h.setTarget!('vhs'));
-    pressE(wrapper);
+    pressVhsF(wrapper);
     expect(card()).toBeNull();
     expect(onInspect).toHaveBeenCalledTimes(1);
     expect(onInspect).toHaveBeenCalledWith('vhs');
@@ -422,7 +461,7 @@ describe('WorldScene interactable props (task 23.2, 24.2)', () => {
     pressE(wrapper);
     expect(counter()).toBe('NOTES READ: 2 / 7'); // lamps do not count
     act(() => h.setTarget!('vhs'));
-    pressE(wrapper);
+    pressVhsF(wrapper);
     expect(counter()).toBeNull();
   });
 
@@ -452,9 +491,9 @@ describe('WorldScene interactable props (task 23.2, 24.2)', () => {
     const { wrapper, onInspect } = renderWorld();
     pressE(wrapper);
     act(() => h.setTarget!('vhs'));
-    expect(prompt()).toBe('Press E to inspect the CRT television');
+    expect(prompt()).toBe('Press F to use the VCR');
     expect(message()?.textContent).toBe('');
-    pressE(wrapper);
+    pressVhsF(wrapper);
     expect(onInspect).toHaveBeenCalledTimes(1);
     expect(onInspect).toHaveBeenCalledWith('vhs');
   });
@@ -1025,10 +1064,10 @@ describe('WorldScene procedural audio (task 32.2)', () => {
     expect(fake.dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('E on the CRT plays the insert sound and still calls onInspect once', () => {
+  it('F on the CRT plays the insert sound and still calls onInspect once', () => {
     h.target = 'vhs';
     const { wrapper, onInspect } = renderWorld();
-    pressE(wrapper);
+    pressVhsF(wrapper);
     expect(fake.playVhsInsertSfx).toHaveBeenCalledTimes(1);
     expect(fake.playArcadeCoinSfx).not.toHaveBeenCalled();
     expect(onInspect).toHaveBeenCalledTimes(1);
@@ -1137,7 +1176,7 @@ describe('WorldScene procedural audio (task 32.2)', () => {
     h.target = 'vhs';
     const { wrapper } = renderWorld();
     expect(fake.setDucked).toHaveBeenLastCalledWith(false);
-    pressE(wrapper);
+    pressVhsF(wrapper);
     expect(fake.setDucked).toHaveBeenLastCalledWith(true);
     fireEvent.keyUp(wrapper, { code: 'KeyE', key: 'e' });
     fireEvent.keyDown(wrapper, { code: 'Enter', key: 'Enter' });
@@ -1340,7 +1379,7 @@ describe('WorldScene turntable catalog card (task 33.3)', () => {
   it('closes when a station is opened from the world', () => {
     const { wrapper, onInspect } = open();
     act(() => h.setTarget?.('vhs'));
-    pressE(wrapper);
+    pressVhsF(wrapper);
     expect(onInspect).toHaveBeenCalledWith('vhs');
     expect(card()).toBeNull();
   });

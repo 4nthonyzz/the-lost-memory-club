@@ -160,15 +160,16 @@ export function selectInteractionTargetAll(
   const orderedProps = [...props].sort((a, b) => ((a.kind === 'token' || a.kind === 'tape' || a.kind === 'box' ? -1 : 0) - (b.kind === 'token' || b.kind === 'tape' || b.kind === 'box' ? -1 : 0)));
   for (const prop of orderedProps) {
     if (prop.requiresShift && !memoryShifted) continue;
-    const d = distanceIfEligible(prop.anchor, prop.range, prop.collider, prop.coneDeg ?? coneDeg);
+    // Task 43.1: a collectible (token, tape or FOR J. box) gets comfortable proximity detection, at least
+    // COLLECTIBLE_RANGE_M and a cone at least COLLECTIBLE_CONE_DEG wide, regardless of its own declared
+    // range/cone, so F always reaches it from a natural walk-up distance. This replaced an old 0.35 m hard
+    // limit for tokens only, which made F miss a coin the player was clearly standing in front of.
+    const isCollectible = prop.kind === 'token' || prop.kind === 'tape' || prop.kind === 'box';
+    const effectiveRange = isCollectible ? Math.max(prop.range, COLLECTIBLE_RANGE_M) : prop.range;
+    const effectiveCone = isCollectible ? Math.max(prop.coneDeg ?? coneDeg, COLLECTIBLE_CONE_DEG) : (prop.coneDeg ?? coneDeg);
+    const d = distanceIfEligible(prop.anchor, effectiveRange, prop.collider, effectiveCone);
     if (d === null) continue;
-    if (prop.kind === 'tape' || prop.kind === 'box') {
-      bestDist = -1;
-      best = { type: 'prop', prop };
-      break;
-    }
-    if (prop.kind === 'token') {
-      if (d > 0.35 + EPS) continue;
+    if (isCollectible) {
       bestDist = -1;
       best = { type: 'prop', prop };
       break;
@@ -180,3 +181,8 @@ export function selectInteractionTargetAll(
   }
   return best;
 }
+
+/** Comfortable proximity range for F on a collectible (a token, a tape or the FOR J. box), in metres (task 43.1). */
+export const COLLECTIBLE_RANGE_M = 2.2;
+/** Comfortable view cone for F on a collectible, in degrees (task 43.1). */
+export const COLLECTIBLE_CONE_DEG = 75;

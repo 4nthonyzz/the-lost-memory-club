@@ -225,6 +225,78 @@ describe('F: dedicated pickup key for collectibles (task 40.2)', () => {
   });
 });
 
+describe('E and F are fully separated (task 43)', () => {
+  const down = (role: 'interact' | 'collect', o: Partial<Extract<ModeEvent, { type: 'KEY_DOWN' }>>): ModeEvent => ({
+    type: 'KEY_DOWN',
+    role,
+    code: role === 'interact' ? 'KeyE' : 'KeyF',
+    repeat: false,
+    accepted: true,
+    hasTarget: true,
+    ...o,
+  });
+  const collectible = { targetKind: 'prop', targetPropId: 'tape-001', targetIsCollectible: true } as const;
+  const vhs = { targetKind: 'station', targetIsVhsStation: true } as const;
+  const modes: Array<[string, ModeState]> = [
+    ['active', reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state],
+    ['capturePending', initialModeState()],
+  ];
+
+  it.each(modes)('E is fully inert on a collectible prop in %s: no effect, no guard, no pointer-lock request', (_n, s) => {
+    const r = reduceMode(s, down('interact', collectible));
+    expect(r.effects).toEqual([]);
+    expect(r.state).toEqual(s);
+  });
+
+  it.each(modes)('E is fully inert on the VHS Station in %s', (_n, s) => {
+    const r = reduceMode(s, down('interact', vhs));
+    expect(r.effects).toEqual([]);
+    expect(r.state).toEqual(s);
+  });
+
+  it('E still opens a non-VHS Station and a non-collectible prop', () => {
+    const s = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    expect(reduceMode(s, down('interact', { targetKind: 'station', targetIsVhsStation: false })).effects.map((e) => e.type)).toEqual([
+      'CALL_ON_INSPECT',
+      'RELEASE_POINTER_LOCK',
+      'CLEAR_INPUT',
+    ]);
+    expect(reduceMode(s, down('interact', { targetKind: 'prop', targetPropId: 'desk-lamp-left', targetIsCollectible: false })).effects).toEqual([
+      { type: 'PROP_INTERACT', id: 'desk-lamp-left' },
+    ]);
+  });
+
+  it('F opens the VHS Station like a station inspection and sets only fRepeatGuard', () => {
+    const s = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    const r = reduceMode(s, down('collect', vhs));
+    expect(r.effects.map((e) => e.type)).toEqual(['CALL_ON_INSPECT', 'RELEASE_POINTER_LOCK', 'CLEAR_INPUT']);
+    expect(r.state.mode).toBe('inspecting');
+    expect(r.state.fRepeatGuard).toBe(true);
+    expect(r.state.eRepeatGuard).toBe(false);
+  });
+
+  it('F is inert on the arcade Station (VHS flag false)', () => {
+    const s = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    expect(reduceMode(s, down('collect', { targetKind: 'station', targetIsVhsStation: false })).effects).toEqual([]);
+  });
+
+  it('F on the VHS Station is guarded against key repeat and released by KEY_UP of F', () => {
+    const s = initialModeState(true);
+    const opened = reduceMode(s, down('collect', vhs));
+    expect(opened.state.mode).toBe('capturePending'); // supplied prop: the prop alone decides suspension
+    expect(reduceMode(opened.state, down('collect', vhs)).effects).toEqual([]);
+    const released = reduceMode(opened.state, { type: 'KEY_UP', role: 'collect' }).state;
+    expect(released.fRepeatGuard).toBe(false);
+    expect(reduceMode(released, down('collect', vhs)).effects.map((e) => e.type)).toContain('CALL_ON_INSPECT');
+  });
+
+  it('F never leaves a guard or the pointer lock stuck: EXTERNAL_ENABLED and LOCK_LOST release fRepeatGuard', () => {
+    const s = reduceMode(initialModeState(true), down('collect', vhs)).state;
+    expect(s.fRepeatGuard).toBe(true);
+    expect(reduceMode(s, { type: 'EXTERNAL_ENABLED', value: false }).state.fRepeatGuard).toBe(false);
+  });
+});
+
 describe('station E is unchanged when targetKind is supplied', () => {
   it('matches the event without targetKind', () => {
     const s = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;

@@ -188,7 +188,7 @@ const EN: FlowStrings = {
     resetNo: 'Cancel',
     controlsShow: 'Show controls',
     controlsHide: 'Hide controls',
-    controlsLines: ['W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with a station', 'F: pick up a nearby tape, token or box', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
+    controlsLines: ['W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with furniture, notes and the arcade cabinet', 'F: pick up tokens, VHS tapes and the FOR J. box, and use the VCR', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
     controlsStatus: 'Station messages appear in the status line at the bottom of the screen.',
     audioOn: 'AUDIO: ON [M]',
     audioMuted: 'AUDIO: MUTED [M]',
@@ -221,9 +221,9 @@ const EN: FlowStrings = {
       'token-turntable': 'A token was hiding beneath the turntable\'s record crate.',
     },
     tapePickup: {
-      'tape-001': '+ Tape 01 picked up — Take it to the TV / VCR [E]',
-      'tape-002': '+ Tape 02 picked up — Take it to the TV / VCR [E]',
-      'tape-003': '+ Tape 03 picked up — Take it to the TV / VCR [E]',
+      'tape-001': '+ Tape 01 picked up — Take it to the TV / VCR [F]',
+      'tape-002': '+ Tape 02 picked up — Take it to the TV / VCR [F]',
+      'tape-003': '+ Tape 03 picked up — Take it to the TV / VCR [F]',
     },
   },
   shelf: {
@@ -389,7 +389,7 @@ const ES: FlowStrings = {
     resetNo: 'Cancelar',
     controlsShow: 'Mostrar controles',
     controlsHide: 'Ocultar controles',
-    controlsLines: ['W A S D: moverse', 'Flechas: moverse', 'Ratón: mirar (después de pulsar la vista)', 'I J K L: mirar con teclado', 'E: interactuar con una estación', 'F: recoger una cinta, ficha o caja cercana', 'Espacio: saltar', 'Esc: liberar el ratón', 'M: activar/desactivar audio'],
+    controlsLines: ['W A S D: moverse', 'Flechas: moverse', 'Ratón: mirar (después de pulsar la vista)', 'I J K L: mirar con teclado', 'E: interactuar con muebles, notas y la recreativa', 'F: recoger fichas, cintas VHS y la caja FOR J., y usar el VCR', 'Espacio: saltar', 'Esc: liberar el ratón', 'M: activar/desactivar audio'],
     controlsStatus: 'Los mensajes de las estaciones aparecen en la línea de estado inferior.',
     audioOn: 'AUDIO: SÍ [M]',
     audioMuted: 'AUDIO: NO [M]',
@@ -419,9 +419,9 @@ const ES: FlowStrings = {
       'token-turntable': 'Había una ficha escondida bajo la caja de discos del tocadiscos.',
     },
     tapePickup: {
-      'tape-001': '+ Cinta 01 recogida — Llévala al televisor / VCR [E]',
-      'tape-002': '+ Cinta 02 recogida — Llévala al televisor / VCR [E]',
-      'tape-003': '+ Cinta 03 recogida — Llévala al televisor / VCR [E]',
+      'tape-001': '+ Cinta 01 recogida — Llévala al televisor / VCR [F]',
+      'tape-002': '+ Cinta 02 recogida — Llévala al televisor / VCR [F]',
+      'tape-003': '+ Cinta 03 recogida — Llévala al televisor / VCR [F]',
     },
   },
   shelf: {

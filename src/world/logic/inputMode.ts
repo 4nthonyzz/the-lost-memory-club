@@ -44,9 +44,17 @@ export type ModeEvent =
       cardOpen?: boolean;
       /**
        * True when the current target is a collectible prop (a tape, a token or the FOR J. box). F only
-       * ever acts when this is true; every other target (a lamp, a manual, a Station, nothing) leaves F inert.
+       * ever acts when this is true for a prop target; every other prop (a lamp, a manual, nothing) leaves
+       * F inert. E, conversely, is inert on a collectible prop: it never picks one up (task 43).
        */
       targetIsCollectible?: boolean;
+      /**
+       * True when the current target is the VHS Station (the CRT television / VCR shelf). F opens it, the
+       * same as E opens every other Station; E is inert on the VHS Station (task 43): recovering a tape,
+       * a token, the FOR J. box and watching or inserting a tape into the VCR are all F-only actions, so a
+       * player who learns "F collects and loads the tapes" never needs E for anything VHS-related.
+       */
+      targetIsVhsStation?: boolean;
     }
   | { type: 'KEY_UP'; role: KeyRole | null }
   | { type: 'EXTERNAL_ENABLED'; value: boolean }
@@ -189,11 +197,11 @@ function keyDown(s: ModeState, e: Extract<ModeEvent, { type: 'KEY_DOWN' }>): Mod
     return none(s);
   }
 
-  // F is a dedicated pickup key (task 40.2): it only ever acts on a collectible target (a tape, a token
-  // or the FOR J. box), bypasses eRepeatGuard entirely (it has its own fRepeatGuard), never calls
-  // CALL_ON_INSPECT, never touches the pointer lock, and is inert while a Station or a non-collectible
-  // prop is targeted, or while nothing is. It works in every mode except 'inspecting' (a modal, including
-  // an open Archive Document Card, is "on top" and already handled above).
+  // F is a dedicated pickup / VHS key (task 40.2, extended by task 43): it only ever acts on a collectible
+  // target (a tape, a token or the FOR J. box) or on the VHS Station, bypasses eRepeatGuard entirely (it
+  // has its own fRepeatGuard), and is inert while any other Station or a non-collectible prop is targeted,
+  // or while nothing is. It works in every mode except 'inspecting' (a modal, including an open Archive
+  // Document Card, is "on top" and already handled above).
   if (isF) {
     if (s.fRepeatGuard) return none(s);
     if (e.hasTarget && e.targetKind === 'prop' && e.targetIsCollectible && e.targetPropId) {
@@ -202,14 +210,30 @@ function keyDown(s: ModeState, e: Extract<ModeEvent, { type: 'KEY_DOWN' }>): Mod
         effects: [{ type: 'COLLECT_NEARBY', id: e.targetPropId }],
       };
     }
+    if (e.hasTarget && e.targetIsVhsStation) {
+      // Opening the VHS Station behaves exactly as E opening any other Station: never suspend, the
+      // Station alone decides suspension.
+      const mode = s.inputEnabled === undefined ? 'inspecting' : 'capturePending';
+      return {
+        state: { ...s, mode, pointerLocked: false, fRepeatGuard: true },
+        effects: [
+          { type: 'CALL_ON_INSPECT' },
+          { type: 'RELEASE_POINTER_LOCK' },
+          { type: 'CLEAR_INPUT' },
+        ],
+      };
+    }
     return none(s);
   }
 
   if (isE) {
     if (s.eRepeatGuard) return none(s);
     if (e.hasTarget && e.targetKind === 'prop') {
-      // A world-local prop: handled inside the world. No inspect, no pointer-lock release, no input clear,
-      // no mode change. The repeat guard keeps it to one action per key press.
+      // A collectible prop (a tape, a token or the FOR J. box) is F-only (task 43): E is inert on it,
+      // consuming the press without an effect, never falling through to the capture-overlay gesture below.
+      if (e.targetIsCollectible) return none(s);
+      // Every other world-local prop: handled inside the world. No inspect, no pointer-lock release, no
+      // input clear, no mode change. The repeat guard keeps it to one action per key press.
       if (!e.targetPropId) return none(s);
       return {
         state: { ...s, eRepeatGuard: true },
@@ -221,7 +245,10 @@ function keyDown(s: ModeState, e: Extract<ModeEvent, { type: 'KEY_DOWN' }>): Mod
       return { state: { ...s, eRepeatGuard: true }, effects: [{ type: 'CLOSE_CARD' }] };
     }
     if (e.hasTarget) {
-      // Supplied prop: never suspend; the prop alone decides suspension.
+      // Omitted targetKind behaves as 'station'. The VHS Station is F-only (task 43): E is inert on it,
+      // consuming the press without an effect.
+      if (e.targetIsVhsStation) return none(s);
+      // Every other Station (or an omitted kind): never suspend; the Station alone decides suspension.
       const mode = s.inputEnabled === undefined ? 'inspecting' : 'capturePending';
       return {
         state: { ...s, mode, pointerLocked: false, eRepeatGuard: true },

@@ -10,7 +10,6 @@ import { WebglFallback } from './overlay/WebglFallback';
 import { WorldOverlay, type WorldHudStrings } from './overlay/WorldOverlay';
 import {
   initialPropState,
-  isCollectibleKind,
   reduceCardPage,
   reduceCloseCard,
   reducePropInteract,
@@ -63,7 +62,8 @@ const CARD_PAGE_OVERLAP_PX = 32;
 
 const WORLD_LABEL =
   'First-person 3D archive room. Click the scene to capture the mouse. ' +
-  'Move with W A S D, look with the mouse, and press E near a station to inspect it. ' +
+  'Move with W A S D, look with the mouse, press E to interact with furniture, notes and the arcade cabinet, ' +
+  'and press F to pick up tokens, VHS tapes or the FOR J. box and to use the VCR. ' +
   'Press Escape to release the mouse. Station messages, including why a station cannot be used yet, ' +
   'appear in the status line at the bottom of the screen.';
 
@@ -223,19 +223,12 @@ function WorldInteractive({
     [getAudio, onWorldPropInteract],
   );
   /**
-   * E on a world-local prop. A collectible target (task 41.1: same id set as F, `isCollectibleKind`)
-   * always takes the exact same direct path as F, `onCollectNearby`, regardless of whether a document
-   * card happens to be open: E and F must collect a tape, a token or the FOR J. box 100% of the time,
-   * never swallowed as "close the card" by a card the player forgot open elsewhere in the room. Every
-   * other prop (a lamp, a manual, a note, the turntable, a search spot) keeps the original E behaviour.
+   * E on a world-local, non-collectible prop (a lamp, a manual, a note, the turntable or a search spot).
+   * The mode reducer (task 43) guarantees E never fires for a collectible prop (a tape, a token or the
+   * FOR J. box): those reach the world only through F, `onCollectNearby`.
    */
   const onPropInteract = useCallback(
     (id: PropInteractableId) => {
-      const def = INTERACTABLE_DEFS.find((entry) => entry.id === id);
-      if (def && isCollectibleKind(def.kind)) {
-        onCollectNearby(id);
-        return;
-      }
       const audio = getAudio();
       if (cardOpenRef.current) {
         // E closes the open card: silent.
