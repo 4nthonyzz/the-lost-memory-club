@@ -86,6 +86,8 @@ export interface UiStrings {
     signal: string;
     afterglow: string;
     restart: string;
+    /** Clean, explicit restart button on the epilogue card (task 39.2): starts a brand new run. */
+    restartRun: string;
     archiveReady: string;
     frozenStamp: string;
     dawnStamp: string;
@@ -125,6 +127,7 @@ const EN: UiStrings = {
     signal: 'The next frame may be the first one you remember correctly.',
     afterglow: 'The television is still recording. Choose before it reaches 00:00.',
     restart: 'Return to the room',
+    restartRun: 'Restart the run',
     archiveReady: 'ARCHIVE-10: MAYA',
     frozenStamp: '31-09-98', dawnStamp: '01 OCT 1998',
   },
@@ -225,6 +228,7 @@ const ES: UiStrings = {
     signal: 'El siguiente fotograma puede ser el primero que recuerdes correctamente.',
     afterglow: 'El televisor sigue grabando. Elige antes de que llegue a las 00:00.',
     restart: 'Volver a la habitaci\u00f3n',
+    restartRun: 'Reiniciar partida',
     archiveReady: 'ARCHIVE-10: MAYA',
     frozenStamp: '31-09-98', dawnStamp: '01 OCT 1998',
   },

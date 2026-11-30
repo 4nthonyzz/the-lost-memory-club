@@ -380,29 +380,52 @@ export function App() {
     setIntroPhase(0);
   }
 
-  function beginVhsEntry(tape: TapeDefinition | null): void {
-    if (!tape) return;
-    pendingTapeRef.current = tape;
+  /** Forces every VHS/VCR and zoom flag back to a safe, closed state. Used by the entry/exit guards below. */
+  function resetVhsFlow(): void {
+    clearHandTimer();
+    setHandAction('idle');
+    setZoomPhase(null);
+    setZoomTarget(null);
     setDeckTape(null);
     setStation(null);
-    triggerHand('vcr', 650);
-    setZoomTarget('vhs');
-    setZoomPhase('entering');
-    if (vhsTimerRef.current) clearTimeout(vhsTimerRef.current);
-    vhsTimerRef.current = window.setTimeout(completeVhsEntry, reducedDistortion ? 250 : 650);
+    pendingTapeRef.current = null;
+    exitStationRef.current = null;
+    window.setTimeout(focusWorld, 0);
+  }
+
+  function beginVhsEntry(tape: TapeDefinition | null): void {
+    if (!tape) return;
+    try {
+      pendingTapeRef.current = tape;
+      setDeckTape(null);
+      setStation(null);
+      triggerHand('vcr', 650);
+      setZoomTarget('vhs');
+      setZoomPhase('entering');
+      if (vhsTimerRef.current) clearTimeout(vhsTimerRef.current);
+      vhsTimerRef.current = window.setTimeout(completeVhsEntry, reducedDistortion ? 250 : 650);
+    } catch (error) {
+      console.error('Opening the VCR failed; closing it instead of leaving the view stuck mid-zoom.', error);
+      resetVhsFlow();
+    }
   }
 
   function completeVhsEntry(): void {
-    if (vhsTimerRef.current) {
-      clearTimeout(vhsTimerRef.current);
-      vhsTimerRef.current = null;
+    try {
+      if (vhsTimerRef.current) {
+        clearTimeout(vhsTimerRef.current);
+        vhsTimerRef.current = null;
+      }
+      const tape = pendingTapeRef.current;
+      pendingTapeRef.current = null;
+      if (!tape) return;
+      setDeckTape(tape);
+      setStation('vhs');
+      setZoomPhase('held');
+    } catch (error) {
+      console.error('Finishing the VCR zoom failed; closing it instead of leaving the view stuck.', error);
+      resetVhsFlow();
     }
-    const tape = pendingTapeRef.current;
-    pendingTapeRef.current = null;
-    if (!tape) return;
-    setDeckTape(tape);
-    setStation('vhs');
-    setZoomPhase('held');
   }
 
   function beginVhsExit(nextStation: Panel = null): void {
@@ -428,21 +451,29 @@ export function App() {
   }
 
   function closePanel() {
-    if (station === 'vhs' && zoomPhase === 'held') {
-      const nextStation = deckTape?.id === MEMORY_ID && archiveRestored ? 'ending' : null;
-      triggerHand('vcr-eject', 650);
-      setZoomTarget('vhs');
-      beginVhsExit(nextStation);
-      return;
+    // Closing a panel (Escape or any [Close] button) must always end with station = null, handAction =
+    // 'idle' and focus back on the world. If anything above throws, the catch below forces exactly that
+    // instead of leaving the modal, the zoom or the hand gesture stuck.
+    try {
+      if (station === 'vhs' && zoomPhase === 'held') {
+        const nextStation = deckTape?.id === MEMORY_ID && archiveRestored ? 'ending' : null;
+        triggerHand('vcr-eject', 650);
+        setZoomTarget('vhs');
+        beginVhsExit(nextStation);
+        return;
+      }
+      setZoomPhase(null);
+      setZoomTarget(null);
+      setPendingArcadeGameId(null);
+      clearHandTimer();
+      setHandAction('idle');
+      setStation(null);
+      focusWorld();
+      window.setTimeout(focusWorld, 0);
+    } catch (error) {
+      console.error('Closing the panel failed; forcing the world back to capturePending anyway.', error);
+      resetVhsFlow();
     }
-    setZoomPhase(null);
-    setZoomTarget(null);
-    setPendingArcadeGameId(null);
-    clearHandTimer();
-    setHandAction('idle');
-    setStation(null);
-    focusWorld();
-    window.setTimeout(focusWorld, 0);
   }
 
   /** The TV opens a menu of tapes already collected from the room; collecting always happens in the world. */
@@ -520,36 +551,46 @@ export function App() {
   }
 
   function handleWorldPropInteract(propId: string) {
-    const physicalTapeIds: readonly string[] = [FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID];
-    if (physicalTapeIds.includes(propId)) {
-      const event = { type: 'TAPE_COLLECTED' as const, tapeId: propId };
+    // Defense in depth (task 39.1): a token pickup, a tape pickup or the FOR J. box must never leave the
+    // hand gesture, the save dispatch or the notice half-applied. Any unexpected throw here (a malformed
+    // save, a reducer edge case) is caught, the hand/notice state is forced back to idle, and the world
+    // stays fully playable instead of freezing mid-interaction.
+    try {
+      const physicalTapeIds: readonly string[] = [FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID];
+      if (physicalTapeIds.includes(propId)) {
+        const event = { type: 'TAPE_COLLECTED' as const, tapeId: propId };
+        if (gameReducer(state, event) === state) return;
+        dispatch(event);
+        triggerHand('tape-pickup', 450);
+        setNotice('tapeCollected');
+        setNoticeDetail(flow.world.tapePickup[propId] ?? (language === 'es' ? 'Cinta recuperada del estante.' : 'Tape picked up from the shelf.'));
+        return;
+      }
+      if (propId === SECRET_BOX_ID) {
+        const event = { type: 'SECRET_BOX_COLLECTED' as const, boxId: SECRET_BOX_ID };
+        if (gameReducer(state, event) === state) return;
+        dispatch(event);
+        triggerHand('tape-pickup', 450);
+        setNotice('boxCollected');
+        return;
+      }
+      const isToken = propId.startsWith('token-');
+      const event = isToken
+        ? { type: 'WORLD_TOKEN_COLLECTED' as const, tokenId: propId }
+        : { type: 'WORLD_PROP_SEARCHED' as const, propId };
       if (gameReducer(state, event) === state) return;
       dispatch(event);
-      triggerHand('tape-pickup', 450);
-      setNotice('tapeCollected');
-      setNoticeDetail(flow.world.tapePickup[propId] ?? (language === 'es' ? 'Cinta recuperada del estante.' : 'Tape picked up from the shelf.'));
-      return;
+      if (isToken) scheduleTokenRespawn(propId);
+      // Picking up a brass token is a fast, non-blocking gesture: it never touches pointer lock, zoom or focus.
+      triggerHand(isToken ? 'token-pickup' : 'search', isToken ? 400 : 450);
+      setNotice('worldSearch');
+      const key = propId;
+      setNoticeDetail(flow.world.searchFeedback[key] ?? (language === 'es' ? 'Encontraste algo bajo el polvo.' : 'You found something under the dust.'));
+    } catch (error) {
+      console.error('World prop interaction failed; resetting the hand gesture so input stays responsive.', error);
+      clearHandTimer();
+      setHandAction('idle');
     }
-    if (propId === SECRET_BOX_ID) {
-      const event = { type: 'SECRET_BOX_COLLECTED' as const, boxId: SECRET_BOX_ID };
-      if (gameReducer(state, event) === state) return;
-      dispatch(event);
-      triggerHand('tape-pickup', 450);
-      setNotice('boxCollected');
-      return;
-    }
-    const isToken = propId.startsWith('token-');
-    const event = isToken
-      ? { type: 'WORLD_TOKEN_COLLECTED' as const, tokenId: propId }
-      : { type: 'WORLD_PROP_SEARCHED' as const, propId };
-    if (gameReducer(state, event) === state) return;
-    dispatch(event);
-    if (isToken) scheduleTokenRespawn(propId);
-    // Picking up a brass token is a fast, non-blocking gesture: it never touches pointer lock, zoom or focus.
-    triggerHand(isToken ? 'token-pickup' : 'search', isToken ? 400 : 450);
-    setNotice('worldSearch');
-    const key = propId;
-    setNoticeDetail(flow.world.searchFeedback[key] ?? (language === 'es' ? 'Encontraste algo bajo el polvo.' : 'You found something under the dust.'));
   }
 
   function captureEvidence(detection: ClueDetection, image: string) {
@@ -856,6 +897,10 @@ export function App() {
                 secretMissing={secretMissing}
                 onChosen={chooseEnding}
                 onFinish={finishEnding}
+                onRestart={() => {
+                  closePanel();
+                  setResetArmed(true);
+                }}
               />
             )}
             {station === 'member' && state.chosenEnding !== null && (

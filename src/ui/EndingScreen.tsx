@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import './ui.css';
 import { createActionAudio } from '../memories/audio/actionAudio';
 import { CrtCorruptionOverlay } from './CrtCorruptionOverlay';
@@ -20,6 +20,8 @@ export interface EndingScreenProps {
   onChosen: (id: EndingSceneId) => void;
   /** Called from the scene's button. The member card opens only after this. */
   onFinish: () => void;
+  /** Starts a brand new run directly from the epilogue. Omitted hides the restart button. */
+  onRestart?: () => void;
 }
 
 export const ENDING_ROUTE_MS = 1800;
@@ -77,16 +79,36 @@ function routeCue(id: EndingSceneId): 'crt-pop' | 'crt-overload' | 'crt-tune' {
   return 'crt-tune';
 }
 
+/** Rewinding timecode for the dawn route effect: counts back from 23:59 to 00:00 as the tape rewinds. */
+function rewindTimecode(progress: number): string {
+  const totalSeconds = Math.round((1 - progress) * (23 * 60 + 59));
+  const hours = Math.floor(totalSeconds / 60) % 24;
+  const minutes = totalSeconds % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
 function EndingRouteEffect({ id, language, reducedDistortion, muted, onComplete }: { id: EndingSceneId; language: Language; reducedDistortion: boolean; muted: boolean; onComplete: () => void }) {
+  const [progress, setProgress] = useState(reducedDistortion ? 1 : 0);
+
   useEffect(() => {
     const audio = createActionAudio();
     const cueTimer = window.setTimeout(() => {
       if (!muted) audio.play(routeCue(id));
     }, id === 'bittersweet-dawn' && !reducedDistortion ? 520 : 0);
     const doneTimer = window.setTimeout(onComplete, reducedDistortion ? ENDING_ROUTE_REDUCED_MS : ENDING_ROUTE_MS);
+    let frameId = 0;
+    if (!reducedDistortion && id === 'bittersweet-dawn') {
+      const start = performance.now();
+      const tick = () => {
+        setProgress(Math.min(1, (performance.now() - start) / ENDING_ROUTE_MS));
+        frameId = requestAnimationFrame(tick);
+      };
+      frameId = requestAnimationFrame(tick);
+    }
     return () => {
       window.clearTimeout(cueTimer);
       window.clearTimeout(doneTimer);
+      if (frameId) cancelAnimationFrame(frameId);
       audio.close();
     };
   }, [id, muted, onComplete, reducedDistortion]);
@@ -100,14 +122,20 @@ function EndingRouteEffect({ id, language, reducedDistortion, muted, onComplete 
         {id === 'forever-1998' && <><span className="ending__crt-static" /><span className="ending__crt-specter ending__crt-specter--left" /><span className="ending__crt-specter ending__crt-specter--right" /><span className="ending__crt-clock">31-09-98</span></>}
         {id === 'archivists-truth' && <><span className="ending__crt-tuning" /><span className="ending__crt-serene" /></>}
       </div>
-      {id === 'bittersweet-dawn' && <span className="ending__dawn-flare" />}
-      {id === 'forever-1998' && <span className="ending__overload-label">{spanish ? 'SOBRECARGA // EL BUCLE NO TERMINA' : 'OVERLOAD // THE LOOP WILL NOT END'}</span>}
-      {id === 'archivists-truth' && <span className="ending__tuning-label">{spanish ? 'SINTONIZACIÓN LIMPIA // FOR J.' : 'CLEAN TUNING // FOR J.'}</span>}
+      {id === 'bittersweet-dawn' && (
+        <>
+          <span className="ending__dawn-flare" />
+          <span className="ending__rewind-label">{'\u25c0\u25c0'} {spanish ? 'REBOBINANDO' : 'REWINDING'}</span>
+          <span className="ending__rewind-clock">{rewindTimecode(progress)}</span>
+        </>
+      )}
+      {id === 'forever-1998' && <span className="ending__overload-label">{spanish ? 'ESTÁTICA // SOBRESCRIBIENDO' : 'STATIC // OVERWRITE'}</span>}
+      {id === 'archivists-truth' && <span className="ending__tuning-label">{spanish ? 'EN EMISIÓN // SEÑAL ENGANCHADA' : 'ON AIR // SIGNAL LOCK'}</span>}
     </div>
   );
 }
 
-export function EndingScreen({ language, reducedDistortion, muted = false, endings, chosenId, secretMissing = [], onChosen, onFinish }: EndingScreenProps) {
+export function EndingScreen({ language, reducedDistortion, muted = false, endings, chosenId, secretMissing = [], onChosen, onFinish, onRestart }: EndingScreenProps) {
   const strings = getUiStrings(language).endings;
   const flow = getFlowStrings(language).endings;
   const headingId = useId();
@@ -115,6 +143,31 @@ export function EndingScreen({ language, reducedDistortion, muted = false, endin
   const chosen = chosenId === null ? null : endings.find((ending) => ending.id === chosenId) ?? null;
   const secretUnlocked = endings.some((ending) => ending.id === 'archivists-truth');
   const [routeComplete, setRouteComplete] = useState(reducedDistortion);
+  const choiceRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  /**
+   * Keyboard navigation for the 3 (or 4) ending cards: 1/2/3 pick that card directly, Up/Down (and
+   * Left/Right) move focus between cards, Enter/Space activates the focused one. Mouse clicks keep
+   * working as before (each card is a plain button).
+   */
+  function onChoicesKeyDown(event: ReactKeyboardEvent<HTMLUListElement>) {
+    const digit = event.key >= '1' && event.key <= '9' ? Number(event.key) - 1 : null;
+    if (digit !== null && digit < endings.length) {
+      event.preventDefault();
+      onChosen(endings[digit]!.id);
+      return;
+    }
+    const buttons = choiceRefs.current.filter((button): button is HTMLButtonElement => button !== null);
+    if (buttons.length === 0) return;
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      buttons[current < 0 ? 0 : (current + 1) % buttons.length]!.focus();
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      buttons[current < 0 ? buttons.length - 1 : (current - 1 + buttons.length) % buttons.length]!.focus();
+    }
+  }
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -138,9 +191,16 @@ export function EndingScreen({ language, reducedDistortion, muted = false, endin
         {chosen.id === 'archivists-truth' && <p className="ending__route-voice" role="status">{flow.voice}</p>}
         <p className="ending__signal">{strings.afterglow}</p>
         <p className="ending__text">{chosen.text}</p>
-        <button type="button" className="ending__button" onClick={onFinish} disabled={!routeComplete}>
-          {flow.continue}
-        </button>
+        <div className="ending__epilogue-actions">
+          <button type="button" className="ending__button" onClick={onFinish} disabled={!routeComplete}>
+            {flow.continue}
+          </button>
+          {onRestart && (
+            <button type="button" className="ending__button ending__button--restart" onClick={onRestart} disabled={!routeComplete}>
+              [ {strings.restartRun} ]
+            </button>
+          )}
+        </div>
         {!routeComplete && <p className="ending__route-status" role="status">{language === 'es' ? 'La señal se está apagando…' : 'The signal is settling…'}</p>}
       </section>
     );
@@ -162,10 +222,18 @@ export function EndingScreen({ language, reducedDistortion, muted = false, endin
               {strings.secretUnlocked}
             </p>
           )}
-          <ul className="ending__choices">
-            {endings.map((ending) => (
+          <ul className="ending__choices" onKeyDown={onChoicesKeyDown}>
+            {endings.map((ending, index) => (
               <li key={ending.id}>
-                <button type="button" className={`ending__choice ending__choice--${ending.id}`} onClick={() => onChosen(ending.id)}>
+                <button
+                  ref={(node) => {
+                    choiceRefs.current[index] = node;
+                  }}
+                  type="button"
+                  className={`ending__choice ending__choice--${ending.id}`}
+                  onClick={() => onChosen(ending.id)}
+                >
+                  <span className="ending__choice-key" aria-hidden="true">{index + 1}</span>
                   <span className="ending__choice-label">{ending.choiceLabel}</span>
                   <span className="ending__choice-title">{ending.title}</span>
                   {ending.id === 'archivists-truth' && <span className="ending__badge">{strings.newBadge}</span>}

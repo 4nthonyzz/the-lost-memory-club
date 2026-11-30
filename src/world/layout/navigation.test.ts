@@ -219,3 +219,60 @@ describe('navigation: a 0.28 m-radius player can reach every story waypoint with
     }
   });
 });
+
+/**
+ * Task 38.1: no two collectibles (tapes, tokens, the FOR J. box) may ever sit on the same spot or mount
+ * inside one another's footprint. `token-filing-b` used to sit 0.04 m from Tape 03 on the same cabinet
+ * (an exact AABB overlap); this guards that regression and every future collectible placement.
+ */
+describe('collectible separation: no two tapes, tokens or the FOR J. box ever coincide or overlap (task 38.1)', () => {
+  const COLLECTIBLE_KINDS = new Set(['tape', 'token', 'box']);
+  const MIN_SEPARATION = 0.75;
+
+  const collectibles = INTERACTABLE_DEFS.filter((d) => COLLECTIBLE_KINDS.has(d.kind));
+
+  function aabbAround(anchor: Vec2, halfExtent = 0.1): Aabb {
+    return { minX: anchor.x - halfExtent, maxX: anchor.x + halfExtent, minZ: anchor.z - halfExtent, maxZ: anchor.z + halfExtent };
+  }
+
+  function aabbOverlap(a: Aabb, b: Aabb): boolean {
+    return a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
+  }
+
+  it('lists at least the three tapes, three tokens and the FOR J. box', () => {
+    const ids = collectibles.map((d) => d.id).sort();
+    expect(ids).toEqual(
+      ['julian-maya-box', 'tape-001', 'tape-002', 'tape-003', 'token-couch', 'token-filing-a', 'token-filing-b'].sort(),
+    );
+  });
+
+  it(`keeps every pair of collectibles at least ${MIN_SEPARATION} m apart (XZ, anchor to anchor)`, () => {
+    for (let i = 0; i < collectibles.length; i++) {
+      for (let j = i + 1; j < collectibles.length; j++) {
+        const a = collectibles[i];
+        const b = collectibles[j];
+        const dist = Math.hypot(a.anchor.x - b.anchor.x, a.anchor.z - b.anchor.z);
+        expect(dist, `${a.id} vs ${b.id}`).toBeGreaterThanOrEqual(MIN_SEPARATION);
+      }
+    }
+  });
+
+  it('never lets one collectible fall inside another collectible\'s own footprint (a small AABB around its anchor)', () => {
+    for (let i = 0; i < collectibles.length; i++) {
+      for (let j = i + 1; j < collectibles.length; j++) {
+        const a = collectibles[i];
+        const b = collectibles[j];
+        const boxA = aabbAround(a.anchor);
+        const boxB = aabbAround(b.anchor);
+        expect(aabbOverlap(boxA, boxB), `${a.id} vs ${b.id} footprint`).toBe(false);
+      }
+    }
+  });
+
+  it('keeps the FOR J. box at least 0.8 m from the VCR station anchor, so their prompts never collide', () => {
+    const box = collectibles.find((d) => d.id === 'julian-maya-box')!;
+    const vhs = STATION_DEFS.find((s) => s.id === 'vhs')!;
+    const dist = Math.hypot(box.anchor.x - vhs.anchor.x, box.anchor.z - vhs.anchor.z);
+    expect(dist).toBeGreaterThanOrEqual(0.8);
+  });
+});

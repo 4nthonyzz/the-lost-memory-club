@@ -454,7 +454,9 @@
 .ending__choice {
   position: relative;
   display: grid;
-  gap: 4px;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 4px 12px;
   width: 100%;
   min-height: 64px;
   padding: 14px 18px;
@@ -463,6 +465,33 @@
   background: #151827;
   color: #ece8f2;
   text-align: left;
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s, transform .12s;
+}
+
+.ending__choice:hover {
+  border-color: #ffd97a;
+  background: #1b1f33;
+}
+
+.ending__choice:focus-visible {
+  outline: 3px solid #ffd97a;
+  outline-offset: 2px;
+  border-color: #ffd97a;
+  transform: translateX(2px);
+}
+
+.ending__choice-key {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #ffd97a;
+  border-radius: 6px;
+  background: rgba(255, 217, 122, .12);
+  color: #ffd97a;
+  font: 800 15px ui-monospace, monospace;
 }
 
 .ending__choice-label {
@@ -511,6 +540,52 @@
 .ending__button {
   justify-self: start;
 }
+
+.ending__epilogue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.ending__button--restart {
+  border-color: #6b7fc4;
+  background: #1a2550;
+  color: #cfe3ff;
+}
+
+.ending__button--restart:hover,
+.ending__button--restart:focus-visible {
+  border-color: #ffd97a;
+  color: #ffe9ba;
+}
+
+.ending__rewind-label {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  background: rgba(5, 6, 14, .82);
+  color: #8fdcff;
+  font: 800 11px ui-monospace, monospace;
+  letter-spacing: .12em;
+  animation: ending-rewind-blink 0.6s steps(2) infinite;
+}
+
+.ending__rewind-clock {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  background: rgba(5, 6, 14, .82);
+  color: #ffe9ba;
+  font: 800 16px ui-monospace, monospace;
+  letter-spacing: .1em;
+}
+
+@keyframes ending-rewind-blink { 50% { opacity: .35; } }
 
 .ending__route-effect { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; overflow: hidden; background: rgba(2, 4, 10, .22); pointer-events: none; }
 .ending__crt-screen { position: relative; width: 82%; height: 62%; overflow: hidden; border: 2px solid rgba(196, 218, 232, .4); border-radius: 12% / 15%; background: #05070e; box-shadow: 0 0 28px rgba(116, 188, 218, .22), inset 0 0 28px rgba(0, 0, 0, .9); }

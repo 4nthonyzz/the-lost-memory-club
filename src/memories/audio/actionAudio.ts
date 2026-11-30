@@ -122,14 +122,29 @@ export function createActionAudio(createContext: ContextFactory = defaultContext
   let context: AudioContext | null = null;
   return {
     play(cue) {
-      context ??= createContext();
-      if (!context) return;
-      if (context.state === 'suspended') void context.resume();
-      const origin = context.currentTime;
-      for (const step of actionCuePlan(cue)) schedule(context, step, origin);
+      // Sound is a side effect only: it must never be able to interrupt a chained interaction (a token
+      // pickup, opening the VCR, inserting an arcade coin). A closed context (reused after its own close(),
+      // or shut by the browser under a strict autoplay/power policy) throws synchronously from
+      // createOscillator/start; swallow that here so the caller's state updates always finish.
+      try {
+        context ??= createContext();
+        if (!context || context.state === 'closed') {
+          context = null;
+          return;
+        }
+        if (context.state === 'suspended') void context.resume().catch(() => undefined);
+        const origin = context.currentTime;
+        for (const step of actionCuePlan(cue)) schedule(context, step, origin);
+      } catch {
+        context = null;
+      }
     },
     close() {
-      if (context) void context.close();
+      try {
+        if (context) void context.close().catch(() => undefined);
+      } catch {
+        // The context may already be closing or closed; nothing else to clean up.
+      }
       context = null;
     },
   };

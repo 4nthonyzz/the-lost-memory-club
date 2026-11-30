@@ -202,7 +202,9 @@ function ArcadeToken({ position }: { position: [number, number, number] }) {
 
 const TOKEN_POSITIONS: Readonly<Record<string, [number, number, number]>> = {
   'token-filing-a': [-3.25, 1.54, -3.34],
-  'token-filing-b': [-1.25, 1.54, -3.34],
+  // Task 38.1: moved from filing-cabinet-b's top (where it sat on Tape 03's exact spot) to the seat of the
+  // abandoned chair in the south-east corner (chair box x 2.9..3.5, z 1.9..2.5, height 0.9).
+  'token-filing-b': [3.2, 1.0, 2.2],
   'token-couch': [-3, 0.64, 2.52],
 }
 

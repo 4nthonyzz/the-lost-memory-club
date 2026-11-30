@@ -71,4 +71,49 @@ describe('EndingScreen chosen scene', () => {
     renderScreen({ chosenId: 'forever-1998' });
     expect(screen.getByRole('button', { name: /Turn off the television/ })).toBeTruthy();
   });
+
+  it('offers a clean restart button next to Continue when onRestart is supplied, and calls it on click', () => {
+    const onRestart = vi.fn();
+    renderScreen({ chosenId: 'bittersweet-dawn', onRestart });
+    const restart = screen.getByRole('button', { name: /Restart the run/ });
+    expect(restart).toBeTruthy();
+    fireEvent.click(restart);
+    expect(onRestart).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the restart button entirely when onRestart is not supplied', () => {
+    renderScreen({ chosenId: 'bittersweet-dawn' });
+    expect(screen.queryByRole('button', { name: /Restart the run/ })).toBeNull();
+  });
+});
+
+describe('EndingScreen keyboard navigation (task 39.2)', () => {
+  it('digits 1 and 2 choose the matching card directly, in list order', () => {
+    const { onChosen } = renderScreen();
+    const list = screen.getByRole('button', { name: /Turn off the television/ }).closest('ul')!;
+    fireEvent.keyDown(list, { key: '2' });
+    expect(onChosen).toHaveBeenCalledWith('archivists-truth');
+  });
+
+  it('ArrowDown and ArrowUp move focus between the ending cards, wrapping at both ends', () => {
+    renderScreen();
+    const first = screen.getByRole('button', { name: /Turn off the television/ });
+    const second = screen.getByRole('button', { name: /Listen to the FOR J/ });
+    first.focus();
+    const list = first.closest('ul')!;
+    fireEvent.keyDown(list, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(second);
+    fireEvent.keyDown(list, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(list, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(second);
+  });
+
+  it('each card shows its 1-based numeric key so the choice is clear at a glance', () => {
+    renderScreen();
+    const first = screen.getByRole('button', { name: /Turn off the television/ });
+    const second = screen.getByRole('button', { name: /Listen to the FOR J/ });
+    expect(first.querySelector('.ending__choice-key')?.textContent).toBe('1');
+    expect(second.querySelector('.ending__choice-key')?.textContent).toBe('2');
+  });
 });

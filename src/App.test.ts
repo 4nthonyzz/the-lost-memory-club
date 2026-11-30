@@ -52,6 +52,7 @@ vi.mock('./world/WorldScene', async () => {
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECOND_TAPE_ID) }, 'stub-tape-002'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(THIRD_TAPE_ID) }, 'stub-tape-003'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECRET_BOX_ID) }, 'stub-box'),
+        ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.('token-filing-a') }, 'stub-token'),
       );
     },
   };
@@ -282,6 +283,42 @@ describe('VHS shelf and Archive 09', () => {
     fireEvent.click(screen.getByText('stub-vhs'));
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(world.inputEnabled).toBe(false);
+  });
+
+  it('chains a token pickup into opening the tape shelf, closing it with Escape, and then opening an arcade cabinet, with no error and every control still live (task 39.1)', () => {
+    vi.useFakeTimers();
+    seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID], capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`], arcadeTokens: 1 });
+    renderApp();
+
+    // 1. Pick up a 3D token: a fast, non-blocking world interaction.
+    expect(() => fireEvent.click(screen.getByText('stub-token'))).not.toThrow();
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
+
+    // 2. Immediately open the tape shelf (E on the VCR with tapes already collected, no tape loaded yet).
+    expect(() => fireEvent.click(screen.getByText('stub-vhs'))).not.toThrow();
+    expect(world.inputEnabled).toBe(false);
+    const shelfDialog = screen.getByRole('dialog');
+    expect(shelfDialog.getAttribute('aria-label')).toBe('Platina VHS');
+
+    // 3. Close it with Escape: activeStation clears, input resumes, focus returns to the world.
+    expect(() => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })).not.toThrow();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(world.inputEnabled).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('.world-wrapper'));
+
+    // 4. A different station (an arcade cabinet) opens immediately: nothing from the token or the shelf
+    // visit left E, the hand gesture, the zoom phase or the active station stuck.
+    expect(() => fireEvent.click(screen.getByText('stub-arcade-snake'))).not.toThrow();
+    act(() => vi.advanceTimersByTime(650));
+    const arcadeDialog = screen.getByRole('dialog');
+    expect(arcadeDialog.getAttribute('aria-label')).toBe('SNAKE.EXE');
+    expect(world.inputEnabled).toBe(false);
+
+    // 5. Closing that too leaves the shell exactly as clean as step 3.
+    expect(() => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })).not.toThrow();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(world.inputEnabled).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('.world-wrapper'));
   });
 
   it('closes an arcade with Escape and returns focus to the world', () => {

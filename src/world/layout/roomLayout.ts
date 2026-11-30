@@ -467,7 +467,11 @@ export const INTERACTABLE_DEFS: readonly InteractableDef[] = Object.freeze([
   searchDef('filing-cabinet-b'),
   searchDef('couch'),
   tokenDef('token-filing-a', 'filing-cabinet-a', { x: -3.25, z: -3.35 }, 1.45),
-  tokenDef('token-filing-b', 'filing-cabinet-b', { x: -1.25, z: -3.35 }, 1.45),
+  // Task 38.1: moved off filing-cabinet-b's top (x -1.25, z -3.35), where it sat only 0.04 m from Tape 03
+  // (same cabinet, same corner) and overlapped its AABB. Relocated to the abandoned chair's seat in the
+  // room's south-east corner (its own free piece of furniture, no other collectible within 3 m), clear of
+  // every tape, token, the FOR J. box and both Stations.
+  tokenDef('token-filing-b', 'abandoned-chair', { x: 3.2, z: 2.2 }, 1.05),
   tokenDef('token-couch', 'couch', { x: -3, z: 2.52 }, 0.58),
   tapeDef(FIRST_TAPE_ID, 'shelf-a'),
   tapeDef(SECOND_TAPE_ID, 'shelf-b'),
