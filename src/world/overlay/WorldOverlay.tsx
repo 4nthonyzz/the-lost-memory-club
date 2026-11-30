@@ -33,7 +33,7 @@ const DEFAULT_WORLD_HUD: WorldHudStrings = {
   language: 'en',
   controlsShow: 'Show controls',
   controlsHide: 'Hide controls',
-  controlsLines: ['W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with a station', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
+  controlsLines: ['W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with a station', 'F: pick up a nearby tape, token or box', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
   controlsStatus: 'Station messages appear in the status line at the bottom of the screen.',
   audioOn: 'AUDIO: ON [M]',
   audioMuted: 'AUDIO: MUTED [M]',

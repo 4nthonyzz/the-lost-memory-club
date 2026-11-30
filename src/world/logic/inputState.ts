@@ -13,6 +13,7 @@ export type KeyRole =
   | 'pitchUp'
   | 'pitchDown'
   | 'interact'
+  | 'collect'
   | 'jump'
   | 'page1'
   | 'page2'
@@ -37,6 +38,7 @@ const ROLE_BY_CODE: Readonly<Record<string, KeyRole>> = {
   KeyI: 'pitchUp',
   KeyK: 'pitchDown',
   KeyE: 'interact',
+  KeyF: 'collect',
   Space: 'jump',
   Digit1: 'page1',
   Numpad1: 'page1',
@@ -57,6 +59,7 @@ const ROLE_BY_CODE: Readonly<Record<string, KeyRole>> = {
 export function isActionRole(role: KeyRole): boolean {
   return (
     role === 'interact' ||
+    role === 'collect' ||
     role === 'page1' ||
     role === 'page2' ||
     role === 'track3' ||

@@ -226,6 +226,19 @@ function WorldInteractive({
     },
     [getAudio],
   );
+  /**
+   * F, the dedicated pickup key (task 40.2): only ever reaches a collectible target (a tape, a token or
+   * the FOR J. box; the mode reducer guarantees this). It never touches the open-card state (unlike E, it
+   * must not close a card the player left open while walking up to a nearby collectible) and plays the
+   * same pickup rustle cue as E would.
+   */
+  const onCollectNearby = useCallback(
+    (id: PropInteractableId) => {
+      getAudio().playPageRustleSfx();
+      onWorldPropInteract?.(id);
+    },
+    [getAudio, onWorldPropInteract],
+  );
   // Archive Document Card. The anchor and open flag live in refs so the per-frame distance check and the key handler
   // read them without React state churn. Closing is idempotent.
   const cardAnchorRef = useRef<Vec2 | null>(null);
@@ -314,6 +327,7 @@ function WorldInteractive({
     onInspect: inspectStation,
     getTarget,
     onPropInteract,
+    onCollectNearby,
     onCloseCard: closeCard,
     isCardOpen,
     onCardPage: onCardPageOrTrack,

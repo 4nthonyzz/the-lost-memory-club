@@ -15,6 +15,12 @@ export interface ModeState {
   inputEnabled: boolean | undefined;
   /** True while E is physically held after a press that was consumed. */
   eRepeatGuard: boolean;
+  /**
+   * True while F is physically held after a press that was consumed. Entirely independent of
+   * eRepeatGuard: F is a dedicated pickup key (task 40.2) that never shares state with E, a card or a
+   * Station, so the two keys can never interfere with each other.
+   */
+  fRepeatGuard: boolean;
 }
 
 export type ModeEvent =
@@ -36,6 +42,11 @@ export type ModeEvent =
       targetPropId?: PropInteractableId | null;
       /** True while an Archive Document Card is open. E with no target then closes it; 1 and 2 switch its page (or select tracks 1 and 2 on the turntable card); 3, 4 and 5 select tracks. Omitted means false. */
       cardOpen?: boolean;
+      /**
+       * True when the current target is a collectible prop (a tape, a token or the FOR J. box). F only
+       * ever acts when this is true; every other target (a lamp, a manual, a Station, nothing) leaves F inert.
+       */
+      targetIsCollectible?: boolean;
     }
   | { type: 'KEY_UP'; role: KeyRole | null }
   | { type: 'EXTERNAL_ENABLED'; value: boolean }
@@ -44,6 +55,7 @@ export type ModeEvent =
 export type ModeEffect =
   | { type: 'CALL_ON_INSPECT' }
   | { type: 'PROP_INTERACT'; id: PropInteractableId }
+  | { type: 'COLLECT_NEARBY'; id: PropInteractableId }
   | { type: 'CLOSE_CARD' }
   | { type: 'CARD_PAGE'; page: 1 | 2 }
   | { type: 'CARD_TRACK'; index: 2 | 3 | 4 }
@@ -65,6 +77,7 @@ export function initialModeState(inputEnabled?: boolean): ModeState {
     keyboardLookHint: false,
     inputEnabled,
     eRepeatGuard: false,
+    fRepeatGuard: false,
   };
 }
 
@@ -89,9 +102,9 @@ export function reduceMode(s: ModeState, e: ModeEvent): ModeResult {
 
     case 'LOCK_LOST':
       if (s.mode === 'inspecting') return none(s);
-      // The matching KEY_UP for E can be lost along with the lock (e.g. the browser's own Esc). Releasing
-      // the repeat guard here keeps a fast prop interaction from leaving E "stuck down".
-      return none({ ...s, mode: 'capturePending', pointerLocked: false, eRepeatGuard: false });
+      // The matching KEY_UP for E or F can be lost along with the lock (e.g. the browser's own Esc).
+      // Releasing both repeat guards here keeps a fast prop interaction from leaving a key "stuck down".
+      return none({ ...s, mode: 'capturePending', pointerLocked: false, eRepeatGuard: false, fRepeatGuard: false });
 
     case 'LOCK_DENIED':
     case 'LOCK_UNSUPPORTED':
@@ -102,16 +115,19 @@ export function reduceMode(s: ModeState, e: ModeEvent): ModeResult {
       if (e.role === 'interact' && s.eRepeatGuard) {
         return none({ ...s, eRepeatGuard: false });
       }
+      if (e.role === 'collect' && s.fRepeatGuard) {
+        return none({ ...s, fRepeatGuard: false });
+      }
       return none(s);
 
     case 'EXTERNAL_ENABLED':
       return externalEnabled(s, e.value);
 
     case 'WINDOW_BLUR_OR_HIDDEN':
-      // A blur or a hidden tab can swallow the matching KEY_UP for E (focus moved to an overlay button,
-      // or the pointer lock was lost mid-interaction). Clearing the repeat guard here too means a chained
-      // pickup -> drawer -> tape -> VCR sequence never leaves E "stuck down" after an interruption.
-      return { state: { ...s, eRepeatGuard: false }, effects: [{ type: 'CLEAR_INPUT' }] };
+      // A blur or a hidden tab can swallow the matching KEY_UP for E or F (focus moved to an overlay
+      // button, or the pointer lock was lost mid-interaction). Clearing both repeat guards here too means
+      // a chained pickup -> drawer -> tape -> VCR sequence never leaves a key "stuck down" after an interruption.
+      return { state: { ...s, eRepeatGuard: false, fRepeatGuard: false }, effects: [{ type: 'CLEAR_INPUT' }] };
 
     case 'KEY_DOWN':
       return keyDown(s, e);
@@ -126,16 +142,16 @@ function externalEnabled(s: ModeState, value: boolean): ModeResult {
     // guard is released here too, so a chained pickup -> open panel -> close panel sequence never leaves
     // a stale eRepeatGuard from the interaction that opened the panel.
     return {
-      state: { ...s, inputEnabled: false, mode: 'inspecting', pointerLocked: false, eRepeatGuard: false },
+      state: { ...s, inputEnabled: false, mode: 'inspecting', pointerLocked: false, eRepeatGuard: false, fRepeatGuard: false },
       effects: [{ type: 'RELEASE_POINTER_LOCK' }, { type: 'CLEAR_INPUT' }],
     };
   }
   // value true: first supplied value changes nothing else; false -> true needs a later gesture.
   if (first) return none({ ...s, inputEnabled: true });
-  // The App just closed its modal: WASD, look and E must respond immediately, never still guarded by the
-  // key press that opened it.
+  // The App just closed its modal: WASD, look, E and F must respond immediately, never still guarded by
+  // the key press that opened it.
   return {
-    state: { ...s, inputEnabled: true, mode: 'capturePending', pointerLocked: false, eRepeatGuard: false },
+    state: { ...s, inputEnabled: true, mode: 'capturePending', pointerLocked: false, eRepeatGuard: false, fRepeatGuard: false },
     effects: [{ type: 'CLEAR_INPUT' }, { type: 'FOCUS_CANVAS' }],
   };
 }
@@ -165,10 +181,27 @@ function keyDown(s: ModeState, e: Extract<ModeEvent, { type: 'KEY_DOWN' }>): Mod
 
   const isEnter = e.code === 'Enter';
   const isE = e.code === 'KeyE' || e.role === 'interact';
+  const isF = e.code === 'KeyF' || e.role === 'collect';
 
   if (s.mode === 'inspecting') {
     if (s.inputEnabled === false) return none(s);
     if (isEnter || isE) return resume(s, isE);
+    return none(s);
+  }
+
+  // F is a dedicated pickup key (task 40.2): it only ever acts on a collectible target (a tape, a token
+  // or the FOR J. box), bypasses eRepeatGuard entirely (it has its own fRepeatGuard), never calls
+  // CALL_ON_INSPECT, never touches the pointer lock, and is inert while a Station or a non-collectible
+  // prop is targeted, or while nothing is. It works in every mode except 'inspecting' (a modal, including
+  // an open Archive Document Card, is "on top" and already handled above).
+  if (isF) {
+    if (s.fRepeatGuard) return none(s);
+    if (e.hasTarget && e.targetKind === 'prop' && e.targetIsCollectible && e.targetPropId) {
+      return {
+        state: { ...s, fRepeatGuard: true },
+        effects: [{ type: 'COLLECT_NEARBY', id: e.targetPropId }],
+      };
+    }
     return none(s);
   }
 

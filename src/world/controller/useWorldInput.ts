@@ -22,6 +22,7 @@ import {
   type HeldKeys,
   type KeyRole,
 } from '../logic/inputState';
+import { isCollectibleKind } from '../logic/propState';
 import {
   attachPointerLockListeners,
   exitLock,
@@ -42,6 +43,14 @@ export interface UseWorldInputOptions {
   getTarget: () => InteractionTarget | null;
   /** Called when E is pressed on a world-local prop (lamp or manual). Read through a ref. Never calls onInspect. */
   onPropInteract?: (id: PropInteractableId) => void;
+  /**
+   * Called when F is pressed on a collectible prop (a tape, a token or the FOR J. box). A dedicated pickup
+   * key (task 40.2), entirely independent of E: never shares eRepeatGuard, never calls onInspect, never
+   * touches the pointer lock. Read through a ref. Omitted falls back to `onPropInteract`, so callers that
+   * handle every prop id through one function keep working unchanged.
+   */
+  onCollectNearby?: (id: PropInteractableId) => void;
+
   /**
    * Closes the open Archive Document Card (E on nothing, Escape, pointer lock lost). Read through a ref. Must be
    * idempotent: it can be called when no card is open.
@@ -102,6 +111,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
   const onInspectRef = useRef(options.onInspect);
   const getTargetRef = useRef(options.getTarget);
   const onPropInteractRef = useRef(options.onPropInteract);
+  const onCollectNearbyRef = useRef(options.onCollectNearby);
   const onCloseCardRef = useRef(options.onCloseCard);
   const isCardOpenRef = useRef(options.isCardOpen);
   const onCardPageRef = useRef(options.onCardPage);
@@ -115,6 +125,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
   onInspectRef.current = options.onInspect;
   getTargetRef.current = options.getTarget;
   onPropInteractRef.current = options.onPropInteract;
+  onCollectNearbyRef.current = options.onCollectNearby;
   onCloseCardRef.current = options.onCloseCard;
   isCardOpenRef.current = options.isCardOpen;
   onCardPageRef.current = options.onCardPage;
@@ -168,6 +179,9 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
           }
           case 'PROP_INTERACT':
             onPropInteractRef.current?.(effect.id);
+            break;
+          case 'COLLECT_NEARBY':
+            (onCollectNearbyRef.current ?? onPropInteractRef.current)?.(effect.id);
             break;
           case 'CLOSE_CARD':
             onCloseCardRef.current?.();
@@ -242,10 +256,11 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
         e.preventDefault(); // KeyM is also claimed while inspecting
       }
 
-      const current = role === 'interact' ? getTargetRef.current() : null;
+      const current = role === 'interact' || role === 'collect' ? getTargetRef.current() : null;
       const hasTarget = current !== null;
       const targetKind = current === null ? null : current.type;
       const targetPropId = current !== null && current.type === 'prop' ? current.prop.id : null;
+      const targetIsCollectible = current !== null && current.type === 'prop' && isCollectibleKind(current.prop.kind);
       // keydown is a valid activation gesture (Enter or E on the capture overlay).
       dispatch(
         {
@@ -257,6 +272,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
           hasTarget,
           targetKind,
           targetPropId,
+          targetIsCollectible,
           cardOpen: role === 'interact' || isPageKey ? cardOpen : false,
         },
         true,

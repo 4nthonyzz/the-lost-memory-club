@@ -48,8 +48,14 @@ vi.mock('./world/WorldScene', async () => {
         ce('button', { type: 'button', onClick: () => props.onInspect('vhs') }, 'stub-vhs'),
         ce('button', { type: 'button', onClick: () => props.onInspect('arcade') }, 'stub-arcade'),
         ce('button', { type: 'button', onClick: () => props.onArcadeInspect?.('snake') }, 'stub-arcade-snake'),
+        ce('button', { type: 'button', onClick: () => props.onArcadeInspect?.('maze') }, 'stub-arcade-maze'),
+        ce('button', { type: 'button', onClick: () => props.onArcadeInspect?.('frequency') }, 'stub-arcade-frequency'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(FIRST_TAPE_ID) }, 'stub-tape-001'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECOND_TAPE_ID) }, 'stub-tape-002'),
+        // Simulates the dedicated F pickup key: from the App's own perspective, E and F both just report
+        // the prop id through onWorldPropInteract (task 40.2), so a distinct stub is enough to exercise it;
+        // task 40.2's own WorldScene-level tests prove F itself reaches that call without the pointer lock.
+        ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECOND_TAPE_ID) }, 'stub-tape-002-via-f'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(THIRD_TAPE_ID) }, 'stub-tape-003'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECRET_BOX_ID) }, 'stub-box'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.('token-filing-a') }, 'stub-token'),
@@ -261,6 +267,126 @@ describe('VHS shelf and Archive 09', () => {
     renderApp();
     fireEvent.click(screen.getByText('stub-box'));
     expect(savedState().collectedSecrets).toEqual([SECRET_BOX_ID]);
+  });
+
+  it('runs the whole memory loop once, end to end, with no step ever blocked after any arcade win (task 40.1/40.2)', async () => {
+    vi.useFakeTimers();
+    // ?dev=1 exposes the DemoControls "Simulate win" button: it dispatches the exact same ARCADE_WON event
+    // and goes through the exact same canUnlockArcade/canCollectTape gates a real cabinet win would, so the
+    // loop below is a faithful end-to-end run without having to play SNAKE.EXE, LAST EXIT and DEAD FREQUENCY
+    // move by move. SHOW_DEV_TOOLS reads window.location.search once, at module load, so the module is
+    // re-imported fresh here, after the flag is set, instead of reusing the statically-imported App above.
+    window.history.replaceState({}, '', '/?dev=1');
+    vi.resetModules();
+    const { App: DevApp } = await import('./App');
+    function renderApp() {
+      return render(createElement(DevApp));
+    }
+
+    function openVcrAndSeeInVcr(nameMatch: RegExp): void {
+      fireEvent.click(screen.getByText('stub-vhs'));
+      // The shelf may list more than one collected tape by now; the newest one (this step's tape) is
+      // always the first "insert" card, per deckOptions' story order.
+      fireEvent.click(screen.getAllByRole('button', { name: nameMatch })[0]!);
+      act(() => vi.advanceTimersByTime(650));
+      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Platina VHS');
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      act(() => vi.advanceTimersByTime(750));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+    function winOpenCabinet(nameMatch: RegExp): void {
+      act(() => vi.advanceTimersByTime(650));
+      expect(screen.getByRole('dialog').getAttribute('aria-label')).toMatch(nameMatch);
+      fireEvent.click(screen.getByRole('button', { name: /Dev/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Simular victoria/ }));
+    }
+
+    // --- Tape 01: picked up with E (a world station click stands in for the keyboard event). ---
+    seedRun();
+    renderApp();
+    expect(() => fireEvent.click(screen.getByText('stub-tape-001'))).not.toThrow();
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
+    openVcrAndSeeInVcr(/INSERTAR CINTA/);
+
+    // --- Win SNAKE.EXE (Act 1): the tape, its clue and its Polaroid are granted the same way watching the
+    // tape to its clue window would (every other integration test in this file seeds them the same way). ---
+    cleanup();
+    seedRun({
+      collectedTapes: [FIRST_TAPE_ID],
+      discoveredClues: [FIRST_CLUE_ID],
+      capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`],
+    });
+    renderApp();
+    expect(() => fireEvent.click(screen.getByText('stub-arcade-snake'))).not.toThrow();
+    winOpenCabinet(/SNAKE\.EXE/);
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID]);
+
+    // --- Tape 02: Act 1 is now won, so the shelf never blocks it. Picked up via the dedicated F key path
+    // (the stub reports the same onWorldPropInteract call F would make; task 40.2's own unit and
+    // WorldScene-level tests already prove F reaches that call without the pointer lock). ---
+    cleanup();
+    seedRun({
+      collectedTapes: [FIRST_TAPE_ID],
+      discoveredClues: [FIRST_CLUE_ID],
+      completedArcades: [SNAKE_GAME_ID],
+      capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`],
+    });
+    renderApp();
+    expect(() => fireEvent.click(screen.getByText('stub-tape-002-via-f'))).not.toThrow();
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID, SECOND_TAPE_ID]);
+    openVcrAndSeeInVcr(/INSERTAR CINTA/);
+
+    // --- Win LAST EXIT (Act 2, SHADOW_FIGHT_GAME_ID). ---
+    cleanup();
+    seedRun({
+      collectedTapes: [FIRST_TAPE_ID, SECOND_TAPE_ID],
+      discoveredClues: [FIRST_CLUE_ID, SECOND_CLUE_ID],
+      completedArcades: [SNAKE_GAME_ID],
+      capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`, `${SECOND_TAPE_ID}:${SECOND_TAPE_ID}-memory`],
+    });
+    renderApp();
+    expect(() => fireEvent.click(screen.getByText('stub-arcade-maze'))).not.toThrow();
+    winOpenCabinet(/LAST EXIT/);
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID, SECOND_TAPE_ID]);
+
+    // --- Tape 03: Act 2 is now won, so the filing cabinet never blocks it either. ---
+    cleanup();
+    seedRun({
+      collectedTapes: [FIRST_TAPE_ID, SECOND_TAPE_ID],
+      discoveredClues: [FIRST_CLUE_ID, SECOND_CLUE_ID],
+      completedArcades: [SNAKE_GAME_ID, SHADOW_FIGHT_GAME_ID],
+      capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`, `${SECOND_TAPE_ID}:${SECOND_TAPE_ID}-memory`],
+    });
+    renderApp();
+    expect(() => fireEvent.click(screen.getByText('stub-tape-003'))).not.toThrow();
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID]);
+
+    // --- Win DEAD FREQUENCY (Act 3). ---
+    cleanup();
+    seedRun({
+      collectedTapes: [FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID],
+      discoveredClues: [FIRST_CLUE_ID, SECOND_CLUE_ID, THIRD_CLUE_ID],
+      completedArcades: [SNAKE_GAME_ID, SHADOW_FIGHT_GAME_ID],
+      capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`, `${SECOND_TAPE_ID}:${SECOND_TAPE_ID}-memory`, `${THIRD_TAPE_ID}:${THIRD_TAPE_ID}-memory`],
+    });
+    renderApp();
+    expect(() => fireEvent.click(screen.getByText('stub-arcade-frequency'))).not.toThrow();
+    winOpenCabinet(/DEAD FREQUENCY/);
+    expect(savedState().collectedTapes).toEqual([FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID]);
+
+    // --- FOR J. box: every cabinet is won and all three Polaroids are captured, so it is never blocked. ---
+    cleanup();
+    seedRun({
+      collectedTapes: TAPES,
+      discoveredClues: CLUES,
+      completedArcades: GAMES,
+      capturedPhotos: PHOTOS,
+    });
+    renderApp();
+    expect(() => fireEvent.click(screen.getByText('stub-box'))).not.toThrow();
+    expect(savedState().collectedSecrets).toEqual([SECRET_BOX_ID]);
+
+    window.history.replaceState({}, '', '/');
   });
 
   it('chains a tape pickup straight into opening the VCR, closing it with Escape, and opening it again with no stuck state (task 37.1)', () => {

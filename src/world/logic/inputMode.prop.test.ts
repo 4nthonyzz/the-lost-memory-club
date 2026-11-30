@@ -126,6 +126,105 @@ describe('chained interactions never leave E stuck down (task 37.1)', () => {
 /** Any WorldTapeId works here; the guard-release path does not care which prop it targets. */
 const FIRST_TAPE_ID_FOR_TEST = 'tape-001' as PropInteractableId;
 
+describe('F: dedicated pickup key for collectibles (task 40.2)', () => {
+  const collectF = (id: PropInteractableId, o: Partial<Extract<ModeEvent, { type: 'KEY_DOWN' }>> = {}): ModeEvent => ({
+    type: 'KEY_DOWN',
+    role: 'collect',
+    code: 'KeyF',
+    repeat: false,
+    accepted: true,
+    hasTarget: true,
+    targetKind: 'prop',
+    targetPropId: id,
+    targetIsCollectible: true,
+    ...o,
+  });
+  const keyUpF: ModeEvent = { type: 'KEY_UP', role: 'collect' };
+
+  it.each(['tape-001', 'tape-002', 'tape-003', 'julian-maya-box', 'token-filing-a', 'token-couch'] as const)(
+    'collects %s directly in active mode with no CALL_ON_INSPECT, RELEASE_POINTER_LOCK or CLEAR_INPUT',
+    (id) => {
+      const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+      const r = reduceMode(active, collectF(id));
+      expect(r.effects).toEqual([{ type: 'COLLECT_NEARBY', id }]);
+      expect(r.state.mode).toBe('active');
+      expect(r.state.pointerLocked).toBe(true);
+    },
+  );
+
+  it('also fires in capturePending, with the pointer not locked: F never depends on the pointer lock', () => {
+    const pending = initialModeState();
+    const r = reduceMode(pending, collectF('tape-002'));
+    expect(r.effects).toEqual([{ type: 'COLLECT_NEARBY', id: 'tape-002' }]);
+    expect(r.state.mode).toBe('capturePending');
+  });
+
+  it('is inert on a non-collectible prop target (a lamp, a manual, the turntable), even with hasTarget and targetKind prop', () => {
+    const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    for (const id of ['desk-lamp-left', 'manual-maze', 'record-player', 'filing-cabinet-a'] as const) {
+      const r = reduceMode(active, collectF(id, { targetIsCollectible: false }));
+      expect(r.effects, id).toEqual([]);
+    }
+  });
+
+  it('is inert on a Station target and on no target at all', () => {
+    const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    const onStation = reduceMode(active, collectF('tape-001', { targetKind: 'station', targetIsCollectible: false }));
+    expect(onStation.effects).toEqual([]);
+    const onNothing = reduceMode(active, collectF('tape-001', { hasTarget: false, targetIsCollectible: false }));
+    expect(onNothing.effects).toEqual([]);
+  });
+
+  it('never opens or closes an Archive Document Card, unlike E', () => {
+    const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    const r = reduceMode(active, collectF('tape-003', { cardOpen: true }));
+    expect(r.effects).toEqual([{ type: 'COLLECT_NEARBY', id: 'tape-003' }]);
+  });
+
+  it('is guarded by its own fRepeatGuard, independent of eRepeatGuard: holding F fires once, releasing it allows the next press', () => {
+    const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    const { state, effects } = run(active, [
+      collectF('token-filing-b'),
+      collectF('token-filing-b', { repeat: true }),
+      collectF('token-filing-b'),
+      keyUpF,
+      collectF('token-filing-b'),
+    ]);
+    expect(effects.map((e) => e.type)).toEqual(['COLLECT_NEARBY', 'COLLECT_NEARBY']);
+    expect(state.fRepeatGuard).toBe(true);
+  });
+
+  it('F held down does not block E, and E held down does not block F: the two keys never share a guard', () => {
+    const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    // Press and hold F on a token: it is guarded, but E on a different (lamp) prop still fires.
+    const afterF = reduceMode(active, collectF('token-filing-a')).state;
+    expect(afterF.fRepeatGuard).toBe(true);
+    const eStillWorks = reduceMode(afterF, propE('desk-lamp-right'));
+    expect(eStillWorks.effects).toEqual([{ type: 'PROP_INTERACT', id: 'desk-lamp-right' }]);
+    // Press and hold E on a prop: it is guarded, but F on a collectible target still fires.
+    const afterE = reduceMode(active, propE('desk-lamp-left')).state;
+    expect(afterE.eRepeatGuard).toBe(true);
+    const fStillWorks = reduceMode(afterE, collectF('tape-001'));
+    expect(fStillWorks.effects).toEqual([{ type: 'COLLECT_NEARBY', id: 'tape-001' }]);
+  });
+
+  it('does nothing while inspecting, and nothing while suspended by inputEnabled=false', () => {
+    const inspectingNoProp = initialModeState(false);
+    expect(reduceMode(inspectingNoProp, collectF('tape-001')).effects).toEqual([]);
+    const cardInspecting = { ...reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state, mode: 'inspecting' as const };
+    expect(reduceMode(cardInspecting, collectF('tape-001')).effects).toEqual([]);
+  });
+
+  it('is released by LOCK_LOST and WINDOW_BLUR_OR_HIDDEN, same as eRepeatGuard, so a browser-swallowed KEY_UP never leaves F stuck', () => {
+    const active = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
+    const picked = reduceMode(active, collectF('tape-002')).state;
+    expect(picked.fRepeatGuard).toBe(true);
+    expect(reduceMode(picked, { type: 'LOCK_LOST' }).state.fRepeatGuard).toBe(false);
+    const pickedAgain = reduceMode(active, collectF('tape-002')).state;
+    expect(reduceMode(pickedAgain, { type: 'WINDOW_BLUR_OR_HIDDEN' }).state.fRepeatGuard).toBe(false);
+  });
+});
+
 describe('station E is unchanged when targetKind is supplied', () => {
   it('matches the event without targetKind', () => {
     const s = reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;

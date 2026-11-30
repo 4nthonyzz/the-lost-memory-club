@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 // The target source is controllable. usePlayerRig is mocked so no R3F frame loop is needed.
 // A Station id or a world-local prop id; the mock wraps it in the combined target type (task 23.2).
-type TargetId = 'vhs' | 'arcade' | 'desk-lamp-left' | 'desk-lamp-right' | 'manual-snake' | 'manual-maze' | 'manual-frequency' | 'desk-notebook' | 'cork-board' | 'poster-shift' | 'poster-archive' | 'record-player';
+type TargetId = 'vhs' | 'arcade' | 'desk-lamp-left' | 'desk-lamp-right' | 'manual-snake' | 'manual-maze' | 'manual-frequency' | 'desk-notebook' | 'cork-board' | 'poster-shift' | 'poster-archive' | 'record-player' | 'tape-001' | 'token-filing-a';
 const h = vi.hoisted(() => ({
   target: null as TargetId | null,
   setTarget: null as ((id: TargetId | null) => void) | null,
@@ -81,8 +81,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderWorld(onInspect = vi.fn()) {
-  const utils = render(createElement(WorldScene, { onInspect, memoryShifted: false }));
+function renderWorld(onInspect = vi.fn(), extra: Record<string, unknown> = {}) {
+  const utils = render(createElement(WorldScene, { onInspect, memoryShifted: false, ...extra }));
   const wrapper = document.querySelector('.world-wrapper') as HTMLElement;
   return { ...utils, wrapper, onInspect };
 }
@@ -172,6 +172,56 @@ describe('WorldScene input (jsdom)', () => {
       proto.addEventListener = origAdd;
       proto.removeEventListener = origRemove;
     }
+  });
+});
+
+describe('F: dedicated pickup key for tapes, tokens and the FOR J. box (task 40.2)', () => {
+  it('collects a tape target directly, without the pointer lock, with no CALL_ON_INSPECT and no onInspect call', () => {
+    h.target = 'tape-001';
+    const onWorldPropInteract = vi.fn();
+    const { wrapper, onInspect } = renderWorld(vi.fn(), { onWorldPropInteract });
+    fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+    expect(onWorldPropInteract).toHaveBeenCalledWith('tape-001');
+    expect(onInspect).not.toHaveBeenCalled();
+    // Still in capturePending: F never requests or releases the pointer lock.
+    expect(lockSpy).not.toHaveBeenCalled();
+  });
+
+  it('collects a token target directly, the same as a tape', () => {
+    h.target = 'token-filing-a';
+    const onWorldPropInteract = vi.fn();
+    const { wrapper } = renderWorld(vi.fn(), { onWorldPropInteract });
+    fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+    expect(onWorldPropInteract).toHaveBeenCalledWith('token-filing-a');
+  });
+
+  it('does nothing on a Station target, a non-collectible prop (a lamp) or no target at all', () => {
+    const onWorldPropInteract = vi.fn();
+    for (const target of ['vhs', 'arcade', 'desk-lamp-left', null] as const) {
+      h.target = target;
+      const { wrapper, unmount } = renderWorld(vi.fn(), { onWorldPropInteract });
+      fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+      unmount();
+    }
+    expect(onWorldPropInteract).not.toHaveBeenCalled();
+  });
+
+  it('F held down fires once; releasing it lets the next press fire again, independent of E', () => {
+    h.target = 'tape-001';
+    const onWorldPropInteract = vi.fn();
+    const { wrapper } = renderWorld(vi.fn(), { onWorldPropInteract });
+    fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+    fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f', repeat: true });
+    expect(onWorldPropInteract).toHaveBeenCalledTimes(1);
+    fireEvent.keyUp(wrapper, { code: 'KeyF', key: 'f' });
+    fireEvent.keyDown(wrapper, { code: 'KeyF', key: 'f' });
+    expect(onWorldPropInteract).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the dedicated [E / F] prompt for a tape target', () => {
+    h.target = 'tape-001';
+    renderWorld();
+    expect(screen.getByText('[E / F] Pick up Tape 01')).toBeTruthy();
   });
 });
 

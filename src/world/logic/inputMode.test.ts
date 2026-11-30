@@ -49,6 +49,7 @@ describe('initialModeState', () => {
       keyboardLookHint: false,
       inputEnabled: undefined,
       eRepeatGuard: false,
+      fRepeatGuard: false,
     });
   });
 });

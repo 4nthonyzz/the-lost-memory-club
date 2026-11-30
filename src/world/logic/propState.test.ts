@@ -144,9 +144,9 @@ describe('prop state reducer (task 23.2, 24.2)', () => {
     expect(propPromptText('desk-notebook', on)).toBe('Press E to read: Shift Log Notebook');
     expect(propPromptText('cork-board', on)).toBe('Press E to examine: Investigation Pinboard');
     expect(propPromptText('poster-shift', on)).toBe("Press E to inspect: 'The Signal Remembers' Poster");
-    expect(propPromptText('tape-001', on)).toBe('[E] Pick up Tape 01');
-    expect(propPromptText('tape-002', on, null, 'es')).toBe('[E] Recoger Cinta 02');
-    expect(propPromptText('julian-maya-box', on)).toBe('[E] Pick up FOR J. box');
+    expect(propPromptText('tape-001', on)).toBe('[E / F] Pick up Tape 01');
+    expect(propPromptText('tape-002', on, null, 'es')).toBe('[E / F] Recoger Cinta 02');
+    expect(propPromptText('julian-maya-box', on)).toBe('[E / F] Pick up FOR J. box');
     expect(reducePropInteract(initialPropState(), 'tape-001').openCard).toBeNull();
   });
 });
