@@ -3,13 +3,21 @@
 import { FIRST_TAPE_ID, SECOND_TAPE_ID, SECRET_BOX_ID, THIRD_TAPE_ID } from '../../core/contracts';
 import { READABLE_COUNT, isReadableId, type CardPage } from './archiveDocuments';
 import { MUSIC_CATALOG } from '../audio/worldAudio';
-import type { InteractableDef, InteractionTarget, LampId, PropInteractableId, ReadableId, SearchId, TokenId, TurntableId, Vec2 } from '../worldTypes';
+import { friendLine } from './worldStrings';
+import type { FriendId, InteractableDef, InteractionTarget, LampId, PropInteractableId, ReadableId, SearchId, TokenId, TurntableId, Vec2 } from '../worldTypes';
 
 
 export interface WorldMessage {
   text: string;
-  /** The prop that produced the message. The message is cleared when the target is no longer this prop. */
-  id: PropInteractableId;
+  /**
+   * The prop or rescued friend that produced the message. The message is cleared when the target is no
+   * longer this prop or friend. Friend ids ('maya', 'leo', 'sam') never collide with prop ids.
+   */
+  id: PropInteractableId | FriendId;
+}
+
+export function isFriendId(id: string): id is FriendId {
+  return id === 'maya' || id === 'leo' || id === 'sam';
 }
 
 export interface PropState {
@@ -121,7 +129,17 @@ export function shouldCloseCard(playerPos: Vec2, anchor: Vec2, maxDist: number =
 export function reduceTargetChange(s: PropState, target: InteractionTarget | null): PropState {
   if (s.message === null) return s;
   if (target?.type === 'prop' && target.prop.id === s.message.id) return s;
+  if (target?.type === 'friend' && target.friend.id === s.message.id) return s;
   return { ...s, message: null };
+}
+
+/**
+ * Applies one E press on a rescued-friend figure: the friend's line becomes the world message (English text,
+ * localized at render time like the lamp messages). Nothing else changes: no card, no lamp, no read set.
+ * Every fresh press sets a new message object, so a second press shows the line again.
+ */
+export function reduceFriendInteract(s: PropState, id: FriendId): PropState {
+  return { ...s, message: { id, text: friendLine(id, 'en') } };
 }
 
 export function turntablePromptText(track: number | null, language: 'en' | 'es' = 'en'): string {

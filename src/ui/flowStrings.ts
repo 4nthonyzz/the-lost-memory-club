@@ -60,6 +60,8 @@ export interface FlowStrings {
   world: {
     searchFeedback: Record<string, string>;
     tapePickup: Record<string, string>;
+    /** One-time notice raised when the FOR J. box becomes available (friend-dialogue 2.1). */
+    boxAppeared: string;
   };
   shelf: {
     heading: string;
@@ -244,6 +246,7 @@ const EN: FlowStrings = {
       'tape-002': '+ Tape 02 picked up — Take it to the TV & VCR: [E] / [F] Use TV & VCR',
       'tape-003': '+ Tape 03 picked up — Take it to the TV & VCR: [E] / [F] Use TV & VCR',
     },
+    boxAppeared: 'A secret box labelled FOR J. has appeared on the counter beside the TV. It leads to a third ending.',
   },
   shelf: {
     heading: 'VHS shelf',
@@ -464,6 +467,7 @@ const ES: FlowStrings = {
       'tape-002': '+ Cinta 02 recogida — Llévala al televisor y al VCR: [E] / [F] Usar TV y VCR',
       'tape-003': '+ Cinta 03 recogida — Llévala al televisor y al VCR: [E] / [F] Usar TV y VCR',
     },
+    boxAppeared: 'Ha aparecido una caja secreta con la etiqueta FOR J. en el mostrador junto al televisor. Lleva a un tercer final.',
   },
   shelf: {
     heading: 'Estante de VHS',

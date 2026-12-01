@@ -12,6 +12,7 @@ import {
   initialPropState,
   reduceCardPage,
   reduceCloseCard,
+  reduceFriendInteract,
   reducePropInteract,
   isTurntableCard,
   reduceTargetChange,
@@ -22,7 +23,7 @@ import type { CardScroll } from './logic/inputState';
 import { localizeWorldLabel } from './logic/worldStrings';
 import { INTERACTABLE_DEFS } from './layout/roomLayout';
 import { filterVisibleInteractables } from './logic/interactableVisibility';
-import type { Aabb, ArcadeGameKind, FriendTargetDef, InteractionTarget, InteractableDef, PropInteractableId, RescuedFriends, Vec2 } from './worldTypes';
+import type { Aabb, ArcadeGameKind, FriendId, FriendTargetDef, InteractionTarget, InteractableDef, PropInteractableId, RescuedFriends, Vec2 } from './worldTypes';
 import { friendColliders, friendTargets } from './layout/friends';
 import { Effects } from './scene/Effects';
 import { countLampsOn } from './scene/lampCoupling';
@@ -259,6 +260,13 @@ function WorldInteractive({
     },
     [getAudio, onCollectNearby, onWorldPropInteract],
   );
+  /**
+   * E on a rescued-friend figure (friend-dialogue 1.1): shows the friend's line through the world message
+   * channel. World-local only: no panel, no audio, no card change, no App callback, no persistent state.
+   */
+  const onFriendInteract = useCallback((id: FriendId) => {
+    setPropState((s) => reduceFriendInteract(s, id));
+  }, []);
   // Archive Document Card. The anchor and open flag live in refs so the per-frame distance check and the key handler
   // read them without React state churn. Closing is idempotent.
   const cardAnchorRef = useRef<Vec2 | null>(null);
@@ -360,6 +368,7 @@ function WorldInteractive({
     onInspect: inspectStation,
     getTarget,
     onPropInteract,
+    onFriendInteract,
     onCollectNearby,
     onCloseCard: closeCard,
     isCardOpen,

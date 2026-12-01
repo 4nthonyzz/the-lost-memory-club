@@ -1,7 +1,7 @@
 // Input mode state machine (prop absent and supplied inputEnabled).
 // Pure reducer: effects are returned as data and performed by the controller.
 // No timers, no React/three/DOM imports.
-import type { PropInteractableId } from '../worldTypes';
+import type { FriendId, PropInteractableId } from '../worldTypes';
 import type { KeyRole } from './inputState';
 
 export type InputMode = 'capturePending' | 'active' | 'inspecting';
@@ -40,6 +40,8 @@ export type ModeEvent =
       targetKind?: 'station' | 'prop' | 'friend' | null;
       /** Id of the targeted prop when 	argetKind is 'prop'. */
       targetPropId?: PropInteractableId | null;
+      /** Id of the targeted friend when targetKind is 'friend'. E on a friend without an id does nothing. */
+      targetFriendId?: FriendId | null;
       /** True while an Archive Document Card is open. E with no target then closes it; 1 and 2 switch its page (or select tracks 1 and 2 on the turntable card); 3, 4 and 5 select tracks. Omitted means false. */
       cardOpen?: boolean;
       /**
@@ -62,6 +64,7 @@ export type ModeEvent =
 export type ModeEffect =
   | { type: 'CALL_ON_INSPECT' }
   | { type: 'PROP_INTERACT'; id: PropInteractableId }
+  | { type: 'FRIEND_INTERACT'; id: FriendId }
   | { type: 'COLLECT_NEARBY'; id: PropInteractableId }
   | { type: 'CLOSE_CARD' }
   | { type: 'CARD_PAGE'; page: 1 | 2 }
@@ -227,8 +230,13 @@ function keyDown(s: ModeState, e: Extract<ModeEvent, { type: 'KEY_DOWN' }>): Mod
 
   if (isE) {
     if (s.eRepeatGuard) return none(s);
-    // A rescued-friend figure is prompt-only: E is inert (no inspect, no prop interaction, no state change, no hand gesture).
-    if (e.hasTarget && e.targetKind === 'friend') return none(s);
+    // A rescued-friend figure (friend-dialogue 1.1): E posts the friend's line through the world message
+    // channel. No inspect, no pointer-lock release, no input clear, no mode change, no hand gesture.
+    // The repeat guard keeps it to one line per physical press; F stays inert (see above).
+    if (e.hasTarget && e.targetKind === 'friend') {
+      if (!e.targetFriendId) return none(s);
+      return { state: { ...s, eRepeatGuard: true }, effects: [{ type: 'FRIEND_INTERACT', id: e.targetFriendId }] };
+    }
     if (e.hasTarget && e.targetKind === 'prop') {
       // A collectible prop (a tape, a token or the FOR J. box) is F-only (task 43): E is inert on it,
       // consuming the press without an effect, never falling through to the capture-overlay gesture below.

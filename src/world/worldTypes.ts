@@ -93,7 +93,7 @@ export type FriendId = 'maya' | 'leo' | 'sam';
 /** Which friends are rescued. Derived by the App; absent (undefined) means nobody is rescued. */
 export type RescuedFriends = { readonly maya: boolean; readonly leo: boolean; readonly sam: boolean };
 
-/** A shown rescued-friend figure as a targeting candidate (prompt-only: E and F do nothing on it). */
+/** A shown rescued-friend figure as a targeting candidate (E shows the friend's line as a world message; F does nothing). */
 export interface FriendTargetDef {
   id: FriendId;
   /** Centre of the figure's front face (the side it faces), used for distance, cone and line-of-sight tests. */

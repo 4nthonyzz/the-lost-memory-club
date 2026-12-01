@@ -1,4 +1,5 @@
-import { LAMP_MESSAGES as EN_LAMP_MESSAGES, isLampId, type WorldMessage as WorldMessageData } from '../logic/propState';
+import { LAMP_MESSAGES as EN_LAMP_MESSAGES, isFriendId, isLampId, type WorldMessage as WorldMessageData } from '../logic/propState';
+import { friendLine } from '../logic/worldStrings';
 import type { LampId } from '../worldTypes';
 
 const LAMP_MESSAGES: Readonly<Record<'en' | 'es', Record<LampId, { on: string; off: string }>>> = {
@@ -27,7 +28,9 @@ export function lampMessageText(id: LampId, on: boolean, language: 'en' | 'es'):
 
 export function WorldMessage({ message, language = 'en', lampOn }: WorldMessageProps) {
   let text = message?.text;
-  if (message && isLampId(message.id)) {
+  if (message && isFriendId(message.id)) {
+    text = friendLine(message.id, language);
+  } else if (message && !isFriendId(message.id) && isLampId(message.id)) {
     const on = lampOn ? lampOn[message.id] : message.text === EN_LAMP_MESSAGES[message.id].on;
     text = lampMessageText(message.id, on, language);
   }

@@ -139,20 +139,18 @@ describe('no-steal: figures never change an existing target', () => {
 
 describe('friend labels (Property 2)', () => {
   it('are bilingual and exact', () => {
-    expect(FRIEND_IDS.map((id) => friendLabel(id, 'en'))).toEqual(['Maya \u2014 Rescued', 'Leo \u2014 Rescued', 'Sam \u2014 Rescued']);
-    expect(FRIEND_IDS.map((id) => friendLabel(id, 'es'))).toEqual(['Maya \u2014 Rescatada', 'Leo \u2014 Rescatado', 'Sam \u2014 Rescatado']);
+    expect(FRIEND_IDS.map((id) => friendLabel(id, 'en'))).toEqual(['Maya \u2014 Rescued [E]', 'Leo \u2014 Rescued [E]', 'Sam \u2014 Rescued [E]']);
+    expect(FRIEND_IDS.map((id) => friendLabel(id, 'es'))).toEqual(['Maya \u2014 Rescatada [E]', 'Leo \u2014 Rescatado [E]', 'Sam \u2014 Rescatado [E]']);
   });
 });
 
-describe('E and F are inert on a friend target', () => {
+describe('F is inert on a friend target (E speaks: see friendDialogue.test.ts)', () => {
   const active = (): ModeState => reduceMode(initialModeState(), { type: 'LOCK_ACQUIRED' }).state;
-  for (const [role, code] of [['interact', 'KeyE'], ['collect', 'KeyF']] as const) {
-    it(`${code} emits no effects and leaves the mode state unchanged`, () => {
-      const s = active();
-      expect(s.mode).toBe('active');
-      const r = reduceMode(s, { type: 'KEY_DOWN', role, code, repeat: false, accepted: true, hasTarget: true, targetKind: 'friend', targetPropId: null, targetIsCollectible: false, targetIsVhsStation: false });
-      expect(r.effects).toEqual([]);
-      expect(r.state).toEqual(s);
-    });
-  }
+  it('KeyF emits no effects and leaves the mode state unchanged', () => {
+    const s = active();
+    expect(s.mode).toBe('active');
+    const r = reduceMode(s, { type: 'KEY_DOWN', role: 'collect', code: 'KeyF', repeat: false, accepted: true, hasTarget: true, targetKind: 'friend', targetPropId: null, targetFriendId: 'maya', targetIsCollectible: false, targetIsVhsStation: false });
+    expect(r.effects).toEqual([]);
+    expect(r.state).toEqual(s);
+  });
 });

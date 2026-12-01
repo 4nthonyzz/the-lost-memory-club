@@ -1,0 +1,70 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Implement friend prompt chips and E-lines": [
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796152196890
+      },
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796152204045
+      },
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796153712386
+      }
+    ],
+    "2.1 Implement the one-time FOR J. unlock notice": [
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796152197412
+      },
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796153717250
+      },
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796154193038
+      }
+    ],
+    "3. Final verification": [
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796152197974
+      },
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796154197442
+      },
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796154442286
+      }
+    ],
+    "1. Friend dialogue": [
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796153712480
+      }
+    ],
+    "2. FOR J. notice": [
+      {
+        "executionId": "69ba74b8-faea-4459-af57-3c1833c71cc4",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796154193129
+      }
+    ]
+  }
+}

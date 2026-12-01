@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { StationId } from '../../core/contracts';
-import type { InteractionTarget, PropInteractableId } from '../worldTypes';
+import type { FriendId, InteractionTarget, PropInteractableId } from '../worldTypes';
 import {
   initialModeState,
   reduceMode,
@@ -43,6 +43,8 @@ export interface UseWorldInputOptions {
   getTarget: () => InteractionTarget | null;
   /** Called when E is pressed on a world-local prop (lamp or manual). Read through a ref. Never calls onInspect. */
   onPropInteract?: (id: PropInteractableId) => void;
+  /** Called when E is pressed on a rescued-friend figure. Read through a ref. World-local: never calls onInspect or onPropInteract. */
+  onFriendInteract?: (id: FriendId) => void;
   /**
    * Called when F is pressed on a collectible prop (a tape, a token or the FOR J. box). A dedicated pickup
    * key (task 40.2), entirely independent of E: never shares eRepeatGuard, never calls onInspect, never
@@ -111,6 +113,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
   const onInspectRef = useRef(options.onInspect);
   const getTargetRef = useRef(options.getTarget);
   const onPropInteractRef = useRef(options.onPropInteract);
+  const onFriendInteractRef = useRef(options.onFriendInteract);
   const onCollectNearbyRef = useRef(options.onCollectNearby);
   const onCloseCardRef = useRef(options.onCloseCard);
   const isCardOpenRef = useRef(options.isCardOpen);
@@ -125,6 +128,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
   onInspectRef.current = options.onInspect;
   getTargetRef.current = options.getTarget;
   onPropInteractRef.current = options.onPropInteract;
+  onFriendInteractRef.current = options.onFriendInteract;
   onCollectNearbyRef.current = options.onCollectNearby;
   onCloseCardRef.current = options.onCloseCard;
   isCardOpenRef.current = options.isCardOpen;
@@ -179,6 +183,9 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
           }
           case 'PROP_INTERACT':
             onPropInteractRef.current?.(effect.id);
+            break;
+          case 'FRIEND_INTERACT':
+            onFriendInteractRef.current?.(effect.id);
             break;
           case 'COLLECT_NEARBY':
             (onCollectNearbyRef.current ?? onPropInteractRef.current)?.(effect.id);
@@ -264,6 +271,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
       const hasTarget = current !== null;
       const targetKind = current === null ? null : current.type;
       const targetPropId = current !== null && current.type === 'prop' ? current.prop.id : null;
+      const targetFriendId = current !== null && current.type === 'friend' ? current.friend.id : null;
       const targetIsCollectible = current !== null && current.type === 'prop' && isCollectibleKind(current.prop.kind);
       const targetIsVhsStation = current !== null && current.type === 'station' && current.station.id === 'vhs';
       // keydown is a valid activation gesture (Enter or E on the capture overlay).
@@ -277,6 +285,7 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
           hasTarget,
           targetKind,
           targetPropId,
+          targetFriendId,
           targetIsCollectible,
           targetIsVhsStation,
           cardOpen: role === 'interact' || isPageKey ? cardOpen : false,

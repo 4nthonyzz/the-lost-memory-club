@@ -67,6 +67,7 @@ import { MemoryJournal } from './ui/MemoryJournal';
 import { MemoryUnlockedCard } from './ui/MemoryUnlockedCard';
 import { PlayScreen } from './ui/PlayScreen';
 import { SaveIndicator } from './ui/SaveIndicator';
+import { didUnlockSecretBox } from './ui/boxNotice';
 import { resolveSaveStatus } from './ui/saveStatus';
 import { TapeShelf } from './ui/TapeShelf';
 import { getUiStrings, type SaveStatus, type ShellNotice } from './ui/strings';
@@ -283,6 +284,25 @@ export function App() {
     }, NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice, noticeDetail]);
+
+  /* ── FOR J. box notice (friend-dialogue 2.1). The box becomes available when the third arcade is won with all
+        three Polaroids (canCollectSecretBox), not when ARCHIVE-09 plays. Only a false-to-true change of that value
+        arms the notice, so loading a save where the box is already available never fires it. The notice is held
+        until every panel is closed, because the winning arcade opens the memory card and a notice raised behind
+        that dimmed modal would expire unseen. Collecting the box or resetting makes the value false and disarms it. ── */
+  const boxAvailableRef = useRef(availableWorldBox);
+  const [boxNoticePending, setBoxNoticePending] = useState(false);
+  useEffect(() => {
+    if (didUnlockSecretBox(boxAvailableRef.current, availableWorldBox)) setBoxNoticePending(true);
+    if (!availableWorldBox) setBoxNoticePending(false);
+    boxAvailableRef.current = availableWorldBox;
+  }, [availableWorldBox]);
+  useEffect(() => {
+    if (!boxNoticePending || panelOpen || showPlayScreen) return;
+    setBoxNoticePending(false);
+    setNotice('tapeCollected');
+    setNoticeDetail(flow.world.boxAppeared);
+  }, [boxNoticePending, panelOpen, showPlayScreen, flow]);
 
   /* ── Space skips the opening ── */
   useEffect(() => {

@@ -133,8 +133,8 @@ describe('colliders, anchors and labels stay unchanged (friend-art-upgrade 2.1)'
   });
 
   it('keeps the bilingual greeting prompts', () => {
-    expect(FRIEND_IDS.map((id) => friendLabel(id, 'en'))).toEqual(['Maya \u2014 Rescued', 'Leo \u2014 Rescued', 'Sam \u2014 Rescued']);
-    expect(FRIEND_IDS.map((id) => friendLabel(id, 'es'))).toEqual(['Maya \u2014 Rescatada', 'Leo \u2014 Rescatado', 'Sam \u2014 Rescatado']);
+    expect(FRIEND_IDS.map((id) => friendLabel(id, 'en'))).toEqual(['Maya \u2014 Rescued [E]', 'Leo \u2014 Rescued [E]', 'Sam \u2014 Rescued [E]']);
+    expect(FRIEND_IDS.map((id) => friendLabel(id, 'es'))).toEqual(['Maya \u2014 Rescatada [E]', 'Leo \u2014 Rescatado [E]', 'Sam \u2014 Rescatado [E]']);
   });
 });
 

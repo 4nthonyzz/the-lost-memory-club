@@ -591,21 +591,50 @@ export function localizeInsertCoin(language: WorldLanguage): string {
 // Rescued-friend figures (rescued-friends task 3.1)
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Prompt chip of a shown friend figure. Maya is feminine in Spanish; Leo and Sam are masculine. \u2014 is an em dash. */
+/**
+ * Prompt chip of a shown friend figure. Maya is feminine in Spanish; Leo and Sam are masculine. \u2014 is an em dash.
+ * The [E] hint is a suffix here (friend-dialogue 1.1), unlike the prop prompts that put the key first.
+ */
 const FRIEND_LABELS: Readonly<Record<WorldLanguage, Readonly<Record<FriendId, string>>>> = {
   en: {
-    maya: 'Maya \u2014 Rescued',
-    leo: 'Leo \u2014 Rescued',
-    sam: 'Sam \u2014 Rescued',
+    maya: 'Maya \u2014 Rescued [E]',
+    leo: 'Leo \u2014 Rescued [E]',
+    sam: 'Sam \u2014 Rescued [E]',
   },
   es: {
-    maya: 'Maya \u2014 Rescatada',
-    leo: 'Leo \u2014 Rescatado',
-    sam: 'Sam \u2014 Rescatado',
+    maya: 'Maya \u2014 Rescatada [E]',
+    leo: 'Leo \u2014 Rescatado [E]',
+    sam: 'Sam \u2014 Rescatado [E]',
   },
 };
 
-/** Text of the prompt chip for a friend figure. It carries no key hint: E and F do nothing on a figure. */
+/** Text of the prompt chip for a friend figure. E shows the friend's line (friendLine); F does nothing. */
 export function friendLabel(id: FriendId, language: WorldLanguage): string {
   return FRIEND_LABELS[language === 'es' ? 'es' : 'en'][id];
+}
+
+/**
+ * One short line per friend, shown through the world message pill when E is pressed on the figure.
+ * Lore sources (all read-only):
+ *  - Maya: SNAKE.EXE tape 23:14 and its clue (memoryCatalog), Maya's cabinet voice line "You cannot lock me inside a tape, Julian" (flowStrings).
+ *  - Leo: tape 23:41 "The Key on the Counter" (memoryCatalog, subtitles), Leo's token text "He tried to disconnect the generator when he saw the smoke" (flowStrings).
+ *  - Sam: DEAD FREQUENCY manual, carrier 89.4 MHz "where no station should be" (archiveDocuments), Sam's emergency call
+ *    caption and "Julian bridged the generator" (flowStrings, memoryCatalog tape 23:58).
+ */
+const FRIEND_LINES: Readonly<Record<WorldLanguage, Readonly<Record<FriendId, string>>>> = {
+  en: {
+    maya: 'SNAKE.EXE wanted to keep me inside the tape. You cannot lock me in there, Julian.',
+    leo: 'The key stayed on the counter. I went for the generator cable when I saw the smoke.',
+    sam: 'My call went out on 89.4 MHz, where no station should be. The generator kept it alive.',
+  },
+  es: {
+    maya: 'SNAKE.EXE quer\u00eda dejarme dentro de la cinta. No puedes encerrarme ah\u00ed, Julian.',
+    leo: 'La llave se qued\u00f3 en el mostrador. Fui a por el cable del generador cuando vi el humo.',
+    sam: 'Mi llamada sali\u00f3 a 89.4 MHz, donde no deber\u00eda haber ninguna emisora. El generador la mantuvo viva.',
+  },
+};
+
+/** The line a friend says on E, in the given language (Spanish only for 'es', English otherwise). */
+export function friendLine(id: FriendId, language: WorldLanguage): string {
+  return FRIEND_LINES[language === 'es' ? 'es' : 'en'][id];
 }
