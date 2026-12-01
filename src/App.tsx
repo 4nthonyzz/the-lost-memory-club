@@ -150,13 +150,16 @@ export function App() {
   const [pendingArcadeGameId, setPendingArcadeGameId] = useState<string | null>(null);
   /** The unlocked cabinet whose pre-game menu is open. Local UI state only; nothing is saved. */
   const [menuGameId, setMenuGameId] = useState<string | null>(null);
+  /** True when the open menu follows a lost run: its first button reads RETRY. Local UI state only. */
+  const [menuRetry, setMenuRetry] = useState(false);
   // The two HUD stack containers. The world overlay portals its own items into them (see WorldOverlay).
   const [hudTopSlot, setHudTopSlot] = useState<HTMLElement | null>(null);
   const [hudBottomSlot, setHudBottomSlot] = useState<HTMLElement | null>(null);
   const vhsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const arcadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const vhsExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const tokenRespawnTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  /** Token ids already picked up this session; guards a same-frame double press against the stale render state. */
+  const pickedTokensRef = useRef(new Set<string>());
   const handTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handAudioRef = useRef<ReturnType<typeof createActionAudio> | null>(null);
   const pendingTapeRef = useRef<TapeDefinition | null>(null);
@@ -357,24 +360,6 @@ export function App() {
     }, reducedDistortion ? 0 : duration);
   }
 
-  function scheduleTokenRespawn(tokenId: string): void {
-    if (tokenRespawnTimersRef.current.has(tokenId)) return;
-    const timer = window.setTimeout(() => {
-      tokenRespawnTimersRef.current.delete(tokenId);
-      dispatch({ type: 'WORLD_TOKEN_RESPAWNED', tokenId });
-    }, 10_000);
-    tokenRespawnTimersRef.current.set(tokenId, timer);
-  }
-
-  useEffect(() => {
-    for (const tokenId of state.collectedWorldTokens) scheduleTokenRespawn(tokenId);
-  }, [state.collectedWorldTokens]);
-
-  useEffect(() => () => {
-    for (const timer of tokenRespawnTimersRef.current.values()) clearTimeout(timer);
-    tokenRespawnTimersRef.current.clear();
-  }, []);
-
   useEffect(() => clearHandTimer, []);
 
   function skipIntro() {
@@ -507,13 +492,31 @@ export function App() {
       return;
     }
     // E on an unlocked cabinet with a token opens the pre-game menu. Nothing is spent until Start.
+    setMenuRetry(false);
     setMenuGameId(gameId);
   }
 
-  /** Start in the cabinet menu: the same launch flow (and token spend) that E used to run directly. */
+  /**
+   * A lost run is over (the failure screen finished or its Continue button was pressed). `ARCADE_FAILED` was already
+   * dispatched and spent nothing. Close the game and show the cabinet menu in retry mode instead of replaying at once.
+   */
+  function requestRetry(gameId: string): void {
+    if (arcadeTimerRef.current) clearTimeout(arcadeTimerRef.current);
+    clearHandTimer();
+    setHandAction('idle');
+    setPendingArcadeGameId(null);
+    setZoomPhase(null);
+    setZoomTarget(null);
+    setStation(null);
+    setMenuRetry(true);
+    setMenuGameId(gameId);
+  }
+
+  /** START or RETRY in the cabinet menu: the same launch flow (and token spend) that E used to run directly. */
   function startFromMenu(): void {
     const gameId = menuOpenGameId;
     setMenuGameId(null);
+    setMenuRetry(false);
     if (gameId === null) return;
     if (state.arcadeTokens < 1) {
       setNotice('arcadeLocked');
@@ -527,6 +530,7 @@ export function App() {
   /** Back or Escape in the cabinet menu: nothing is spent, and the world takes input and focus again. */
   function closeCabinetMenu(): void {
     setMenuGameId(null);
+    setMenuRetry(false);
     focusWorld();
     window.setTimeout(focusWorld, 0);
   }
@@ -569,19 +573,30 @@ export function App() {
       setSession(recordPerfectTracking);
       return;
     }
-    dispatch(clueEventFor(detection));
+    const clueEvent = clueEventFor(detection);
+    dispatch(clueEvent);
+    const linkedGameId = ACT_LINKS.find((link) => link.tapeId === detection.tapeId)?.gameId;
+    const unlockedByClue = linkedGameId !== undefined && !canUnlockArcade(state, linkedGameId) && canUnlockArcade(gameReducer(state, clueEvent), linkedGameId);
     if (detection.tapeId === FIRST_TAPE_ID && detection.clueId === FIRST_CLUE_ID) {
       dispatch({ type: 'CALENDAR_SHIFTED', date: '31-09-98' });
       setNotice('calendarShifted');
     } else {
       setNotice('clueConfirmed');
     }
+    // Polaroid already stored: this clue is the second half, so tell the player the cabinet is open now.
+    if (unlockedByClue && linkedGameId) {
+      setNotice('arcadeAwakened');
+      setNoticeDetail(arcadeAwakenedNotice(linkedGameId, language));
+    }
   }
 
   function handlePhotoCaptured(tapeId: string, photoId: string) {
     const gameId = ACT_LINKS.find((link) => link.tapeId === tapeId)?.gameId;
-    dispatch({ type: 'PHOTO_CAPTURED', tapeId, photoId });
-    if (gameId) {
+    const event = { type: 'PHOTO_CAPTURED' as const, tapeId, photoId };
+    dispatch(event);
+    // Only claim the cabinet woke up when the unlock is real. A Polaroid taken before the clue stays pending
+    // until handleDetection records the clue, which announces the unlock.
+    if (gameId && canUnlockArcade(gameReducer(state, event), gameId)) {
       setNotice('arcadeAwakened');
       setNoticeDetail(arcadeAwakenedNotice(gameId, language));
     }
@@ -615,9 +630,11 @@ export function App() {
       const event = isToken
         ? { type: 'WORLD_TOKEN_COLLECTED' as const, tokenId: propId }
         : { type: 'WORLD_PROP_SEARCHED' as const, propId };
+      if (isToken && (pickedTokensRef.current.has(propId) || state.collectedWorldTokens.includes(propId))) return;
       if (gameReducer(state, event) === state) return;
+      // A second F press in the same frame still sees the pre-dispatch `state`; the ref makes it a no-op (no second hand gesture or notice).
+      if (isToken) pickedTokensRef.current.add(propId);
       dispatch(event);
-      if (isToken) scheduleTokenRespawn(propId);
       // Picking up a brass token is a fast, non-blocking gesture: it never touches pointer lock, zoom or focus.
       triggerHand(isToken ? 'token-pickup' : 'search', isToken ? 400 : 450);
       setNotice('worldSearch');
@@ -733,12 +750,12 @@ export function App() {
     if (vhsExitTimerRef.current) clearTimeout(vhsExitTimerRef.current);
     if (arcadeTimerRef.current) clearTimeout(arcadeTimerRef.current);
     clearHandTimer();
-    for (const timer of tokenRespawnTimersRef.current.values()) clearTimeout(timer);
-    tokenRespawnTimersRef.current.clear();
+    pickedTokensRef.current.clear();
     setZoomTarget(null);
     setHandAction('idle');
     setPendingArcadeGameId(null);
     setMenuGameId(null);
+    setMenuRetry(false);
     pendingTapeRef.current = null;
     exitStationRef.current = null;
     setNotice('reset');
@@ -917,6 +934,7 @@ export function App() {
                 muted={muted}
                 onWin={winArcade}
                 onLose={loseArcade}
+                onRetryRequested={requestRetry}
                 onClose={closePanel}
               />
             )}
@@ -991,6 +1009,7 @@ export function App() {
           friend={friendForGame(menuOpenGameId) ?? ''}
           statusLabel={cabinetStatusLines[menuOpenGameId] ?? ''}
           tokens={state.arcadeTokens}
+          retry={menuRetry}
           reducedDistortion={reducedDistortion}
           onStart={startFromMenu}
           onBack={closeCabinetMenu}

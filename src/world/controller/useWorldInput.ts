@@ -243,7 +243,11 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
       const cardOnlyKey = isPageKey || role === 'scrollPageUp' || role === 'scrollPageDown';
       // Movement and look keys are held. E, the page keys and PageUp / PageDown are one-shot and are never held.
       // While a card is open, ArrowUp / ArrowDown scroll the card and are not held.
-      if (accepted && role !== null && !isActionRole(role) && modeBefore !== 'inspecting' && !(scroll !== null && e.code.startsWith('Arrow'))) {
+      // An auto-repeat keydown only continues a press this controller already saw. After the input was cleared (a modal
+      // closed, blur, pointer-lock loss) a key that is still physically down keeps firing repeats; treating them as a
+      // fresh press would restart movement the player no longer intends, so the key must be released and pressed again.
+      const continuesUnseenPress = e.repeat && !physicalRef.current.has(e.code);
+      if (accepted && role !== null && !isActionRole(role) && modeBefore !== 'inspecting' && !continuesUnseenPress && !(scroll !== null && e.code.startsWith('Arrow'))) {
         heldKeysRef.current = reduceHeldKeys(heldKeysRef.current, { type: 'down', role });
         physicalRef.current.add(e.code);
       }

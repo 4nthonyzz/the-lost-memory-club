@@ -45,8 +45,16 @@ export interface ArcadeCabinetsProps {
   muted?: boolean;
   onWin: (gameId: string, score: number) => void;
   onLose?: (gameId: string) => void;
+  /**
+   * Called when a lost run is over: the failure screen has shown its line (or its Continue button was pressed).
+   * The App then closes the game and opens the cabinet menu in retry mode. Without it, Continue returns to the cabinet list.
+   */
+  onRetryRequested?: (gameId: string) => void;
   onClose: () => void;
 }
+
+/** How long the failure line stays up before the retry menu opens on its own. The Continue button skips the wait. */
+export const FAILURE_SCREEN_MS = 2600;
 
 type GameKind = ArcadeKind;
 
@@ -297,7 +305,7 @@ function DeadGame({ language, onWin, onLose }: GameProps) {
  * The three cabinets. A cabinet opens once its clue is found. The player plays its mini game here,
  * and a development build can also record a quick win. Each win reports the real game id.
  */
-export function ArcadeCabinets({ language, unlocked, completed, statuses, arcadeTokens = 3, arcadeFailures = {}, autoStartGameId = null, onStart, onLose, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
+export function ArcadeCabinets({ language, unlocked, completed, statuses, arcadeTokens = 3, arcadeFailures = {}, autoStartGameId = null, onStart, onLose, onRetryRequested, allowSimulation, reducedDistortion = false, muted = false, onWin, onClose }: ArcadeCabinetsProps) {
   const [selected, setSelected] = useState<string | null>(autoStartGameId);
   const [coinPulse, setCoinPulse] = useState(false);
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
@@ -317,6 +325,25 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
   useEffect(() => () => {
     if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
   }, []);
+
+  const onRetryRequestedRef = useRef(onRetryRequested);
+  onRetryRequestedRef.current = onRetryRequested;
+  const failureShowing = failedGameId !== null && selected === failedGameId;
+
+  /** A lost run goes on to the retry menu by itself once the failure line has been read. */
+  useEffect(() => {
+    if (!failureShowing || failedGameId === null || arcadeTokens < 1 || !onRetryRequestedRef.current) return undefined;
+    const gameId = failedGameId;
+    const id = window.setTimeout(() => continueAfterFailure(gameId), FAILURE_SCREEN_MS);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failureShowing, failedGameId, arcadeTokens]);
+
+  function continueAfterFailure(gameId: string): void {
+    setFailedGameId(null);
+    setSelected(null);
+    onRetryRequestedRef.current?.(gameId);
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== 'Escape') return;
@@ -361,7 +388,7 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
         <h2>{strings.failureLines[failedKind][Math.min(2, Math.max(0, (arcadeFailures[failedGameId] ?? 1) - 1))]}</h2>
         <div className={`arcade-failure__specter arcade-failure__specter--${failedKind} arcade-failure__specter--${Math.min(3, arcadeFailures[failedGameId] ?? 1)}`} aria-hidden="true" />
         {arcadeTokens > 0 ? (
-          <button type="button" onClick={() => startGame(failedGameId)}>{strings.retry}</button>
+          <button type="button" onClick={() => continueAfterFailure(failedGameId)}>{strings.retry}</button>
         ) : (
           <p role="status" className="arcade-failure__return-message">{strings.noTokens}</p>
         )}

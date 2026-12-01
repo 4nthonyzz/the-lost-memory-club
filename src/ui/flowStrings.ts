@@ -122,11 +122,15 @@ export interface FlowStrings {
     trapped: (friend: string) => string;
     objective: Record<ArcadeKind, string>;
     controls: Record<ArcadeKind, string>;
-    /** Says what Start does: it plays the coin cut and opens the game. The reducer spends the token on a win or a loss, not on start. */
+    /** Says what Start does: it plays the coin cut and opens the game. The reducer spends the token only on a win, not on start or on a loss. */
     startNote: string;
     tokens: (count: number) => string;
+    /** Arcade button labels: START (first run), RETRY (after a lost run) and EXIT. */
     start: string;
+    retry: string;
     back: string;
+    /** Shown in retry mode. A lost run never spends a token. */
+    retryLine: string;
     keys: string;
   };
   action: {
@@ -307,7 +311,7 @@ const EN: FlowStrings = {
     tokens: (count) => `Tokens ready: ${count}/3`,
     noTokens: 'No arcade token. Search the filing cabinets or the red couch for another one.',
     failureHeading: '[ SIGNAL LOST // 31-09-98 ]',
-    retry: 'Retry (Insert token)',
+    retry: 'Continue (retry is free)',
     failureLines: {
       snake: ['Julian... the door is still open. Leave before midnight.', 'You cannot lock me inside a tape, Julian.', 'The clock never marked September 31st... accept what happened.'],
       shadow: ['You told us it would only be one more night, Julian.', 'Why do you keep fighting your own reflection?', 'No one stayed in the club after closing. Only you.'],
@@ -328,11 +332,13 @@ const EN: FlowStrings = {
       shadow: 'Arrows or WASD match the stance.',
       dead: '\u2190 \u2192 or A D tune. Hold Space to lock.',
     },
-    startNote: 'Start inserts the coin and opens the game. A token is used when the run ends. Back to Room spends nothing.',
+    startNote: 'Start inserts the coin and opens the game. A token is used only when you win. Back to Room spends nothing.',
     tokens: (count) => `Tokens: ${count}`,
-    start: 'Start Game',
-    back: 'Back to Room',
-    keys: 'Enter selects. Esc goes back.',
+    start: 'START',
+    retry: 'RETRY',
+    back: 'EXIT',
+    retryLine: 'Run lost \u2014 retry is free',
+    keys: 'Up/Down choose. Enter or Space confirms. Esc exits.',
   },
   action: {
     insertTape: 'INSERTING TAPE',
@@ -524,7 +530,7 @@ const ES: FlowStrings = {
     tokens: (count) => `Fichas listas: ${count}/3`,
     noTokens: 'No hay ficha de recreativa. Busca otra en los archivadores o en el sofá rojo.',
     failureHeading: '[ SEÑAL PERDIDA // 31-09-98 ]',
-    retry: 'Reintentar (Insertar ficha)',
+    retry: 'Continuar (reintentar es gratis)',
     failureLines: {
       snake: ['Julian... la puerta sigue abierta. Sal antes de medianoche.', 'No puedes encerrarme dentro de un casete, Julian.', 'El reloj nunca marcó el 31 de septiembre... acepta lo que pasó.'],
       shadow: ['Nos dijiste que solo sería una noche más, Julian.', '¿Por qué sigues peleando contra tu propio reflejo?', 'Nadie se quedó en el club después del cierre. Solo tú.'],
@@ -545,11 +551,13 @@ const ES: FlowStrings = {
       shadow: 'Las flechas o WASD igualan la postura.',
       dead: '\u2190 \u2192 o A D sintonizan. Mant\u00e9n Espacio para enganchar.',
     },
-    startNote: 'Jugar inserta la moneda y abre el juego. Se usa una ficha al terminar la partida. Volver no gasta nada.',
+    startNote: 'Jugar inserta la moneda y abre el juego. Solo se usa una ficha si ganas. Volver no gasta nada.',
     tokens: (count) => `Fichas: ${count}`,
-    start: 'Jugar',
-    back: 'Volver',
-    keys: 'Enter selecciona. Esc vuelve.',
+    start: 'JUGAR',
+    retry: 'REINTENTAR',
+    back: 'SALIR',
+    retryLine: 'Partida perdida \u2014 reintentar es gratis',
+    keys: 'Arriba/Abajo eligen. Enter o Espacio confirman. Esc sale.',
   },
   action: {
     insertTape: 'INSERTANDO CINTA',

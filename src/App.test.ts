@@ -53,6 +53,18 @@ vi.mock('./world/WorldScene', async () => {
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(THIRD_TAPE_ID) }, 'stub-tape-003'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.(SECRET_BOX_ID) }, 'stub-box'),
         ce('button', { type: 'button', onClick: () => props.onWorldPropInteract?.('token-filing-a') }, 'stub-token'),
+        // A double F press inside one frame: both calls see the same pre-dispatch App state.
+        ce(
+          'button',
+          {
+            type: 'button',
+            onClick: () => {
+              props.onWorldPropInteract?.('token-couch');
+              props.onWorldPropInteract?.('token-couch');
+            },
+          },
+          'stub-token-couch-twice',
+        ),
       );
     },
   };
@@ -331,7 +343,7 @@ describe('VHS shelf and Archive 09', () => {
     }
     function winOpenCabinet(nameMatch: RegExp): void {
       // E now opens the cabinet menu first; Start runs the launch flow.
-      fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
       act(() => vi.advanceTimersByTime(650));
       expect(screen.getByRole('dialog').getAttribute('aria-label')).toMatch(nameMatch);
       fireEvent.click(screen.getByRole('button', { name: /Dev/ }));
@@ -472,7 +484,7 @@ describe('VHS shelf and Archive 09', () => {
     // 4. A different station (an arcade cabinet) opens immediately: nothing from the token or the shelf
     // visit left E, the hand gesture, the zoom phase or the active station stuck.
     expect(() => fireEvent.click(screen.getByText('stub-arcade-snake'))).not.toThrow();
-    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+    fireEvent.click(screen.getByRole('button', { name: 'START' }));
     act(() => vi.advanceTimersByTime(650));
     const arcadeDialog = screen.getByRole('dialog');
     expect(arcadeDialog.getAttribute('aria-label')).toBe('SNAKE.EXE');
@@ -483,6 +495,23 @@ describe('VHS shelf and Archive 09', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(world.inputEnabled).toBe(true);
     expect(document.activeElement).toBe(document.querySelector('.world-wrapper'));
+  });
+
+  it('counts a token once for a double F press, and never again after 10 s (arcade-loop-fixes 1.1)', () => {
+    vi.useFakeTimers();
+    seedRun({ arcadeTokens: 0 });
+    renderApp();
+
+    fireEvent.click(screen.getByText('stub-token-couch-twice'));
+    expect(savedTokens()).toBe(1);
+    expect(JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}').collectedWorldTokens).toEqual(['token-couch']);
+
+    // A later press, and the old 10 s respawn window, change nothing.
+    fireEvent.click(screen.getByText('stub-token-couch-twice'));
+    act(() => vi.advanceTimersByTime(15_000));
+    fireEvent.click(screen.getByText('stub-token-couch-twice'));
+    expect(savedTokens()).toBe(1);
+    expect(JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}').collectedWorldTokens).toEqual(['token-couch']);
   });
 
   it('closes an arcade with Escape and returns focus to the world', () => {
@@ -503,7 +532,7 @@ describe('VHS shelf and Archive 09', () => {
     // Before Start: the menu is open, no token is spent and the game has not started.
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Cabinet menu: SNAKE.EXE');
     expect(savedTokens()).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+    fireEvent.click(screen.getByRole('button', { name: 'START' }));
     act(() => vi.advanceTimersByTime(650));
     const dialog = screen.getByRole('dialog');
     expect(dialog.getAttribute('aria-label')).toBe('SNAKE.EXE');

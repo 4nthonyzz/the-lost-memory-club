@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { createElement } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID } from '../core/contracts';
 import type { CabinetRescueState } from '../core/cabinetStatus';
 import { ACT_LINKS } from '../core/progression';
 import { DEMO_ARCADE_SCORE } from '../memories/session';
-import { ArcadeCabinets } from './ArcadeCabinets';
+import { ArcadeCabinets, FAILURE_SCREEN_MS } from './ArcadeCabinets';
 
 /** Rescue states matching an `unlocked`/`completed` pair, so tests keep describing cabinets the old way. */
 function statusesFor(unlocked: readonly string[], completed: readonly string[]): CabinetRescueState[] {
@@ -40,6 +40,67 @@ function renderCabinets(props: Partial<Parameters<typeof ArcadeCabinets>[0]> = {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+});
+
+/** Plays SNAKE.EXE with no input: the snake runs into the wall and the run is lost. */
+function loseSnakeRun(): void {
+  for (let step = 0; step < 60 && !document.querySelector('.arcade-failure'); step += 1) {
+    act(() => {
+      vi.advanceTimersByTime(140);
+    });
+  }
+  expect(document.querySelector('.arcade-failure')).not.toBeNull();
+}
+
+describe('arcade cabinet loss and retry', () => {
+  it('a lost run shows the failure screen, reports the loss once and asks the App for the retry menu when Continue is clicked', () => {
+    vi.useFakeTimers();
+    const onLose = vi.fn();
+    const onRetryRequested = vi.fn();
+    renderCabinets({ autoStartGameId: SNAKE_GAME_ID, muted: true, onLose, onRetryRequested });
+    loseSnakeRun();
+    expect(onLose).toHaveBeenCalledTimes(1);
+    expect(onLose).toHaveBeenCalledWith(SNAKE_GAME_ID);
+    expect(onRetryRequested).not.toHaveBeenCalled();
+    const button = screen.getByRole('button', { name: 'Continue (retry is free)' });
+    fireEvent.click(button);
+    expect(onRetryRequested).toHaveBeenCalledTimes(1);
+    expect(onRetryRequested).toHaveBeenCalledWith(SNAKE_GAME_ID);
+    // The game is not replayed from here.
+    expect(document.querySelector('.snake-board')).toBeNull();
+  });
+
+  it('labels the Continue button truthfully in Spanish', () => {
+    vi.useFakeTimers();
+    renderCabinets({ language: 'es', autoStartGameId: SNAKE_GAME_ID, muted: true, onRetryRequested: vi.fn() });
+    loseSnakeRun();
+    expect(screen.getByRole('button', { name: 'Continuar (reintentar es gratis)' })).toBeTruthy();
+  });
+
+  it('moves on to the retry menu by itself after the failure screen has been shown', () => {
+    vi.useFakeTimers();
+    const onRetryRequested = vi.fn();
+    renderCabinets({ autoStartGameId: SNAKE_GAME_ID, muted: true, onRetryRequested });
+    loseSnakeRun();
+    act(() => {
+      vi.advanceTimersByTime(FAILURE_SCREEN_MS - 1);
+    });
+    expect(onRetryRequested).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(2);
+    });
+    expect(onRetryRequested).toHaveBeenCalledTimes(1);
+  });
+
+  it('without an App callback, Continue returns to the cabinet list instead of replaying', () => {
+    vi.useFakeTimers();
+    renderCabinets({ autoStartGameId: SNAKE_GAME_ID, muted: true });
+    loseSnakeRun();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue (retry is free)' }));
+    expect(screen.getByText('Arcade cabinets')).toBeTruthy();
+    expect(document.querySelector('.snake-board')).toBeNull();
+  });
 });
 
 describe('arcade cabinets', () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// cabinet-menu-hud 4.1: E on an unlocked cabinet opens the menu; Start launches once with the usual token spend;
+// cabinet-menu-hud 4.1: E on an unlocked cabinet opens the menu; Start launches once and spends nothing (only a win spends a token);
 // Back and Escape spend nothing; locked cabinets and the zero-token case keep their notices.
 import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -123,7 +123,7 @@ describe('cabinet menu opening', () => {
     expect(menu()).not.toBeNull();
     expect(world.inputEnabled).toBe(false);
     expect(document.querySelector('.hud-hint')).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start Game' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'START' }));
   });
 
   it('does not open for locked cabinets and keeps the lock notice', () => {
@@ -158,25 +158,25 @@ describe('cabinet menu opening', () => {
         const text = menu()?.textContent ?? '';
         for (const part of entry[language]) expect(text).toContain(part);
         expect(text).toContain(language === 'es' ? 'Fichas: 2' : 'Tokens: 2');
-        expect(screen.getByRole('button', { name: language === 'es' ? 'Jugar' : 'Start Game' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: language === 'es' ? 'Volver' : 'Back to Room' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: language === 'es' ? 'JUGAR' : 'START' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: language === 'es' ? 'SALIR' : 'EXIT' })).toBeTruthy();
       });
     }
   }
 });
 
 describe('cabinet menu Start and Back', () => {
-  it('Start launches once with the unchanged token rule: nothing is spent on start, because the reducer spends on a win or loss', () => {
+  it('Start launches once with the unchanged token rule: nothing is spent on start, because the reducer spends only on a win', () => {
     vi.useFakeTimers();
     seedRun({ ...ACT1, arcadeTokens: 2 });
     render(createElement(App));
     fireEvent.click(screen.getByText('stub-snake'));
     expect(savedTokens()).toBe(2);
-    const start = screen.getByRole('button', { name: 'Start Game' });
+    const start = screen.getByRole('button', { name: 'START' });
     fireEvent.click(start);
     fireEvent.click(start);
     expect(menu()).toBeNull();
-    // The reducer spends the token on a win or a loss, as it did before the menu existed.
+    // The reducer spends the token only on a win; a loss is free.
     expect(savedTokens()).toBe(2);
     act(() => vi.advanceTimersByTime(650));
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('SNAKE.EXE');
@@ -193,7 +193,7 @@ describe('cabinet menu Start and Back', () => {
           const stub = seed === ACT1 ? 'stub-snake' : seed === ACT2 ? 'stub-maze' : 'stub-frequency';
           fireEvent.click(screen.getByText(stub));
           expect(menu()).not.toBeNull();
-          if (how === 'button') fireEvent.click(screen.getByRole('button', { name: 'Back to Room' }));
+          if (how === 'button') fireEvent.click(screen.getByRole('button', { name: 'EXIT' }));
           else fireEvent.keyDown(window, { key: 'Escape' });
           expect(menu()).toBeNull();
           expect(screen.queryByRole('dialog')).toBeNull();
@@ -204,4 +204,123 @@ describe('cabinet menu Start and Back', () => {
       }
     }
   }
+});
+
+/** Starts SNAKE.EXE from the menu and plays with no input until the run is lost and the failure screen shows. */
+function loseSnakeRun(): void {
+  fireEvent.click(screen.getByText('stub-snake'));
+  fireEvent.click(screen.getByRole('button', { name: 'START' }));
+  act(() => vi.advanceTimersByTime(650));
+  expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('SNAKE.EXE');
+  for (let step = 0; step < 60 && !document.querySelector('.arcade-failure'); step += 1) {
+    act(() => vi.advanceTimersByTime(140));
+  }
+  expect(document.querySelector('.arcade-failure')).not.toBeNull();
+}
+
+describe('loss and retry flow', () => {
+  it('a lost run returns to the menu in retry mode (button), spends nothing and keeps the world input off', () => {
+    vi.useFakeTimers();
+    seedRun({ ...ACT1, arcadeTokens: 2 });
+    render(createElement(App));
+    loseSnakeRun();
+    expect(savedTokens()).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue (retry is free)' }));
+    expect(menu()).not.toBeNull();
+    expect(document.querySelector('.snake-board')).toBeNull();
+    expect(screen.getByRole('button', { name: 'RETRY' }).getAttribute('aria-current')).toBe('true');
+    expect(menu()?.textContent).toContain('Run lost \u2014 retry is free');
+    expect(menu()?.textContent).toContain('Tokens: 2');
+    expect(savedTokens()).toBe(2);
+    expect(world.inputEnabled).toBe(false);
+  });
+
+  it('a lost run also reaches the retry menu on its own after the failure screen', () => {
+    vi.useFakeTimers();
+    seedRun({ ...ACT1, arcadeTokens: 2 });
+    render(createElement(App));
+    loseSnakeRun();
+    expect(menu()).toBeNull();
+    act(() => vi.advanceTimersByTime(2700));
+    expect(menu()).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'RETRY' })).toBeTruthy();
+    expect(savedTokens()).toBe(2);
+  });
+
+  it('RETRY launches the game once with tokens unchanged, in Spanish too', () => {
+    vi.useFakeTimers();
+    seedLanguage('es');
+    seedRun({ ...ACT1, arcadeTokens: 2 });
+    render(createElement(App));
+    fireEvent.click(screen.getByText('stub-snake'));
+    fireEvent.click(screen.getByRole('button', { name: 'JUGAR' }));
+    act(() => vi.advanceTimersByTime(650));
+    for (let step = 0; step < 60 && !document.querySelector('.arcade-failure'); step += 1) act(() => vi.advanceTimersByTime(140));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar (reintentar es gratis)' }));
+    expect(menu()?.textContent).toContain('Partida perdida \u2014 reintentar es gratis');
+    const retry = screen.getByRole('button', { name: 'REINTENTAR' });
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    expect(menu()).toBeNull();
+    expect(savedTokens()).toBe(2);
+    act(() => vi.advanceTimersByTime(650));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('SNAKE.EXE');
+    expect(document.querySelector('.snake-board')).not.toBeNull();
+    expect(savedTokens()).toBe(2);
+  });
+
+  it('EXIT from retry mode returns to the room with tokens unchanged and input restored', () => {
+    vi.useFakeTimers();
+    seedRun({ ...ACT1, arcadeTokens: 2 });
+    render(createElement(App));
+    loseSnakeRun();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue (retry is free)' }));
+    expect(menu()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'EXIT' }));
+    expect(menu()).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(savedTokens()).toBe(2);
+    expect(world.inputEnabled).toBe(true);
+    // Opening the cabinet again is a normal START menu, not a stale retry menu.
+    fireEvent.click(screen.getByText('stub-snake'));
+    expect(screen.getByRole('button', { name: 'START' })).toBeTruthy();
+    expect(menu()?.textContent).not.toContain('retry is free');
+  });
+
+  it('Escape from retry mode also exits with tokens unchanged', () => {
+    vi.useFakeTimers();
+    seedRun({ ...ACT1, arcadeTokens: 3 });
+    render(createElement(App));
+    loseSnakeRun();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue (retry is free)' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(menu()).toBeNull();
+    expect(savedTokens()).toBe(3);
+    expect(world.inputEnabled).toBe(true);
+  });
+
+  it('lose, RETRY, then win: ARCADE_WON spends exactly one token', async () => {
+    vi.useFakeTimers();
+    window.history.replaceState({}, '', '/?dev=1');
+    try {
+      vi.resetModules();
+      const { App: DevApp } = await import('./App');
+      seedRun({ ...ACT1, arcadeTokens: 2 });
+      render(createElement(DevApp));
+      loseSnakeRun();
+      fireEvent.click(screen.getByRole('button', { name: 'Continue (retry is free)' }));
+      expect(screen.getByRole('button', { name: 'RETRY' })).toBeTruthy();
+      expect(savedTokens()).toBe(2);
+      fireEvent.click(screen.getByRole('button', { name: 'RETRY' }));
+      act(() => vi.advanceTimersByTime(650));
+      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('SNAKE.EXE');
+      expect(savedTokens()).toBe(2);
+      fireEvent.click(screen.getByRole('button', { name: /Dev/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Simulate win/ }));
+      expect(savedTokens()).toBe(1);
+    } finally {
+      window.history.replaceState({}, '', '/');
+    }
+  });
 });

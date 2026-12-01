@@ -6,6 +6,7 @@ import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID, type WorldTapeId } from '
 import { AssetModel } from '../assets/AssetModel'
 import { ROOM, type PropDef } from '../layout/roomLayout'
 import { pickupRenderPosition, tapeRenderScale } from './pickupRender'
+import { visibleWorldTokenIds } from '../logic/interactableVisibility'
 import type { Aabb, Facing } from '../worldTypes'
 import {
   ARCHIVE_BOX_IDS,
@@ -207,10 +208,8 @@ function ArcadeToken({ position }: { position: [number, number, number] }) {
   return <group ref={ref} position={position}><mesh castShadow><cylinderGeometry args={[0.045, 0.045, 0.012, 8]} /><meshStandardMaterial ref={matRef} color="#b88a2e" metalness={0.78} roughness={0.32} emissive="#ffc23a" emissiveIntensity={TOKEN_EMISSIVE_BASE} /></mesh></group>
 }
 
-const WORLD_TOKEN_IDS = ['token-filing-a', 'token-filing-b', 'token-couch'] as const
-
 function WorldTokens({ collected }: { collected: readonly string[] }) {
-  return <group>{WORLD_TOKEN_IDS.map((id) => collected.includes(id) ? null : <ArcadeToken key={id} position={pickupRenderPosition(id)} />)}</group>
+  return <group>{visibleWorldTokenIds(collected).map((id) => <ArcadeToken key={id} position={pickupRenderPosition(id)} />)}</group>
 }
 
 const TAPE_GLOW_MATERIALS: Readonly<Record<WorldTapeId, keyof typeof materials>> = {

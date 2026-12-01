@@ -1,0 +1,118 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Relocate `token-couch` and enforce single pickup": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796095995891
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796096000140
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796096628499
+      }
+    ],
+    "2.1 Make cabinet unlock independent of capture order": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796095996015
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796096632642
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796096897210
+      }
+    ],
+    "3.1 Trim collider padding and reset held keys on modal close": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796095996151
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796096901478
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796098250888
+      }
+    ],
+    "4.1 Redesign CabinetMenu and route losses and Retry to it": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796095996284
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796098255452
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796098797608
+      }
+    ],
+    "5. Final verification": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796095996390
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796098801501
+      },
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796098974130
+      }
+    ],
+    "1. Token placement and single pickup": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796096628623
+      }
+    ],
+    "2. Capture order unlock": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796096897308
+      }
+    ],
+    "3. Corridor colliders and input reset": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796098251074
+      }
+    ],
+    "4. CRT CabinetMenu and retry flow": [
+      {
+        "executionId": "87208d21-77b0-4215-b666-1778816f628d",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796098797695
+      }
+    ]
+  }
+}

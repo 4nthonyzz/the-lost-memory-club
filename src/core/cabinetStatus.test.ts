@@ -171,3 +171,28 @@ describe('Property 7: completed cabinets are always rescued', () => {
     expect(exercised).toBeGreaterThan(0);
   });
 });
+
+describe('capture order (arcade-loop-fixes 2.1)', () => {
+  it('goes ready in both orders of clue and Polaroid, with the matching lock reason in between', () => {
+    let previousWon = createInitialState();
+    for (const link of ACT_LINKS) {
+      const collect: GameEvent = { type: 'TAPE_COLLECTED', tapeId: link.tapeId };
+      const clue: GameEvent = { type: 'VHS_CLUE_FOUND', tapeId: link.tapeId, clueId: link.clueId };
+      const photo: GameEvent = { type: 'PHOTO_CAPTURED', tapeId: link.tapeId, photoId: `${link.tapeId}-memory` };
+      const base = gameReducer(previousWon, collect);
+
+      const photoFirst = gameReducer(base, photo);
+      expect(cabinetStatus(photoFirst, link.gameId)).toMatchObject({ status: 'locked', lockReason: 'missing-clue' });
+      expect(cabinetStatus(gameReducer(photoFirst, clue), link.gameId)?.status).toBe('ready');
+
+      const clueFirst = gameReducer(base, clue);
+      expect(cabinetStatus(clueFirst, link.gameId)).toMatchObject({ status: 'locked', lockReason: 'missing-polaroid' });
+      expect(cabinetStatus(gameReducer(clueFirst, photo), link.gameId)?.status).toBe('ready');
+
+      // Win the cabinet so the next act can start.
+      const won = { ...gameReducer(gameReducer(base, clue), photo), arcadeTokens: 1 };
+      previousWon = gameReducer(won, { type: 'ARCADE_WON', gameId: link.gameId, score: 10 });
+      expect(previousWon.completedArcades).toContain(link.gameId);
+    }
+  });
+});

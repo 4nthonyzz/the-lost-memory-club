@@ -92,7 +92,57 @@ export function moveWithCollision(
     cur = clampToBounds(resolveAll({ x: cur.x + sx, z: cur.z }, r, boxes), r, bounds);
     cur = clampToBounds(resolveAll({ x: cur.x, z: cur.z + sz }, r, boxes), r, bounds);
   }
-  return cur;
+  return cornerSlide(pos, cur, displacement, len, r, boxes, bounds);
+}
+
+/** When the circle is pushed against a box CORNER and keeps less than this fraction of the intended step, it is nudged around the corner. */
+const CORNER_MIN_PROGRESS = 0.4;
+
+/**
+ * Corner assist. A circle driven nearly straight at a box corner only keeps the sliver of its step that is
+ * tangent to the corner, so it creeps (about 5% of a step when aimed at the corner) and feels caught. If the
+ * step ended in contact with exactly a box vertex (not a flat face) and less than CORNER_MIN_PROGRESS of the
+ * step survived, add the missing progress along the tangent, on the side the input leans towards. The result
+ * goes through the normal resolution again, so it can never end inside a box or outside the bounds, and a
+ * flat face, a concave pocket or a zero step is left exactly as it was.
+ */
+function cornerSlide(
+  start: Vec2,
+  end: Vec2,
+  displacement: Vec2,
+  len: number,
+  r: number,
+  boxes: readonly Aabb[],
+  bounds: Aabb,
+): Vec2 {
+  const moved = Math.hypot(end.x - start.x, end.z - start.z);
+  if (moved >= CORNER_MIN_PROGRESS * len) return end;
+  let nx = 0;
+  let nz = 0;
+  let found = false;
+  for (const box of boxes) {
+    const outsideX = end.x < box.minX || end.x > box.maxX;
+    const outsideZ = end.z < box.minZ || end.z > box.maxZ;
+    if (!outsideX || !outsideZ) continue; // inside a face span: a flat-face contact, not a corner
+    const vx = end.x < box.minX ? box.minX : box.maxX;
+    const vz = end.z < box.minZ ? box.minZ : box.maxZ;
+    const d = Math.hypot(end.x - vx, end.z - vz);
+    if (d > r + 1e-6) continue;
+    nx = (end.x - vx) / d;
+    nz = (end.z - vz) / d;
+    found = true;
+    break;
+  }
+  if (!found) return end;
+  const ux = displacement.x / len;
+  const uz = displacement.z / len;
+  if (ux * nx + uz * nz >= 0) return end; // not driving into the corner
+  const cross = nx * uz - nz * ux;
+  const side = cross >= 0 ? 1 : -1;
+  const amount = CORNER_MIN_PROGRESS * len - moved;
+  const nudged = clampToBounds(resolveAll({ x: end.x - nz * side * amount, z: end.z + nx * side * amount }, r, boxes), r, bounds);
+  // Keep the nudge only when it gained ground along the step and left the circle clear.
+  return overlapsAny(nudged, r, boxes) ? end : nudged;
 }
 
 /** True when the circle (p, r) overlaps any box (touching is not overlap). */

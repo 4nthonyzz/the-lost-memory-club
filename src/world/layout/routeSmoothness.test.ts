@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_RADIUS, WALK_SPEED } from '../logic/constants';
 import { moveWithCollision, overlapsAny } from '../logic/collision';
+import { EMPTY_HELD_KEYS, reduceHeldKeys } from '../logic/inputState';
+import { stepPlayer } from '../logic/playerStep';
 import { selectInteractionTargetAll } from '../logic/targeting';
 import {
   armchairParts,
@@ -301,4 +303,137 @@ describe('no-stall: walking the route with input held never drops to zero speed'
     // A circle can never sit in the pillar/jamb seam: the cell there is not walkable.
     expect(overlapsAny({ x: 5.15, z: -0.3 }, PLAYER_RADIUS, COLLIDERS)).toBe(true);
   }, 30000);
+});
+
+// arcade-loop-fixes 3.1: the rig (stepPlayer, with velocity smoothing), not just moveWithCollision, must not stall on the routes between the
+// reception desk, the TV/VCR console, the shelves (shelf-a/b west, shelf-c south) and the couch. Before the fix stepPlayer zeroed BOTH velocity
+// components when a box corner pushed the circle sideways, which cut the speed to about a third on every corner contact.
+describe('arcade-loop-fixes 3.1: stepPlayer routes and corner slides between desk, TV/VCR, shelves and couch', () => {
+  const DT = 1 / 60;
+  const STEP = WALK_SPEED * DT;
+  const FORWARD = reduceHeldKeys(EMPTY_HELD_KEYS, { type: 'down', role: 'forward' });
+  /** Yaw whose forward vector (-sin, -cos) points along (dx, dz). */
+  const yawFor = (dx: number, dz: number) => Math.atan2(-dx, -dz);
+
+  /** Holds forward at `heading` for `frames` frames from `start` at full speed; returns per-frame progress as a fraction of a full step. */
+  function walk(start: Vec2, heading: Vec2, frames: number, velocity: Vec2 | undefined = undefined) {
+    const len = Math.hypot(heading.x, heading.z);
+    const dir = { x: heading.x / len, z: heading.z / len };
+    const look = { yaw: yawFor(dir.x, dir.z), pitch: 0 };
+    let pos = start;
+    let vel = velocity ?? { x: dir.x * WALK_SPEED, z: dir.z * WALK_SPEED };
+    const ratios: number[] = [];
+    const path: Vec2[] = [];
+    for (let i = 0; i < frames; i++) {
+      const r = stepPlayer({ pos, look, targetLook: look, velocity: vel, keys: FORWARD, mouseDelta: { x: 0, y: 0 }, dt: DT, mode: 'active', colliders: COLLIDERS, bounds: ROOM.bounds });
+      ratios.push(Math.hypot(r.pos.x - pos.x, r.pos.z - pos.z) / STEP);
+      pos = r.pos;
+      vel = r.velocity;
+      path.push(pos);
+    }
+    return { pos, vel, ratios, path };
+  }
+
+  it('walks desk -> TV/VCR -> shelf-a/b gap -> couch front -> couch east end -> desk -> shelf-c token approach without a stall', () => {
+    const route: Vec2[] = [
+      { x: 0, z: 0.75 }, // in front of the desk
+      { x: 0, z: -0.95 }, // in front of the TV/VCR console
+      { x: -4.2, z: -0.95 }, // along the console and shelf-a faces
+      { x: -4.2, z: 0 }, // the 0.8 m gap between shelf-a and shelf-b
+      { x: -4.25, z: 2.35 }, // along shelf-b, between it and the couch
+      { x: -3.0, z: 2.3 }, // in front of the couch
+      { x: -1.8, z: 2.3 }, // past the couch east end
+      { x: -1.8, z: 0.75 }, // up the lane between the couch and the desk end
+      { x: 2.35, z: 0.75 }, // along the desk front
+      { x: 2.35, z: 3.1 }, // south along x 2.35 to the token-couch shelf
+    ];
+    const bad: string[] = [];
+    let pos = route[0];
+    let vel: Vec2 | undefined;
+    for (let i = 1; i < route.length; i++) {
+      const goal = route[i];
+      const seg = { x: goal.x - pos.x, z: goal.z - pos.z };
+      const frames = Math.ceil(Math.hypot(seg.x, seg.z) / STEP) - 1;
+      const w = walk(pos, seg, Math.max(frames, 1), vel);
+      // The first 14 frames after a turn ramp the velocity to the new heading (the look is held fixed per leg).
+      w.ratios.slice(14).forEach((r, k) => {
+        if (r < 0.9) bad.push(`leg ${i} frame ${k + 14} moved ${r.toFixed(2)} of a step`);
+      });
+      // Each leg aims from where the previous one ended, so it can trail the waypoint by the smoothing lag.
+      if (Math.hypot(w.pos.x - goal.x, w.pos.z - goal.z) > 0.25) bad.push(`leg ${i} ended at (${w.pos.x.toFixed(2)}, ${w.pos.z.toFixed(2)}), goal (${goal.x}, ${goal.z})`);
+      pos = w.pos;
+      vel = w.vel;
+    }
+    expect(bad).toEqual([]);
+  }, 30000);
+
+  it('keeps >= 0.6 of a step while sliding diagonally along the desk, couch, console, shelf and chair faces', () => {
+    const s = Math.SQRT1_2;
+    const r = PLAYER_RADIUS;
+    const cases: Array<[string, Vec2, Vec2]> = [
+      ['desk front +x', { x: -1.0, z: 1.2 - r }, { x: s, z: s }],
+      ['desk front -x', { x: 1.0, z: 1.2 - r }, { x: -s, z: s }],
+      ['console south face', { x: -0.6, z: -1.5 + r }, { x: s, z: -s }],
+      ['couch front', { x: -3.7, z: 2.6 - r }, { x: s, z: s }],
+      ['couch east end, heading north', { x: -2.1 + r, z: 3.2 }, { x: s, z: -s }],
+      ['shelf-a east face, heading north', { x: -4.6 + r, z: -0.5 }, { x: s, z: -s }],
+      ['shelf-b east face, heading south', { x: -4.6 + r, z: 0.6 }, { x: s, z: s }],
+      ['shelf-c north face +x', { x: 2.1, z: 3.4 - r }, { x: s, z: s }],
+      ['abandoned-chair west face', { x: 2.9 - r, z: 2.0 }, { x: -s, z: s }],
+    ];
+    const bad: string[] = [];
+    for (const [name, start, dir] of cases) {
+      const w = walk(start, dir, 14);
+      w.ratios.slice(3).forEach((v, k) => {
+        if (v < 0.6) bad.push(`${name}: frame ${k + 3} moved ${v.toFixed(2)} of a step`);
+      });
+    }
+    expect(bad).toEqual([]);
+  }, 30000);
+
+  it('turns around the convex corners of the desk, couch, shelves, console and chair without losing most of its speed', () => {
+    const ids = ['reception-desk', 'couch', 'shelf-a', 'shelf-b', 'shelf-c', 'crt-vhs', 'abandoned-chair'];
+    const bad: string[] = [];
+    let runs = 0;
+    for (const id of ids) {
+      const b = prop(id).box;
+      const corners: Vec2[] = [
+        { x: b.minX, z: b.minZ },
+        { x: b.maxX, z: b.minZ },
+        { x: b.minX, z: b.maxZ },
+        { x: b.maxX, z: b.maxZ },
+      ];
+      for (const c of corners) {
+        const out = { x: c.x === b.minX ? -1 : 1, z: c.z === b.minZ ? -1 : 1 }; // the diagonal that points away from the box
+        const outLen = Math.hypot(out.x, out.z);
+        for (const offDeg of [-20, -10, 10, 20]) {
+          const a = (offDeg * Math.PI) / 180;
+          // Head for the corner from outside along its diagonal, rotated by offDeg (so 25 to 35 degrees off the nearer face normal), starting 0.9 m out.
+          const base = { x: -out.x / outLen, z: -out.z / outLen };
+          const dir = { x: base.x * Math.cos(a) - base.z * Math.sin(a), z: base.x * Math.sin(a) + base.z * Math.cos(a) };
+          const start = { x: c.x - dir.x * 0.9, z: c.z - dir.z * 0.9 };
+          if (overlapsAny(start, PLAYER_RADIUS, COLLIDERS)) continue;
+          const w = walk(start, dir, 40);
+          runs++;
+          // A run that comes near a second collider or a wall ends in a concave pocket, which legitimately stops a diagonal heading.
+          // Only runs that touch this one box are judged: past the first 8 frames the player must keep at least 15% of a step.
+          const touchesOther = w.path.some((p) =>
+            COLLIDERS.some((o) => o !== b && Math.hypot(Math.max(o.minX - p.x, p.x - o.maxX, 0), Math.max(o.minZ - p.z, p.z - o.maxZ, 0)) < PLAYER_RADIUS + 0.03),
+          );
+          if (touchesOther) continue;
+          const min = Math.min(...w.ratios.slice(8));
+          if (min < 0.15) bad.push(`${id} corner (${c.x}, ${c.z}) off ${offDeg} deg: min ${min.toFixed(2)} of a step`);
+        }
+      }
+    }
+    expect(runs).toBeGreaterThan(40);
+    expect(bad).toEqual([]);
+  }, 30000);
+
+  it('after a corner contact the player is not left with a velocity near 0 while input is held', () => {
+    // Desk west end corner (-1.5, 1.2), approached 30 degrees off head-on: the rig must slide past it.
+    const w = walk({ x: -2.0, z: 0.55 }, { x: 0.6, z: 0.8 }, 40);
+    expect(Math.hypot(w.vel.x, w.vel.z)).toBeGreaterThan(0.5 * WALK_SPEED);
+    expect(overlapsAny(w.pos, PLAYER_RADIUS, COLLIDERS)).toBe(false);
+  });
 });

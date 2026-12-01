@@ -77,10 +77,12 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
       return { ...state, completedArcades: [...state.completedArcades, event.gameId], arcadeTokens: state.arcadeTokens - 1 };
 
     case 'ARCADE_FAILED':
+      // Losing a run is free (arcade-loop-fixes 1.1): tokens are finite now that world tokens no longer respawn, so
+      // charging for losses could leave the player with no way to finish. Only ARCADE_WON spends a token.
+      // A run can only start with at least one token, so a failure without one cannot belong to a real run.
       if (!canUnlockArcade(state, event.gameId) || state.arcadeTokens < 1) return state;
       return {
         ...state,
-        arcadeTokens: state.arcadeTokens - 1,
         arcadeFailures: { ...state.arcadeFailures, [event.gameId]: (state.arcadeFailures[event.gameId] ?? 0) + 1 },
       };
 
@@ -105,8 +107,9 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
       };
 
     case 'WORLD_TOKEN_RESPAWNED':
-      if (!state.collectedWorldTokens.includes(event.tokenId)) return state;
-      return { ...state, collectedWorldTokens: state.collectedWorldTokens.filter((tokenId) => tokenId !== event.tokenId) };
+      // Deprecated no-op (arcade-loop-fixes 1.1). Clearing the collected id let the same token be collected again and count
+      // again. The event type stays in contracts.ts (payloads are frozen), but a collected token never returns to the world.
+      return state;
 
     case 'MEMORY_RESTORED':
       if (event.memoryId !== MEMORY_ID || state.restoredMemories.includes(MEMORY_ID)) return state;
@@ -116,7 +119,9 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
     case 'PHOTO_CAPTURED': {
       const link = ACT_LINKS.find((entry) => entry.tapeId === event.tapeId);
       const photo = `${event.tapeId}:${event.photoId}`;
-      if (!link || !state.collectedTapes.includes(event.tapeId) || !state.discoveredClues.includes(link.clueId) || event.photoId !== `${event.tapeId}-memory`) return state;
+      // The capture window opens before the clue timestamp, so a Polaroid taken first is valid. It only needs the tape;
+      // the cabinet unlocks (canUnlockArcade) once both the clue and the Polaroid are recorded, in either order.
+      if (!link || !state.collectedTapes.includes(event.tapeId) || event.photoId !== `${event.tapeId}-memory`) return state;
       if (state.capturedPhotos.includes(photo)) return state;
       return { ...state, capturedPhotos: [...state.capturedPhotos, photo] };
     }

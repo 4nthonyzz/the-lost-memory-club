@@ -107,8 +107,20 @@ export function stepPlayer(i: PlayerStepInput): PlayerStepResult {
     pos = moveWithCollision(pos, displacement, i.radius ?? PLAYER_RADIUS, i.colliders, i.bounds);
     const dx = pos.x - i.pos.x;
     const dz = pos.z - i.pos.z;
-    if (Math.abs(displacement.x - dx) > BLOCKED_EPSILON) velocity = { x: 0, z: velocity.z };
-    if (Math.abs(displacement.z - dz) > BLOCKED_EPSILON) velocity = { x: velocity.x, z: 0 };
+    if (Math.abs(displacement.x - dx) > BLOCKED_EPSILON || Math.abs(displacement.z - dz) > BLOCKED_EPSILON) {
+      // Collision changed the motion. Follow the realised motion instead of zeroing each blocked axis: on a flat
+      // face this is the same (the into-wall component is 0, the tangential one is unchanged), but at a box
+      // corner the circle slides around it and both axes differ from the intent. Zeroing both there threw away
+      // about 65% of the speed every frame, which felt like catching on the corner.
+      let rx = dx / dt;
+      let rz = dz / dt;
+      if (Math.abs(rx) < BLOCKED_EPSILON) rx = 0;
+      if (Math.abs(rz) < BLOCKED_EPSILON) rz = 0;
+      const had = Math.hypot(velocity.x, velocity.z);
+      const now = Math.hypot(rx, rz);
+      const k = now > had && now > 0 ? had / now : 1;
+      velocity = { x: rx * k, z: rz * k };
+    }
   }
 
   return { pos, look, targetLook: target, velocity };

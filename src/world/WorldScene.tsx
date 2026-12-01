@@ -21,6 +21,7 @@ import type { CardPage } from './logic/archiveDocuments';
 import type { CardScroll } from './logic/inputState';
 import { localizeWorldLabel } from './logic/worldStrings';
 import { INTERACTABLE_DEFS } from './layout/roomLayout';
+import { filterVisibleInteractables } from './logic/interactableVisibility';
 import type { ArcadeGameKind, InteractionTarget, InteractableDef, PropInteractableId, Vec2 } from './worldTypes';
 import { Effects } from './scene/Effects';
 import { countLampsOn } from './scene/lampCoupling';
@@ -322,13 +323,12 @@ function WorldInteractive({
   const restoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const visibleInteractables = useMemo(() => {
-    const availableTapes = new Set(availableWorldTapes ?? []);
-    return INTERACTABLE_DEFS.filter((def) => {
-      if (def.kind === 'tape') return availableTapes.has(def.id);
-      if (def.kind === 'box') return availableWorldBox === true;
-      return true;
+    return filterVisibleInteractables(INTERACTABLE_DEFS, {
+      availableTapes: availableWorldTapes,
+      boxAvailable: availableWorldBox,
+      collectedTokens: collectedWorldTokens,
     });
-  }, [availableWorldBox, availableWorldTapes]);
+  }, [availableWorldBox, availableWorldTapes, collectedWorldTokens]);
 
   const getTarget = useCallback(() => getTargetRef.current(), []);
   const input = useWorldInput({

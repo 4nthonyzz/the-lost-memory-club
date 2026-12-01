@@ -213,8 +213,10 @@ const tokenAt = (cx: number, cz: number): Aabb => around(cx, cz, TOKEN_DIAMETER,
  *  - token-filing-a: top of filing-cabinet-a (y 1.4), front half.
  *  - token-filing-b: the top of crt-stack (y 1.0), centred at (4.6, -2.9). Any spot on the reception desk won targeting over a desk
  *    lamp from some eligible pose (rescue-status task 6.1), so it moved to the north-east corner.
- *  - token-couch: shelf-c plank 3 (y 1.601), at (3.9, 3.55) in front of the books near the east end, where it steals no interactable
- *    (the old spot at (2.59, 3.55) took desk-lamp-right from some poses once token-filing-b left the desk).
+ *  - token-couch: shelf-c plank 3 (y 1.601), at (2.35, 3.55) near the west end of the shelf, where it steals no interactable. A player walks
+ *    straight south along x 2.07..2.63 from the open floor beside the desk (desk x <= 1.5, abandoned-chair x >= 2.9) with no collider in the
+ *    way. The earlier spot at (3.9, 3.55) sat in the pocket between the abandoned-chair and the crates (arcade-loop-fixes 1.1), and the
+ *    spot before that at (2.59, 3.55) took desk-lamp-right from some poses once token-filing-b left the desk.
  * The chair seat and the couch have no flat prop top (their models are soft seats under a backrest), so they are not used.
  */
 export const PICKUP_PLACEMENT: Readonly<Record<PickupId, PickupPlacement>> = Object.freeze({
@@ -223,7 +225,7 @@ export const PICKUP_PLACEMENT: Readonly<Record<PickupId, PickupPlacement>> = Obj
   [THIRD_TAPE_ID]: pickupPlacement(THIRD_TAPE_ID, 'filing-cabinet-b', around(-1.25, -3.55, TAPE_SHORT_SIDE, TAPE_LONG_SIDE), TAPE_RENDER_HEIGHT),
   'token-filing-a': pickupPlacement('token-filing-a', 'filing-cabinet-a', tokenAt(-3.25, -3.6), TOKEN_RENDER_HEIGHT),
   'token-filing-b': pickupPlacement('token-filing-b', 'crt-stack', tokenAt(4.6, -2.9), TOKEN_RENDER_HEIGHT),
-  'token-couch': pickupPlacement('token-couch', 'shelf-c', tokenAt(3.9, 3.55), TOKEN_RENDER_HEIGHT, 3),
+  'token-couch': pickupPlacement('token-couch', 'shelf-c', tokenAt(2.35, 3.55), TOKEN_RENDER_HEIGHT, 3),
 });
 
 /** A non-solid tape prop whose footprint, elevation and height come from the placement table. */

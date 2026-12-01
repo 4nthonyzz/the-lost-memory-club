@@ -1,6 +1,6 @@
 import type { GameState } from '../core/contracts';
 import { gameReducer } from '../core/gameReducer';
-import { ACT_LINKS, canUnlockArcade } from '../core/progression';
+import { ACT_LINKS, canUnlockArcade, isTapePhotoCaptured } from '../core/progression';
 import type { Language } from './i18n';
 import { objectiveLine } from './storyFlow';
 
@@ -19,5 +19,11 @@ export function captureOutlook(state: GameState, tapeId: string, language: Langu
   const link = ACT_LINKS.find((entry) => entry.tapeId === tapeId);
   if (!link) return { willUnlockArcade: false, nextStepHint: objectiveLine(state, language) };
   const after = gameReducer(state, { type: 'PHOTO_CAPTURED', tapeId, photoId: `${tapeId}-memory` });
-  return { willUnlockArcade: canUnlockArcade(after, link.gameId), nextStepHint: objectiveLine(after, language) };
+  const willUnlockArcade = canUnlockArcade(after, link.gameId);
+  // Polaroid first: the capture window opens before the clue moment. The photo is kept, and the clue completes the unlock.
+  if (!willUnlockArcade && isTapePhotoCaptured(after, tapeId) && !after.discoveredClues.includes(link.clueId)) {
+    const es = language === 'es';
+    return { willUnlockArcade, nextStepHint: es ? 'Sigue reproduciendo la cinta: la pista es lo \u00faltimo que falta.' : 'Keep the tape playing: the clue is the last thing missing.' };
+  }
+  return { willUnlockArcade, nextStepHint: objectiveLine(after, language) };
 }
