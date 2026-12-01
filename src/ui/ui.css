@@ -1079,7 +1079,27 @@
 .cabinet-menu { position: relative; display: grid; justify-items: center; gap: 8px; width: min(440px, 92vw); max-width: 100%; box-sizing: border-box; padding: 20px 24px 16px; overflow: hidden; border: 3px solid var(--cm-dim); border-radius: 18px; background: radial-gradient(ellipse at 50% 35%, var(--cm-bg), #000000 120%); color: var(--cm-text); text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; box-shadow: 0 0 28px var(--cm-glow), inset 0 0 40px rgba(0, 0, 0, .8); }
 .cabinet-menu::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px); }
 .cabinet-menu > * { position: relative; margin: 0; }
-.cabinet-menu .cabinet-menu__emblem { width: 96px; height: 96px; image-rendering: pixelated; filter: drop-shadow(0 0 6px var(--cm-glow)); }
+.cabinet-menu .cabinet-menu__emblem { width: 40px; height: 40px; flex: none; image-rendering: pixelated; filter: drop-shadow(0 0 6px var(--cm-glow)); }
+/* Attract preview: a small CRT screen with a looping scene, a pixel banner and a fictional HI-SCORE line. */
+.cabinet-menu .cabinet-menu__preview { display: grid; justify-items: center; gap: 6px; width: min(300px, 100%); }
+.cabinet-menu .cabinet-menu__scene { display: block; width: 100%; height: auto; border: 3px solid var(--cm-dim); background: var(--cm-bg); box-shadow: 0 0 16px var(--cm-glow), inset 0 0 18px #000000; }
+.cabinet-menu .cabinet-menu__banner-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.cabinet-menu .cabinet-menu__banner { margin: 0; color: var(--cm-primary); font-size: 22px; font-weight: 900; letter-spacing: .14em; line-height: 1; text-transform: uppercase; text-shadow: 2px 2px 0 var(--cm-dim), 4px 4px 0 #000000, 0 0 14px var(--cm-glow); }
+.cabinet-menu .cabinet-menu__hiscore { margin: 0; color: var(--cm-accent); font-size: 13px; font-weight: 900; letter-spacing: .12em; text-shadow: 0 0 8px var(--cm-glow); }
+.cabinet-menu .cm-grid { fill: none; stroke: var(--cm-primary); stroke-width: .5; opacity: .3; }
+.cabinet-menu .cm-axis { stroke: var(--cm-accent); stroke-width: .6; opacity: .5; }
+.cabinet-menu .cm-maze { fill: none; stroke: var(--cm-primary); stroke-width: 2; stroke-linecap: square; opacity: .8; }
+.cabinet-menu .cm-ring { fill: none; stroke: var(--cm-primary); stroke-width: 1; opacity: .6; }
+.cabinet-menu .cm-sweep { transform-box: view-box; transform-origin: 80px 45px; transform: rotate(40deg); }
+.cabinet-menu .cm-wedge { fill: var(--cm-primary); opacity: .3; }
+.cabinet-menu .cm-sweep-line { stroke: var(--cm-accent); stroke-width: 1.5; }
+.cabinet-menu .cm-blip circle { fill: var(--cm-accent); }
+.cabinet-menu .cm-blip .cm-blip-halo { fill: none; stroke: var(--cm-accent); stroke-width: 1; opacity: .6; }
+.cabinet-menu .cm-wave { fill: none; stroke: var(--cm-primary); stroke-width: 2; stroke-linejoin: round; }
+.cabinet-menu .cm-wave-glow { fill: none; stroke: var(--cm-primary); stroke-width: 6; opacity: .25; }
+.cabinet-menu .cm-amp { transform-box: view-box; transform-origin: 80px 45px; }
+.cabinet-menu .cm-snake { transform: translateX(48px); }
+.cabinet-menu .cm-apple { transform-box: fill-box; transform-origin: center; }
 .cabinet-menu .cabinet-menu__eyebrow { color: var(--cm-accent); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
 .cabinet-menu .cabinet-menu__title { color: var(--cm-primary); font-size: 24px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; text-shadow: 3px 3px 0 var(--cm-dim), 0 0 12px var(--cm-glow); }
 .cabinet-menu .cabinet-menu__status { padding: 2px 10px; border: 2px solid var(--cm-accent); color: var(--cm-accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
@@ -1089,19 +1109,47 @@
 .cabinet-menu .cabinet-menu__note, .cabinet-menu .cabinet-menu__keys { color: var(--cm-text); opacity: .8; font-size: 11px; line-height: 1.4; }
 .cabinet-menu .cabinet-menu__tokens { color: var(--cm-accent); font-size: 13px; font-weight: 700; }
 .cabinet-menu .cabinet-menu__actions { display: grid; gap: 8px; width: min(260px, 100%); margin-top: 4px; }
-.cabinet-menu .cabinet-menu__btn { display: grid; grid-template-columns: 22px 1fr 22px; align-items: center; min-height: 44px; padding: 6px 10px; border: 3px solid var(--cm-dim); border-radius: 0; background: var(--cm-bg); color: var(--cm-text); font: inherit; font-size: 18px; font-weight: 900; letter-spacing: .18em; text-align: center; cursor: pointer; }
+.cabinet-menu .cabinet-menu__btn { display: grid; grid-template-columns: 22px 1fr 22px; align-items: center; min-height: 44px; padding: 6px 10px; border: 3px solid var(--cm-dim); border-radius: 0; background: var(--cm-bg); color: var(--cm-text); font: inherit; font-size: 18px; font-weight: 900; letter-spacing: .18em; text-align: center; cursor: pointer; box-shadow: 0 5px 0 #000000, 0 5px 0 1px var(--cm-dim); transition: transform .06s ease-out, box-shadow .06s ease-out, border-color .12s ease-out; }
 .cabinet-menu .cabinet-menu__cursor { visibility: hidden; color: var(--cm-accent); font-size: 16px; }
-.cabinet-menu .cabinet-menu__btn[aria-current='true'] { border-color: var(--cm-primary); background: var(--cm-dim); color: #ffffff; box-shadow: 0 0 0 3px var(--cm-bg), 0 0 0 6px var(--cm-accent), 0 0 16px var(--cm-glow); }
+.cabinet-menu .cabinet-menu__btn[aria-current='true'] { border-color: var(--cm-primary); background: var(--cm-dim); color: #ffffff; box-shadow: 0 5px 0 #000000, 0 0 0 3px var(--cm-bg), 0 0 0 6px var(--cm-accent), 0 0 16px var(--cm-glow); }
 .cabinet-menu .cabinet-menu__btn[aria-current='true'] .cabinet-menu__cursor { visibility: visible; }
-.cabinet-menu .cabinet-menu__btn:hover { border-color: var(--cm-primary); }
+.cabinet-menu .cabinet-menu__btn:hover, .cabinet-menu .cabinet-menu__btn:focus-visible { border-color: var(--cm-primary); color: #ffffff; text-shadow: 0 0 8px var(--cm-primary); box-shadow: 0 5px 0 #000000, 0 0 22px 4px var(--cm-glow); }
+.cabinet-menu .cabinet-menu__btn[aria-current='true']:hover, .cabinet-menu .cabinet-menu__btn[aria-current='true']:focus-visible { box-shadow: 0 5px 0 #000000, 0 0 0 3px var(--cm-bg), 0 0 0 6px var(--cm-accent), 0 0 22px 4px var(--cm-glow); }
 .cabinet-menu .cabinet-menu__btn:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+/* Press state: the button sinks into the cabinet panel. Mouse (:active) and keyboard (data-pressed) look the same. */
+.cabinet-menu .cabinet-menu__btn:active, .cabinet-menu .cabinet-menu__btn[data-pressed='true'] { transform: translateY(4px); box-shadow: 0 1px 0 #000000, 0 0 10px var(--cm-glow); }
+/* Keycaps: decorative key indicators. data-active is a held key or a hovered button or keycap; data-armed marks the key that confirms the selected button. */
+.cabinet-menu .cabinet-menu__keycaps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+.cabinet-menu .cabinet-menu__keygroup { display: flex; gap: 3px; }
+.cabinet-menu .cabinet-menu__keycap { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border: 2px solid var(--cm-dim); border-bottom-width: 4px; border-radius: 4px; background: var(--cm-bg); color: var(--cm-text); font-size: 11px; font-weight: 900; line-height: 1; transition: background-color .25s ease-out, color .25s ease-out, border-color .25s ease-out, transform .25s ease-out, box-shadow .25s ease-out; }
+.cabinet-menu .cabinet-menu__keycap[data-armed='true'] { border-color: var(--cm-accent); }
+.cabinet-menu .cabinet-menu__keycap:hover, .cabinet-menu .cabinet-menu__keycap[data-active='true'] { border-color: var(--cm-primary); background: var(--cm-primary); color: #000000; transform: translateY(2px); box-shadow: 0 0 12px var(--cm-glow); }
 .cabinet-menu--animated::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22%; pointer-events: none; background: linear-gradient(180deg, transparent, var(--cm-glow), transparent); opacity: .3; animation: cabinet-menu-scan 4.5s linear infinite; }
 .cabinet-menu--animated .cabinet-menu__title { animation: cabinet-menu-flicker 6s steps(1) infinite; }
 .cabinet-menu--animated .cabinet-menu__btn[aria-current='true'] .cabinet-menu__cursor { animation: cabinet-menu-blink 1s steps(1) infinite; }
 @keyframes cabinet-menu-scan { from { transform: translateY(-100%); } to { transform: translateY(520%); } }
 @keyframes cabinet-menu-flicker { 0%, 94%, 100% { opacity: 1; } 95% { opacity: .72; } 97% { opacity: .95; } }
 @keyframes cabinet-menu-blink { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+/* Attract animations: transform and opacity only. All of them live under --animated, so the reduced pose is the base style. */
+.cabinet-menu .cabinet-menu__preview--animated .cm-snake { animation: cm-snake-move 6s steps(17) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-seg { animation: cm-snake-wiggle 1.2s steps(4) infinite alternate; animation-delay: var(--cm-seg-delay, 0s); }
+.cabinet-menu .cabinet-menu__preview--animated .cm-apple { animation: cm-apple-pulse 1s ease-in-out infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-sweep { animation: cm-sweep-spin 4s linear infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-blip { animation: cm-blip-pulse 1.4s ease-in-out infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-ring { animation: cm-ring-pulse 2s ease-in-out infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-scroll { animation: cm-wave-scroll 1.6s linear infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-amp { animation: cm-wave-breathe 2.4s ease-in-out infinite; }
+@keyframes cm-snake-move { from { transform: translateX(-72px); } to { transform: translateX(64px); } }
+@keyframes cm-snake-wiggle { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
+@keyframes cm-apple-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: .75; } }
+@keyframes cm-sweep-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes cm-blip-pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@keyframes cm-ring-pulse { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
+@keyframes cm-wave-scroll { from { transform: translateX(0); } to { transform: translateX(-80px); } }
+@keyframes cm-wave-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
 @media (prefers-reduced-motion: reduce) {
   .cabinet-menu--animated::after, .cabinet-menu--animated .cabinet-menu__title, .cabinet-menu--animated .cabinet-menu__btn .cabinet-menu__cursor { animation: none !important; }
   .cabinet-menu--animated::after { display: none; }
+  .cabinet-menu .cabinet-menu__preview--animated .cm-snake, .cabinet-menu .cabinet-menu__preview--animated .cm-seg, .cabinet-menu .cabinet-menu__preview--animated .cm-apple, .cabinet-menu .cabinet-menu__preview--animated .cm-sweep, .cabinet-menu .cabinet-menu__preview--animated .cm-blip, .cabinet-menu .cabinet-menu__preview--animated .cm-ring, .cabinet-menu .cabinet-menu__preview--animated .cm-scroll, .cabinet-menu .cabinet-menu__preview--animated .cm-amp { animation: none !important; }
+  .cabinet-menu .cabinet-menu__btn, .cabinet-menu .cabinet-menu__keycap { transition: none; }
 }

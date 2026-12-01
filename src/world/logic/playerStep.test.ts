@@ -4,7 +4,7 @@ import {
   DT_MAX,
   LOOK_SMOOTHING_LAMBDA,
   MOUSE_SENSITIVITY,
-  MOVE_SMOOTHING_LAMBDA,
+  MOVE_ACCEL_LAMBDA,
   PITCH_LIMIT_DEG,
   PLAYER_RADIUS,
   WALK_SPEED,
@@ -127,12 +127,13 @@ describe('stepPlayer smoothing', () => {
     expect(look.pitch).toBeGreaterThan(0.495);
   });
 
-  it('velocity is more than 99% converged within 0.165 s at MOVE_SMOOTHING_LAMBDA and never overshoots', () => {
-    expect(Math.exp(-MOVE_SMOOTHING_LAMBDA * 0.165)).toBeLessThan(0.01);
+  it('velocity is more than 99% converged within 0.21 s at MOVE_ACCEL_LAMBDA and never overshoots', () => {
+    // movement-feel-attract 4.1: the single rate 28 (99% in 0.165 s) became accel 23 (90% in 0.100 s, 99% in 0.200 s) and brake 30.
+    expect(Math.exp(-MOVE_ACCEL_LAMBDA * 0.21)).toBeLessThan(0.01);
     let velocity = { x: 0, z: 0 };
     let pos = { x: 0, z: 8 };
     for (let k = 0; k < 11; k++) {
-      const r = stepPlayer(input({ pos, velocity, keys: keys('forward'), dt: 0.165 / 11 }));
+      const r = stepPlayer(input({ pos, velocity, keys: keys('forward'), dt: 0.21 / 11 }));
       velocity = r.velocity;
       pos = { x: 0, z: 8 };
       expect(Math.abs(velocity.z)).toBeLessThanOrEqual(WALK_SPEED + 1e-9);

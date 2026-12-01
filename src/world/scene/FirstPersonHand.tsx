@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { Group, Mesh } from 'three';
-import { Vector3 } from 'three';
+import type { Group, Mesh, Quaternion, Vector3 } from 'three';
 
 export type HandAction = 'idle' | 'search' | 'tape-pickup' | 'token-pickup' | 'vcr' | 'vcr-eject' | 'coin';
 
@@ -34,25 +33,86 @@ function clamp(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-/** Low-poly first-person hand. It follows the camera while the coin action nudges the view toward the lit slot. */
+/** Distance (m) the hand reaches further forward in camera space during the coin action. It replaces the former 0.09 m camera dolly. */
+export const COIN_HAND_REACH_M = 0.09;
+
+/** The only camera data the hand reads. The hand never writes to it. */
+export interface HandCameraPose {
+  readonly position: Vector3;
+  readonly quaternion: Quaternion;
+}
+
+export interface HandFrameParts {
+  root: Group;
+  hand: Group;
+  coin: Mesh;
+  slot: Mesh;
+}
+
+/**
+ * One frame of hand animation. The camera is read-only: the root group copies its pose, and every
+ * animated offset lives in the hand group's local (camera-space) transform.
+ */
+export function updateHandFrame(
+  camera: HandCameraPose,
+  parts: HandFrameParts,
+  action: HandAction,
+  elapsedMs: number,
+  reducedDistortion: boolean,
+): void {
+  const { root, hand, coin, slot } = parts;
+
+  if (action === 'idle') {
+    hand.visible = false;
+    slot.visible = false;
+    coin.visible = false;
+    root.position.copy(camera.position);
+    root.quaternion.copy(camera.quaternion);
+    return;
+  }
+
+  hand.visible = true;
+  slot.visible = action === 'coin';
+  coin.visible = action === 'coin';
+  const duration = HAND_ACTION_DURATION_MS[action];
+  const progress = reducedDistortion ? 1 : clamp(elapsedMs / duration);
+  const entry = easeOutCubic(progress);
+  const movement = action === 'vcr-eject' ? easeInOutQuad(1 - progress) : entry;
+
+  // Coin: the hand reaches toward the lit slot (camera -Z is forward). Skipped under reduced distortion, as the old dolly was.
+  const reach = action === 'coin' && !reducedDistortion ? easeOutCubic(clamp(progress / 0.7)) * COIN_HAND_REACH_M : 0;
+
+  const targetX = action === 'coin' ? 0.16 : action === 'search' ? 0.1 : action === 'tape-pickup' ? 0.08 : action === 'token-pickup' ? 0.06 : 0.02;
+  const targetY = action === 'vcr' || action === 'vcr-eject' ? -0.28 : -0.32;
+  hand.position.set(0.24 + (targetX - 0.24) * movement, -0.2 + (targetY + 0.2) * movement, -0.58 - movement * 0.18 - reach);
+  hand.rotation.set(-0.22 - movement * 0.22, 0.14 - movement * 0.2, 0.12 - movement * 0.4);
+
+  if (action === 'coin') {
+    const fall = easeInOutQuad(clamp((progress - 0.55) / 0.45));
+    coin.position.set(0.02 - fall * 0.02, 0.2 - fall * 0.12, -0.24 - fall * 0.26);
+    coin.rotation.z = progress * Math.PI * 3;
+    coin.scale.setScalar(1 - fall * 0.24);
+  } else {
+    coin.position.set(0.02, 0.2, -0.24);
+    coin.scale.setScalar(1);
+  }
+
+  root.position.copy(camera.position);
+  root.quaternion.copy(camera.quaternion);
+}
+
+/** Low-poly first-person hand. It follows the camera and animates only its own group; the camera is never written. */
 export function FirstPersonHand({ action, nonce, reducedDistortion = false }: FirstPersonHandProps) {
   const rootRef = useRef<Group | null>(null);
   const handRef = useRef<Group | null>(null);
   const coinRef = useRef<Mesh | null>(null);
   const slotRef = useRef<Mesh | null>(null);
   const startedRef = useRef(0);
-  const cameraBaseRef = useRef(new Vector3());
-  const cameraDirectionRef = useRef(new Vector3());
-  const hasCameraBaseRef = useRef(false);
   const camera = useThree((state) => state.camera);
 
   useEffect(() => {
     startedRef.current = performance.now();
-    if (action !== 'idle') {
-      cameraBaseRef.current.copy(camera.position);
-      hasCameraBaseRef.current = true;
-    }
-  }, [action, nonce, camera]);
+  }, [action, nonce]);
 
   useFrame(() => {
     const root = rootRef.current;
@@ -60,54 +120,7 @@ export function FirstPersonHand({ action, nonce, reducedDistortion = false }: Fi
     const coin = coinRef.current;
     const slot = slotRef.current;
     if (!root || !hand || !coin || !slot) return;
-
-    if (action === 'idle') {
-      hand.visible = false;
-      slot.visible = false;
-      coin.visible = false;
-      if (hasCameraBaseRef.current) {
-        camera.position.lerp(cameraBaseRef.current, 0.28);
-        if (camera.position.distanceToSquared(cameraBaseRef.current) < 0.000001) {
-          camera.position.copy(cameraBaseRef.current);
-          hasCameraBaseRef.current = false;
-        }
-      }
-      root.position.copy(camera.position);
-      root.quaternion.copy(camera.quaternion);
-      return;
-    }
-
-    hand.visible = true;
-    slot.visible = action === 'coin';
-    coin.visible = action === 'coin';
-    const duration = HAND_ACTION_DURATION_MS[action];
-    const progress = reducedDistortion ? 1 : clamp((performance.now() - startedRef.current) / duration);
-    const entry = easeOutCubic(progress);
-    const movement = action === 'vcr-eject' ? easeInOutQuad(1 - progress) : entry;
-
-    if (action === 'coin' && !reducedDistortion && hasCameraBaseRef.current) {
-      camera.getWorldDirection(cameraDirectionRef.current);
-      const approach = easeOutCubic(clamp(progress / 0.7));
-      camera.position.copy(cameraBaseRef.current).addScaledVector(cameraDirectionRef.current, approach * 0.09);
-    }
-
-    const targetX = action === 'coin' ? 0.16 : action === 'search' ? 0.1 : action === 'tape-pickup' ? 0.08 : action === 'token-pickup' ? 0.06 : 0.02;
-    const targetY = action === 'vcr' || action === 'vcr-eject' ? -0.28 : -0.32;
-    hand.position.set(0.24 + (targetX - 0.24) * movement, -0.2 + (targetY + 0.2) * movement, -0.58 - movement * 0.18);
-    hand.rotation.set(-0.22 - movement * 0.22, 0.14 - movement * 0.2, 0.12 - movement * 0.4);
-
-    if (action === 'coin') {
-      const fall = easeInOutQuad(clamp((progress - 0.55) / 0.45));
-      coin.position.set(0.02 - fall * 0.02, 0.2 - fall * 0.12, -0.24 - fall * 0.26);
-      coin.rotation.z = progress * Math.PI * 3;
-      coin.scale.setScalar(1 - fall * 0.24);
-    } else {
-      coin.position.set(0.02, 0.2, -0.24);
-      coin.scale.setScalar(1);
-    }
-
-    root.position.copy(camera.position);
-    root.quaternion.copy(camera.quaternion);
+    updateHandFrame(camera, { root, hand, coin, slot }, action, performance.now() - startedRef.current, reducedDistortion);
   });
 
   return (

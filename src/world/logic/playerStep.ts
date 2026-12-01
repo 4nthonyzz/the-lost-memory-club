@@ -1,7 +1,14 @@
 // Pure module: no imports from React, three.js or the DOM.
 import type { Aabb, Vec2 } from '../worldTypes';
 import { moveWithCollision } from './collision';
-import { LOOK_SMOOTHING_LAMBDA, MOVE_SMOOTHING_LAMBDA, PLAYER_RADIUS, WALK_SPEED } from './constants';
+import {
+  LOOK_SMOOTHING_LAMBDA,
+  MOVE_ACCEL_LAMBDA,
+  MOVE_BRAKE_LAMBDA,
+  MOVE_REST_SPEED,
+  PLAYER_RADIUS,
+  WALK_SPEED,
+} from './constants';
 import type { InputMode } from './inputMode';
 import type { HeldKeys } from './inputState';
 import { toLookKeys, toMovementInput } from './inputState';
@@ -51,8 +58,10 @@ const BLOCKED_EPSILON = 1e-6;
  * - Reduced motion: alpha is 1, identical to the pre-smoothing instantaneous behaviour.
  * - Mouse look applies 1:1 to both the target and the rendered look (no lag).
  * - Otherwise the target look takes keyboard input, the rendered look approaches it
- *   (yaw along the shortest arc), the velocity approaches inputVector(rendered yaw) * WALK_SPEED,
- *   and velocity * dt goes through moveWithCollision. A blocked axis zeroes that velocity component.
+ *   (yaw along the shortest arc), the velocity approaches inputVector(rendered yaw) * WALK_SPEED
+ *   (rate MOVE_ACCEL_LAMBDA, or MOVE_BRAKE_LAMBDA when braking or reversing), and velocity * dt goes through
+ *   moveWithCollision (while coasting with no input, the exact mean velocity of the decay over the frame). After a collision the velocity follows the realised motion (the wall
+ *   tangent), so the player slides along walls at the tangential speed without extra friction.
  */
 export function stepPlayer(i: PlayerStepInput): PlayerStepResult {
   const startTarget = i.targetLook ?? i.look;
@@ -90,19 +99,28 @@ export function stepPlayer(i: PlayerStepInput): PlayerStepResult {
   const input = toMovementInput(i.keys);
   const moving = input.forward || input.backward || input.left || input.right;
   const targetVelocity = moving ? scale(inputVector(input, look.yaw), WALK_SPEED) : ZERO;
-  const moveAlpha = reduced ? 1 : smoothingAlpha(MOVE_SMOOTHING_LAMBDA, dt);
+  // Braking (no input, or input against the motion) uses the faster rate; speeding up and turning use the slower one.
+  const braking = !moving || startVelocity.x * targetVelocity.x + startVelocity.z * targetVelocity.z < 0;
+  const moveLambda = braking ? MOVE_BRAKE_LAMBDA : MOVE_ACCEL_LAMBDA;
+  const moveAlpha = reduced ? 1 : smoothingAlpha(moveLambda, dt);
   let velocity = reduced ? targetVelocity : dampVec2(startVelocity, targetVelocity, moveAlpha);
+  // Coasting to a stop (no input) integrates the exact mean velocity of the exponential decay over the frame, v0 * alpha / (lambda * dt),
+  // so the stop distance is WALK_SPEED / MOVE_BRAKE_LAMBDA at every frame rate (the end-of-frame velocity gave 0.062 m at 30 Hz and
+  // 0.093 m at 144 Hz). With input held the end-of-frame velocity is integrated as before: it keeps the collision and corner-slide
+  // behaviour the stall sweeps verify, and its frame-rate error while walking is under 2% of the distance.
+  const coastK = !reduced && !moving && dt > 0 && moveAlpha > 0 ? moveAlpha / (moveLambda * dt) : 0;
+  const stepVelocity: Vec2 = coastK > 0 ? { x: startVelocity.x * coastK, z: startVelocity.z * coastK } : velocity;
   // Settle tiny residual velocity so the player comes to a true stop.
-  if (!reduced && !moving && Math.hypot(velocity.x, velocity.z) < 1e-4) velocity = ZERO;
+  if (!reduced && !moving && Math.hypot(velocity.x, velocity.z) < MOVE_REST_SPEED) velocity = ZERO;
 
   let pos = i.pos;
-  if (dt > 0 && (velocity.x !== 0 || velocity.z !== 0)) {
+  if (dt > 0 && (velocity.x !== 0 || velocity.z !== 0 || stepVelocity.x !== 0 || stepVelocity.z !== 0)) {
     let displacement: Vec2;
     if (reduced) {
       const next = stepMovement(pos, look.yaw, input, dt);
       displacement = { x: next.x - pos.x, z: next.z - pos.z };
     } else {
-      displacement = { x: velocity.x * dt, z: velocity.z * dt };
+      displacement = { x: stepVelocity.x * dt, z: stepVelocity.z * dt };
     }
     pos = moveWithCollision(pos, displacement, i.radius ?? PLAYER_RADIUS, i.colliders, i.bounds);
     const dx = pos.x - i.pos.x;
@@ -111,7 +129,8 @@ export function stepPlayer(i: PlayerStepInput): PlayerStepResult {
       // Collision changed the motion. Follow the realised motion instead of zeroing each blocked axis: on a flat
       // face this is the same (the into-wall component is 0, the tangential one is unchanged), but at a box
       // corner the circle slides around it and both axes differ from the intent. Zeroing both there threw away
-      // about 65% of the speed every frame, which felt like catching on the corner.
+      // about 65% of the speed every frame, which felt like catching on the corner (arcade-loop-fixes 3.1).
+      // No friction is added: 45 degrees into a flat wall keeps exactly the tangential cos 45 of full speed.
       let rx = dx / dt;
       let rz = dz / dt;
       if (Math.abs(rx) < BLOCKED_EPSILON) rx = 0;

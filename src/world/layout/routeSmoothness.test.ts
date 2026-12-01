@@ -20,9 +20,9 @@ import {
 } from '../scene/modelDetail';
 import { orientedHalfExtents } from '../scene/shelfModel';
 import type { Aabb, Vec2 } from '../worldTypes';
-import { COLLIDERS, INTERACTABLE_DEFS, PICKUP_PLACEMENT, ROOM, STATION_DEFS, reachableCells } from './roomLayout';
+import { COLLIDERS, INTERACTABLE_DEFS, PICKUP_PLACEMENT, ROOM, STATION_DEFS, colliderOf, reachableCells } from './roomLayout';
 
-const MARGIN = 2 * PLAYER_RADIUS + 0.2; // required clear diameter along the route: 0.76 m
+const MARGIN = 2 * PLAYER_RADIUS + 0.2; // required clear diameter along the route (0.62 m at the 0.21 m radius)
 const prop = (id: string) => ROOM.props.find((p) => p.id === id)!;
 
 function footprint(parts: readonly Part[]): Aabb {
@@ -157,7 +157,8 @@ describe('task 2.3: every pickup and anchor stays outside every collider, and ev
       }
     }
     for (const s of STATION_DEFS) {
-      for (const c of COLLIDERS) if (strictlyInside(s.anchor, c)) bad.push(`${s.id} anchor inside ${JSON.stringify(c)}`);
+      // A Station anchor sits on the front face of its footprint, which is a few cm inside its own Collider (the mesh-fit box, movement-feel-attract 1.1).
+      for (const c of COLLIDERS) if (!sameBox(c, s.collider) && strictlyInside(s.anchor, c)) bad.push(`${s.id} anchor inside ${JSON.stringify(c)}`);
     }
     expect(bad).toEqual([]);
   });
@@ -167,7 +168,7 @@ describe('task 2.3: every pickup and anchor stays outside every collider, and ev
       const centre = { x: (pl.box.minX + pl.box.maxX) / 2, z: (pl.box.minZ + pl.box.maxZ) / 2 };
       const inside = COLLIDERS.filter((c) => strictlyInside(centre, c));
       expect(inside.length, id).toBe(1); // only the support surface
-      expect(sameBox(inside[0], prop(pl.surfaceId).box), id).toBe(true);
+      expect(sameBox(inside[0], colliderOf(prop(pl.surfaceId))), id).toBe(true);
     }
   });
 

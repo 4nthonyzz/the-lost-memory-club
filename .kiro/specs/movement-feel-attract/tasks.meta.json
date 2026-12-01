@@ -1,0 +1,118 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Reduce the radius, fit colliders, and eliminate stalls": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796128380676
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796128385980
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130010217
+      }
+    ],
+    "2.1 Animate only the hand group": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796128380760
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130015546
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130256058
+      }
+    ],
+    "3.1 Build animated previews, keycaps and glowing buttons": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796128380902
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130278985
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130593978
+      }
+    ],
+    "4.1 Tune movement constants and memoize overlays": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796128380987
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130598589
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796131595295
+      }
+    ],
+    "5. Final verification": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796128381063
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796131595828
+      },
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796131748391
+      }
+    ],
+    "1. Player radius and colliders": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130010350
+      }
+    ],
+    "2. Camera-free hand animation": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130256170
+      }
+    ],
+    "3. Attract-screen CabinetMenu": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796130594040
+      }
+    ],
+    "4. Movement feel and memoized overlays": [
+      {
+        "executionId": "1ba83625-30a6-4704-8623-ee0f7450f1cb",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796131595362
+      }
+    ]
+  }
+}

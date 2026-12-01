@@ -249,3 +249,118 @@ describe('CabinetMenu reduced distortion', () => {
     expect(startButton().getAttribute('aria-current')).toBe('true');
   });
 });
+
+// movement-feel-attract 3.1: attract preview, keycaps and arcade buttons.
+const EXPECTED_ATTRACT = {
+  snake: { banner: 'SNAKE.EXE', name: 'MAYA', score: '9990', friend: 'Maya', title: 'SNAKE.EXE' },
+  shadow: { banner: 'LAST EXIT', name: 'LEO', score: '7450', friend: 'Leo', title: 'LAST EXIT / SHADOW FIGHT' },
+  dead: { banner: 'DEAD FREQUENCY', name: 'SAM', score: '8200', friend: 'Sam', title: 'DEAD FREQUENCY' },
+} as const;
+
+describe('CabinetMenu attract preview', () => {
+  for (const kind of KINDS) {
+    const expected = EXPECTED_ATTRACT[kind];
+    it(`${kind}: shows its banner, the English HI-SCORE line and an SVG scene, with no image or canvas`, () => {
+      renderMenu({ kind, title: expected.title, friend: expected.friend });
+      const dialog = screen.getByRole('dialog');
+      const preview = dialog.querySelector(`.cabinet-menu__preview[data-attract="${kind}"]`);
+      expect(preview).not.toBeNull();
+      expect(preview!.querySelector('.cabinet-menu__banner')!.textContent).toBe(expected.banner);
+      expect(preview!.querySelector('.cabinet-menu__hiscore')!.textContent).toBe(`HI-SCORE: ${expected.name} ${expected.score}`);
+      const scene = preview!.querySelector('svg.cabinet-menu__scene');
+      expect(scene).not.toBeNull();
+      expect(scene!.getAttribute('aria-hidden')).toBe('true');
+      expect(dialog.querySelector('img')).toBeNull();
+      expect(dialog.querySelector('canvas')).toBeNull();
+    });
+
+    it(`${kind}: shows the Spanish HI-SCORE label`, () => {
+      renderMenu({ kind, language: 'es', title: expected.title, friend: expected.friend });
+      expect(document.querySelector('.cabinet-menu__hiscore')!.textContent).toBe(`PUNTUACI\u00d3N M\u00c1X.: ${expected.name} ${expected.score}`);
+    });
+  }
+
+  it('draws the elements each scene promises', () => {
+    renderMenu({ kind: 'snake' });
+    expect(document.querySelectorAll('.cm-seg').length).toBeGreaterThan(4);
+    expect(document.querySelector('.cm-apple')).not.toBeNull();
+    expect(document.querySelector('.cm-grid')).not.toBeNull();
+    cleanup();
+    renderMenu({ kind: 'shadow' });
+    expect(document.querySelector('.cm-maze')!.getAttribute('d')).toMatch(/^M/);
+    expect(document.querySelector('.cm-sweep')).not.toBeNull();
+    expect(document.querySelector('.cm-blip')).not.toBeNull();
+    cleanup();
+    renderMenu({ kind: 'dead' });
+    expect(document.querySelector('.cm-wave')!.getAttribute('d')).toMatch(/^M0 /);
+  });
+
+  it('exposes the animated class normally and drops it, keeping every element, under reduced distortion', () => {
+    for (const kind of KINDS) {
+      renderMenu({ kind });
+      const normal = document.querySelector('.cabinet-menu__preview')!;
+      expect(normal.classList.contains('cabinet-menu__preview--animated')).toBe(true);
+      const count = normal.querySelectorAll('svg *').length;
+      cleanup();
+      renderMenu({ kind, reducedDistortion: true });
+      const reduced = document.querySelector('.cabinet-menu__preview')!;
+      expect(reduced.classList.contains('cabinet-menu__preview--animated')).toBe(false);
+      expect(reduced.querySelectorAll('svg *').length).toBe(count);
+      cleanup();
+    }
+  });
+
+  it('starts no rAF loop and no timers, normally or reduced', () => {
+    const raf = vi.spyOn(window, 'requestAnimationFrame');
+    const interval = vi.spyOn(window, 'setInterval');
+    const first = renderMenu();
+    first.unmount();
+    renderMenu({ reducedDistortion: true });
+    expect(raf).not.toHaveBeenCalled();
+    expect(interval).not.toHaveBeenCalled();
+    raf.mockRestore();
+    interval.mockRestore();
+  });
+});
+
+describe('CabinetMenu keycaps', () => {
+  const cap = (id: string) => document.querySelector(`.cabinet-menu__keycap[data-key="${id}"]`) as HTMLElement;
+
+  it('renders decorative keycaps that do not change button names', () => {
+    renderMenu();
+    const group = document.querySelector('.cabinet-menu__keycaps')!;
+    expect(group.getAttribute('aria-hidden')).toBe('true');
+    for (const id of ['up', 'down', 'w', 's', 'enter', 'esc']) expect(cap(id)).not.toBeNull();
+    expect(startButton().textContent).toBe('\u25b6START');
+    expect(exitButton().textContent).toBe('\u25b6EXIT');
+  });
+
+  it('lights the matching keycap on key down, moves the selection, and clears on key up', () => {
+    renderMenu();
+    const pairs: [string, string, string][] = [['ArrowDown', 'down', 'exit'], ['ArrowUp', 'up', 'start'], ['s', 's', 'exit'], ['W', 'w', 'start']];
+    for (const [key, id, selection] of pairs) {
+      fireEvent.keyDown(window, { key });
+      expect(cap(id).getAttribute('data-active')).toBe('true');
+      expect((selection === 'start' ? startButton() : exitButton()).getAttribute('aria-current')).toBe('true');
+      fireEvent.keyUp(window, { key });
+      expect(cap(id).getAttribute('data-active')).toBeNull();
+    }
+  });
+
+  it('lights the keycap of a hovered button and marks the held Enter key as a pressed button', () => {
+    renderMenu();
+    fireEvent.mouseEnter(exitButton());
+    expect(cap('esc').getAttribute('data-active')).toBe('true');
+    fireEvent.mouseLeave(exitButton());
+    expect(cap('esc').getAttribute('data-active')).toBeNull();
+    expect(cap('enter').getAttribute('data-armed')).toBe('true');
+    fireEvent.keyDown(window, { key: 'Shift' });
+    expect(document.querySelector('[data-pressed="true"]')).toBeNull();
+  });
+
+  it('keeps button labels and accessible names in Spanish and retry mode', () => {
+    renderMenu({ language: 'es', retry: true });
+    expect(screen.getByRole('button', { name: 'REINTENTAR' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'SALIR' })).toBeTruthy();
+  });
+});

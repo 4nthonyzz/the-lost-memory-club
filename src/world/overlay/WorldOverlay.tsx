@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { StationId } from '../../core/contracts';
 import { CaptureOverlay } from './CaptureOverlay';
@@ -46,6 +46,9 @@ const DEFAULT_WORLD_HUD: WorldHudStrings = {
   panelNoticePassive: 'Station request sent. The view resumes when the panel closes. Messages appear at the bottom of the screen.',
   keyboardLookHint: 'Mouse capture is unavailable. Use I J K L to look around and W A S D or the arrow keys to move.',
 };
+/** Stable defaults (a fresh `[]` or `{ ...DEFAULT }` per render would defeat React.memo on the children and on this overlay). */
+const NO_LINES: readonly string[] = [];
+const DEFAULT_WORLD_HUD_ES: WorldHudStrings = { ...DEFAULT_WORLD_HUD, language: 'es' };
 export type OverlayMode = 'capturePending' | 'active' | 'inspecting';
 
 export interface WorldOverlayProps {
@@ -98,8 +101,9 @@ function HudStack({ position, slot, children }: { position: 'top' | 'bottom'; sl
 }
 
 /** Rendered inside the World_Wrapper. The top and bottom centre items sit in two flex stacks, so they never overlap. */
-export function WorldOverlay({ mode, target = null, lampOn, message = null, card = null, cardPage = 1, onCardPage, track = 0, playingTrack = null, onTrack, notesRead, canResume = true, keyboardLookHint = false, audioMuted = false, onToggleAudio, language = 'en', notebookLines = [], cabinetStatusLines, hudStrings = { ...DEFAULT_WORLD_HUD, language }, handAction = 'idle', topSlot = null, bottomSlot = null }: WorldOverlayProps) {
+export const WorldOverlay = memo(function WorldOverlay({ mode, target = null, lampOn, message = null, card = null, cardPage = 1, onCardPage, track = 0, playingTrack = null, onTrack, notesRead, canResume = true, keyboardLookHint = false, audioMuted = false, onToggleAudio, language = 'en', notebookLines = NO_LINES, cabinetStatusLines, hudStrings, handAction = 'idle', topSlot = null, bottomSlot = null }: WorldOverlayProps) {
   const inspecting = mode === 'inspecting';
+  hudStrings ??= language === 'es' ? DEFAULT_WORLD_HUD_ES : DEFAULT_WORLD_HUD;
   return (
     <div className="world-overlay">
       <HudStack position="top" slot={topSlot}>
@@ -120,4 +124,4 @@ export function WorldOverlay({ mode, target = null, lampOn, message = null, card
       <ControlsHint strings={hudStrings} />
     </div>
   );
-}
+});

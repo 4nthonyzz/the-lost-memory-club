@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLLIDERS, INTERACTABLE_DEFS, PROP_INTERACTION_RANGE, ROOM, STATION_DEFS, reachableCells } from '../layout/roomLayout';
+import { COLLIDERS, INTERACTABLE_DEFS, PROP_INTERACTION_RANGE, ROOM, STATION_DEFS, colliderOf, reachableCells } from '../layout/roomLayout';
 import type { Aabb, InteractableDef, StationDef } from '../worldTypes';
 import { INTERACTION_CONE_DEG, INTERACTION_RANGE } from './constants';
 import {
@@ -524,7 +524,7 @@ describe('record player on the south-wall Hi-Fi table (tasks 33.1, 34.1)', () =>
 describe('floor loudspeaker beside the two-tier console does not disturb targeting (task 35.1)', () => {
   const cells = reachableCells(ROOM.start);
   const speaker = ROOM.props.find((p) => p.id === 'loudspeaker')!;
-  const withoutSpeaker = COLLIDERS.filter((c) => c !== speaker.box);
+  const withoutSpeaker = COLLIDERS.filter((c) => c !== colliderOf(speaker));
   const def = INTERACTABLE_DEFS.find((d) => d.id === 'record-player')!;
   const body = ROOM.props.find((p) => p.id === 'record-player')!;
   // Task 43.1: token-couch's detection is now a comfortable 2.2 m / 75 deg, same as every other
@@ -537,7 +537,7 @@ describe('floor loudspeaker beside the two-tier console does not disturb targeti
   const yawToward = (from: { x: number; z: number }, to: { x: number; z: number }) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
   it('is a solid collider that is not an interactable and not a Station', () => {
-    expect(COLLIDERS).toContain(speaker.box);
+    expect(COLLIDERS).toContain(colliderOf(speaker));
     expect(INTERACTABLE_DEFS.some((d) => (d.id as string) === 'loudspeaker')).toBe(false);
     expect(STATION_DEFS.some((s) => (s.id as string) === 'loudspeaker')).toBe(false);
     expect(INTERACTABLE_DEFS).toHaveLength(20);

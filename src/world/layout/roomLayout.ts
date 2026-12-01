@@ -70,6 +70,36 @@ function prop(
   });
 }
 
+/**
+ * Mesh-fit Colliders (movement-feel-attract 1.1). A solid prop's footprint `box` is what its model is BUILT from, but the model also has
+ * parts that stick out of it (top lips, drawer pulls, cabinet side moldings, crate slats and hand-holds, cables, the arcade coin door).
+ * The Collider of those props is the union footprint of every visible part, so nothing visible can be walked into, and where the layout box
+ * was larger than the mesh (the loudspeaker, 2 mm) it is shrunk to the mesh. Values come from `modelDetail.ts` parts (plus the shelf
+ * instances), rounded outward to 0.1 mm, except the crates, which are the exact mesh values. Mesh parts buried in a wall are not part of
+ * the footprint. `colliderFit.test.ts` re-derives every footprint from the parts and fails if a Collider no longer contains its mesh.
+ * Anchors, heights and prop `box` values (which feed the model builders) are untouched. Every Collider stays solid.
+ */
+const COLLIDER_FIT: Readonly<Record<string, Aabb>> = Object.freeze({
+  'crt-vhs': box(-0.93, 0.93, -2.1399, -1.4765),
+  'filing-cabinet-a': box(-3.51, -2.99, -4, -3.356),
+  'filing-cabinet-b': box(-1.51, -0.99, -4, -3.356),
+  'arcade-snake': box(8.377, 9.2, -1.744, -0.656),
+  'arcade-maze': box(8.377, 9.2, -0.544, 0.544),
+  'arcade-frequency': box(8.377, 9.2, 0.656, 1.744),
+  'reception-desk': box(-1.55, 1.55, 1.15, 2.05),
+  'abandoned-chair': box(2.895, 3.505, 1.9, 2.5),
+  loudspeaker: box(-2.49, -2.15, 3.682, 4),
+  'crate-a': box(4.282, 4.918, 3.09, 3.722),
+  'crate-b': box(4.282, 4.918, 2.39, 3.022),
+  // The three arcade manuals stand 0.045 m proud of the bookcase front (x -4.6 to -4.555).
+  'shelf-b': box(-5, -4.555, 0.4, 2.6),
+});
+
+/** The Collider of a prop: its mesh-fit box when it has one, else its footprint. */
+export function colliderOf(p: PropDef): Aabb {
+  return COLLIDER_FIT[p.id] ?? p.box;
+}
+
 /** Main room x -5..5, z -4..4. Arcade_Area x 5.3..9.3, z -2..2, entered from the east wall. */
 const BOUNDS: Aabb = box(-5, 9.3, -4, 4);
 const WALL_THICKNESS = 0.3;
@@ -80,8 +110,9 @@ const WALL_THICKNESS = 0.3;
  * at the jamb edges, so the player visibly caught on the frame when not walking dead-centre).
  */
 const JAMB = 0.1;
-/** Door opening width, in metres. Widened from 1.2 m to 1.6 m (task 36.1) so a 0.28 m-radius player keeps
- * clearance well past both jambs across the whole opening, not only at its midpoint. */
+/** Door opening width, in metres. Widened from 1.2 m to 1.6 m (task 36.1) so the player keeps clearance well past both jambs
+ * across the whole opening, not only at its midpoint. At the 0.21 m radius (0.42 m wide) the opening is 3.8 players wide and the 0.5 m notch
+ * between the two jambs and the pillar fits the player instead of wedging it. */
 const DOOR_OPENING_WIDTH = 1.6;
 
 function door(id: string, zMid: number): DoorDef {
@@ -308,7 +339,7 @@ function arcadeStation(p: PropDef, arcadeGame: ArcadeGameKind, label: string): S
     arcadeGame,
     label,
     anchor: Object.freeze({ x: p.box.minX, z: (p.box.minZ + p.box.maxZ) / 2 }),
-    collider: p.box,
+    collider: colliderOf(p),
     facing: '-x' as const,
   });
 }
@@ -318,7 +349,7 @@ const STATIONS: readonly StationDef[] = Object.freeze([
     id: 'vhs' as const,
     // Anchor on the south (player-facing) face, centred on the console.
     anchor: Object.freeze({ x: (VHS_PROP.box.minX + VHS_PROP.box.maxX) / 2, z: VHS_PROP.box.maxZ }),
-    collider: VHS_PROP.box,
+    collider: colliderOf(VHS_PROP),
     facing: '+z' as const,
   }),
   arcadeStation(ARCADE_SNAKE, 'snake', 'SNAKE.EXE - The Hungry Tape'),
@@ -371,7 +402,7 @@ export const ROOM = Object.freeze({
 export const COLLIDERS: readonly Aabb[] = Object.freeze([
   ...WALLS,
   ...DOORS.flatMap((d) => d.frames),
-  ...PROPS.filter((p) => p.solid).map((p) => p.box),
+  ...PROPS.filter((p) => p.solid).map(colliderOf),
 ]);
 
 /**
@@ -420,7 +451,7 @@ function lampDef(id: 'desk-lamp-left' | 'desk-lamp-right'): InteractableDef {
     kind: 'lamp' as const,
     anchor: Object.freeze({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 }),
     // The lamps stand on the solid desk, so its footprint must not occlude them.
-    collider: DESK.box,
+    collider: colliderOf(DESK),
     range: PROP_INTERACTION_RANGE,
     height: 1.2,
   });
@@ -455,7 +486,7 @@ function noteDefs(): InteractableDef[] {
       id: 'desk-notebook' as const,
       kind: 'note' as const,
       anchor: Object.freeze({ x: dx - 0.58, z: dz + 0.02 }),
-      collider: DESK.box,
+      collider: colliderOf(DESK),
       range: PROP_INTERACTION_RANGE,
       height: 1.0,
     }),
@@ -504,7 +535,7 @@ function recordPlayerDef(): InteractableDef {
     id: 'record-player' as const,
     kind: 'turntable' as const,
     anchor: Object.freeze({ x: (b.minX + b.maxX) / 2, z: RECORD_PLAYER.facing === '+z' ? b.maxZ : b.minZ }),
-    collider: b,
+    collider: colliderOf(RECORD_PLAYER),
     range: PROP_INTERACTION_RANGE,
     height: 0.85,
   });
@@ -520,7 +551,7 @@ function searchDef(id: 'filing-cabinet-a' | 'filing-cabinet-b' | 'couch'): Inter
     id,
     kind: 'search' as const,
     anchor: Object.freeze({ x: (p.box.minX + p.box.maxX) / 2, z }),
-    collider: p.box,
+    collider: colliderOf(p),
     range: PROP_INTERACTION_RANGE,
     // The cabinets are targeted across their front width; the couch stays a point target (no peripheral prompts).
     ...(id === 'couch' ? {} : { halfWidth: halfSide(p.box) }),
@@ -535,7 +566,7 @@ function tokenDef(id: TokenId): InteractableDef {
     id,
     kind: 'token' as const,
     anchor: Object.freeze({ x: (pl.box.minX + pl.box.maxX) / 2, z: (pl.box.minZ + pl.box.maxZ) / 2 }),
-    collider: propById(pl.surfaceId).box,
+    collider: colliderOf(propById(pl.surfaceId)),
     range: PROP_INTERACTION_RANGE,
     height: pl.topY,
   });
@@ -547,7 +578,7 @@ function tapeDef(id: WorldTapeId): InteractableDef {
     id,
     kind: 'tape' as const,
     anchor: Object.freeze({ x: (pl.box.minX + pl.box.maxX) / 2, z: (pl.box.minZ + pl.box.maxZ) / 2 }),
-    collider: propById(pl.surfaceId).box,
+    collider: colliderOf(propById(pl.surfaceId)),
     // 2.0 m (the Station range): the anchor sits on the shelf plank up to 0.1 m behind its front face.
     range: 2.0,
     height: pl.topY,
@@ -561,7 +592,7 @@ function secretBoxDef(): InteractableDef {
     id: SECRET_BOX_ID,
     kind: 'box' as const,
     anchor: Object.freeze({ x: (p.box.minX + p.box.maxX) / 2, z: p.box.minZ - 0.04 }),
-    collider: DESK.box,
+    collider: colliderOf(DESK),
     range: 1.8,
     height: p.height,
     coneDeg: 70,

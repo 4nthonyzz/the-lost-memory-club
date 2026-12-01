@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID } from '../../core/contracts';
 import { COLLIDERS, INTERACTABLE_DEFS, STATION_DEFS } from '../layout/roomLayout';
-import { INTERACTION_CONE_DEG } from '../logic/constants';
+import { INTERACTION_CONE_DEG, PLAYER_RADIUS } from '../logic/constants';
 import { selectInteractionStation, selectInteractionTargetAll } from '../logic/targeting';
 import type { Aabb } from '../worldTypes';
 import { InteractionPrompt, PROMPT_TEXT } from './InteractionPrompt';
@@ -100,7 +100,8 @@ describe('CRT and VCR resolve to the same station (Property 14)', () => {
     const vcrX = cx - 0.405; // VCR deck centre in the left bay of the console (modelDetail.vcrDeckParts)
     const crtX = cx; // television on the console top
     const faceZ = c.maxZ;
-    const inside = (x: number, z: number, b: Aabb) => x >= b.minX - 0.28 && x <= b.maxX + 0.28 && z >= b.minZ - 0.28 && z <= b.maxZ + 0.28;
+    const r = PLAYER_RADIUS;
+    const inside = (x: number, z: number, b: Aabb) => x >= b.minX - r && x <= b.maxX + r && z >= b.minZ - r && z <= b.maxZ + r;
     const cone = (INTERACTION_CONE_DEG * Math.PI) / 180;
     const violations: string[] = [];
     let eligible = 0;

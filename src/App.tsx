@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   FIRST_CLUE_ID,
   FIRST_TAPE_ID,
@@ -189,7 +189,10 @@ export function App() {
   const panelOpen = stationOpen || introActive || zoomPhase !== null || menuOpenGameId !== null;
   const archiveRestored = isArchiveRestored(state);
   const rescueStatuses = cabinetStatuses(state);
-  const cabinetStatusLines = Object.fromEntries(rescueStatuses.map((rescue) => [rescue.gameId, cabinetStatusLabel(rescue, language)]));
+  // Memoized (movement-feel-attract 4.1): a new object each render would defeat React.memo on the world overlay.
+  // The dependency is `state` because rescueStatuses is derived from it.
+  const cabinetStatusLines = useMemo(() => Object.fromEntries(rescueStatuses.map((rescue) => [rescue.gameId, cabinetStatusLabel(rescue, language)])), [state, language]);
+  const worldHudStrings = useMemo(() => ({ ...flow.hud, language }), [flow, language]);
   const availableWorldTapes = ACT_LINKS.filter((link) => canCollectTape(state, link.tapeId)).map((link) => link.tapeId);
   const availableWorldBox = canCollectSecretBox(state);
   const arcadeDone = state.completedArcades.length > 0;
@@ -203,12 +206,14 @@ export function App() {
   const objective = introActive
     ? language === 'es' ? 'Mira el televisor\u2026' : 'Watch the television\u2026'
     : objectiveLine(state, language);
-  const notebookLines = [
+  // Memoized like cabinetStatusLines: a fresh array each render would re-render the world overlay.
+  // Every input is a field of `state`, `language` or `flow`.
+  const notebookLines = useMemo(() => [
     state.collectedTapes.includes(FIRST_TAPE_ID) ? language === 'es' ? 'Maya no fue la última en salir. La cinta dice que fui yo quien cerró la puerta.' : 'Maya was not the last to leave. The tape says I was the one who locked the door.' : null,
     state.capturedPhotos.length > 0 ? language === 'es' ? `Polaroids reveladas: ${state.capturedPhotos.length}/3. Cada foto contradice la anterior.` : `Polaroids developed: ${state.capturedPhotos.length}/3. Each photo contradicts the last.` : null,
     state.searchedWorldProps.length > 0 ? language === 'es' ? `Muebles inspeccionados: ${state.searchedWorldProps.length}. Las notas nombran a Maya, Leo y Sam.` : `Furniture searched: ${state.searchedWorldProps.length}. The notes name Maya, Leo and Sam.` : null,
     ...state.worldTokenLoreSeen.map((tokenId) => flow.world.searchFeedback[tokenId]).filter((line): line is string => Boolean(line)),
-  ].filter((line): line is string => line !== null);
+  ].filter((line): line is string => line !== null), [state, language, flow]);
 
   /* ── Opening sequence: each phase owns its timer, so a phase change never cancels another phase ── */
   useEffect(() => {
@@ -783,7 +788,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!panelOpen} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} />
+          <WorldScene inputEnabled={!panelOpen} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={worldHudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} />
         </div>
       )}
 

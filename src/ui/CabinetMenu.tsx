@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import './ui.css';
-import { CabinetEmblem } from './CabinetEmblem';
+import { AttractPreview } from './CabinetEmblem';
 import { getFlowStrings, type ArcadeKind } from './flowStrings';
 import type { Language } from './preferences';
 
@@ -26,6 +26,39 @@ export interface CabinetMenuProps {
 type MenuButton = 'start' | 'exit';
 const ORDER: readonly MenuButton[] = ['start', 'exit'];
 
+/** On-screen keycap indicators. They are decorative (aria-hidden) and light up with the matching physical key. */
+export type KeycapId = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'enter' | 'esc';
+
+const KEYCAPS: readonly { id: KeycapId; label: string; group: 'arrows' | 'letters' | 'actions' }[] = [
+  { id: 'up', label: '\u25b2', group: 'arrows' },
+  { id: 'left', label: '\u25c0', group: 'arrows' },
+  { id: 'down', label: '\u25bc', group: 'arrows' },
+  { id: 'right', label: '\u25b6', group: 'arrows' },
+  { id: 'w', label: 'W', group: 'letters' },
+  { id: 'a', label: 'A', group: 'letters' },
+  { id: 's', label: 'S', group: 'letters' },
+  { id: 'd', label: 'D', group: 'letters' },
+  { id: 'enter', label: 'Enter', group: 'actions' },
+  { id: 'esc', label: 'Esc', group: 'actions' },
+];
+
+/** Maps a `KeyboardEvent.key` to the keycap it lights, or null. Space shares the Enter keycap. */
+export function keycapForKey(key: string): KeycapId | null {
+  switch (key) {
+    case 'ArrowUp': return 'up';
+    case 'ArrowDown': return 'down';
+    case 'ArrowLeft': return 'left';
+    case 'ArrowRight': return 'right';
+    case 'Enter':
+    case ' ': return 'enter';
+    case 'Escape': return 'esc';
+    default: {
+      const lower = key.toLowerCase();
+      return lower === 'w' || lower === 'a' || lower === 's' || lower === 'd' ? lower : null;
+    }
+  }
+}
+
 /**
  * Pre-game retro CRT arcade title screen for one unlocked cabinet. Purely presentational: the App owns the
  * state, the token spend and the launch. START (or RETRY) is selected on open. Up/Down and W/S move the
@@ -38,6 +71,9 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
   const selectedRef = useRef<MenuButton>('start');
   const startRef = useRef<HTMLButtonElement | null>(null);
   const backRef = useRef<HTMLButtonElement | null>(null);
+  /* Keycap held down by the keyboard, and keycap lit by pointer hover over a button. Neither uses a timer. */
+  const [heldKey, setHeldKey] = useState<KeycapId | null>(null);
+  const [hoverKey, setHoverKey] = useState<KeycapId | null>(null);
   const settled = useRef(false);
   const onStartRef = useRef(onStart);
   const onBackRef = useRef(onBack);
@@ -71,6 +107,8 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
     function onKeyDown(event: KeyboardEvent) {
       if (settled.current) return;
       const key = event.key;
+      const cap = keycapForKey(key);
+      if (cap) setHeldKey(cap);
       if (key === 'Escape') {
         event.preventDefault();
         back();
@@ -85,8 +123,21 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
         else back();
       }
     }
+    function onKeyUp(event: KeyboardEvent) {
+      const cap = keycapForKey(event.key);
+      if (cap) setHeldKey((current) => (current === cap ? null : current));
+    }
+    function clearHeld() {
+      setHeldKey(null);
+    }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', clearHeld);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', clearHeld);
+    };
     // `start` and `back` only read refs, so the listener never goes stale.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -112,7 +163,7 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
   return (
     <div className="modal-backdrop cabinet-menu-backdrop">
       <div className={className} role="dialog" aria-modal="true" aria-label={strings.dialog(title)} lang={language} translate="no" onKeyDown={onDialogKeyDown}>
-        <CabinetEmblem kind={kind} />
+        <AttractPreview kind={kind} animated={!reducedDistortion} hiScoreLabel={strings.hiScore} />
         <p className="cabinet-menu__eyebrow">{strings.trapped(friend)}</p>
         <h2 className="cabinet-menu__title">{title}</h2>
         <p className="cabinet-menu__status">{statusLabel}</p>
@@ -131,6 +182,9 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
             className="cabinet-menu__btn cabinet-menu__btn--start"
             ref={startRef}
             aria-current={selected === 'start' ? 'true' : undefined}
+            data-pressed={heldKey === 'enter' && selected === 'start' ? 'true' : undefined}
+            onMouseEnter={() => setHoverKey('enter')}
+            onMouseLeave={() => setHoverKey(null)}
             onFocus={() => select('start')}
             onClick={start}
           >
@@ -142,12 +196,35 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
             className="cabinet-menu__btn cabinet-menu__btn--exit"
             ref={backRef}
             aria-current={selected === 'exit' ? 'true' : undefined}
+            data-pressed={heldKey === 'enter' && selected === 'exit' ? 'true' : undefined}
+            onMouseEnter={() => setHoverKey('esc')}
+            onMouseLeave={() => setHoverKey(null)}
             onFocus={() => select('exit')}
             onClick={back}
           >
             <span className="cabinet-menu__cursor" aria-hidden="true">{'\u25b6'}</span>
             {strings.back}
           </button>
+        </div>
+        <div className="cabinet-menu__keycaps" aria-hidden="true">
+          {(['arrows', 'letters', 'actions'] as const).map((group) => (
+            <div key={group} className={`cabinet-menu__keygroup cabinet-menu__keygroup--${group}`}>
+              {KEYCAPS.filter((cap) => cap.group === group).map((cap) => {
+                const armed = (cap.id === 'enter' && selected === 'start') || (cap.id === 'esc' && selected === 'exit');
+                return (
+                  <span
+                    key={cap.id}
+                    className={`cabinet-menu__keycap cabinet-menu__keycap--${cap.id}`}
+                    data-key={cap.id}
+                    data-active={heldKey === cap.id || hoverKey === cap.id ? 'true' : undefined}
+                    data-armed={armed ? 'true' : undefined}
+                  >
+                    {cap.label}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
         </div>
         <p className="cabinet-menu__keys">{strings.keys}</p>
       </div>

@@ -132,6 +132,8 @@ export interface FlowStrings {
     /** Shown in retry mode. A lost run never spends a token. */
     retryLine: string;
     keys: string;
+    /** Label before the attract-screen high score, e.g. "HI-SCORE: MAYA 9990". The scores are fictional attract-mode values, not player data. */
+    hiScore: string;
   };
   action: {
     insertTape: string;
@@ -339,6 +341,7 @@ const EN: FlowStrings = {
     back: 'EXIT',
     retryLine: 'Run lost \u2014 retry is free',
     keys: 'Up/Down choose. Enter or Space confirms. Esc exits.',
+    hiScore: 'HI-SCORE',
   },
   action: {
     insertTape: 'INSERTING TAPE',
@@ -558,6 +561,7 @@ const ES: FlowStrings = {
     back: 'SALIR',
     retryLine: 'Partida perdida \u2014 reintentar es gratis',
     keys: 'Arriba/Abajo eligen. Enter o Espacio confirman. Esc sale.',
+    hiScore: 'PUNTUACI\u00d3N M\u00c1X.',
   },
   action: {
     insertTape: 'INSERTANDO CINTA',

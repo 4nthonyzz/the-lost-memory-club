@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID, type StationId } from '../../core/contracts';
 import { propPromptText } from '../logic/propState';
 import type { ArcadeGameKind, InteractionTarget, LampId } from '../worldTypes';
@@ -49,7 +50,7 @@ function promptFor(target: StationId | InteractionTarget | null | undefined, lam
 }
 
 /** The live region is always in the DOM; only its text changes. */
-export function InteractionPrompt({ target, lampOn = LAMPS_ON, playingTrack = null, language = 'en', cabinetStatusLines }: InteractionPromptProps) {
+export const InteractionPrompt = memo(function InteractionPrompt({ target, lampOn = LAMPS_ON, playingTrack = null, language = 'en', cabinetStatusLines }: InteractionPromptProps) {
   const text = promptFor(target, lampOn, playingTrack, language);
   const statusLine = text ? cabinetStatusFor(target, cabinetStatusLines) : '';
   return (
@@ -58,4 +59,4 @@ export function InteractionPrompt({ target, lampOn = LAMPS_ON, playingTrack = nu
       {statusLine ? <span className="world-chip world-prompt-status">{statusLine}</span> : null}
     </div>
   );
-}
+});

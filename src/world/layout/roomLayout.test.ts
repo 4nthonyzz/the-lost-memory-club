@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_RADIUS, INTERACTION_RANGE } from '../logic/constants';
 import { overlapsAny } from '../logic/collision';
 import { segmentIntersectsAabb, selectInteractionStation, selectInteractionTarget } from '../logic/targeting';
-import { COLLIDERS, INTERACTABLE_DEFS, ROOM, estimateTriangles, reachableCells } from './roomLayout';
+import { COLLIDERS, INTERACTABLE_DEFS, ROOM, colliderOf, estimateTriangles, reachableCells } from './roomLayout';
 import type { Aabb, Facing, StationDef, Vec2 } from '../worldTypes';
 
 const inside = (x: number, z: number, b: Aabb) =>
@@ -65,14 +65,15 @@ describe('roomLayout', () => {
 
   it('puts the vhs Station on the central island facing +z', () => {
     const vhs = ROOM.stations.find((s) => s.id === 'vhs')!;
-    expect(vhs.collider).toEqual({ minX: -0.9, maxX: 0.9, minZ: -2.1, maxZ: -1.5 });
-    expect(vhs.collider).toBe(prop('crt-vhs').box);
+    // The footprint is the 1.8 x 0.6 m console; the Collider is that footprint grown to the visible mesh (colliderFit.test.ts, movement-feel-attract 1.1).
+    expect(prop('crt-vhs').box).toEqual({ minX: -0.9, maxX: 0.9, minZ: -2.1, maxZ: -1.5 });
+    expect(vhs.collider).toBe(colliderOf(prop('crt-vhs')));
     expect(vhs.facing).toBe('+z');
     expect(prop('crt-vhs').facing).toBe('+z');
     // Anchor on the south (player-facing) face, centred on the console.
     expect(vhs.anchor).toEqual({ x: 0, z: -1.5 });
-    expect(vhs.collider.maxX - vhs.collider.minX).toBeCloseTo(1.8);
-    expect(vhs.collider.maxZ - vhs.collider.minZ).toBeCloseTo(0.6);
+    expect(prop('crt-vhs').box.maxX - prop('crt-vhs').box.minX).toBeCloseTo(1.8);
+    expect(prop('crt-vhs').box.maxZ - prop('crt-vhs').box.minZ).toBeCloseTo(0.6);
     // The old north-wall CRT collider is gone.
     expect(COLLIDERS.some((c) => c.minZ === -4 && c.minX === -3 && c.maxX === -2)).toBe(false);
   });
@@ -94,8 +95,8 @@ describe('roomLayout', () => {
       expect(p.solid).toBe(true);
       expect(p.facing).toBe('-x');
       expect(p.box).toEqual({ minX: 8.4, maxX: 9.2, minZ: e.z0, maxZ: e.z1 });
-      expect(COLLIDERS).toContain(p.box);
-      expect(s.collider).toBe(p.box);
+      expect(COLLIDERS).toContain(colliderOf(p));
+      expect(s.collider).toBe(colliderOf(p));
       expect(s.facing).toBe('-x');
       expect(s.arcadeGame).toBe(e.game);
       expect(s.label).toBe(e.label);
@@ -192,7 +193,7 @@ describe('roomLayout', () => {
   });
 
   it('adds solid props as Colliders and keeps non-solid details out', () => {
-    for (const p of ROOM.props) expect(COLLIDERS.includes(p.box)).toBe(p.solid);
+    for (const p of ROOM.props) expect(COLLIDERS.includes(colliderOf(p))).toBe(p.solid);
   });
 
   it('counts Colliders: 9 walls, 4 door frames and 17 solid props (three cabinets replace the cabinet and its companion, plus the record player of 34.1 and the floor loudspeaker of 35.1)', () => {
@@ -200,7 +201,7 @@ describe('roomLayout', () => {
     expect(ROOM.props.filter((p) => p.solid)).toHaveLength(17); // 33.1: the record player is the 16th solid prop, 35.1: the loudspeaker the 17th
     expect(COLLIDERS).toHaveLength(9 + 4 + 17);
     for (const id of [...CABINET_IDS, 'crt-stack', 'crt-vhs', 'filing-cabinet-a', 'filing-cabinet-b', 'record-player', 'loudspeaker']) {
-      expect(COLLIDERS).toContain(prop(id).box);
+      expect(COLLIDERS).toContain(colliderOf(prop(id)));
     }
   });
 
@@ -249,7 +250,9 @@ describe('roomLayout', () => {
   });
 
   it('keeps at least 1.2 m of walkway on all four sides of the island (computed from the layout)', () => {
-    const island = prop('crt-vhs').box;
+    const footprint = prop('crt-vhs').box;
+    // The island Collider is its visible mesh (a few cm proud of the 1.8 x 0.6 m footprint): walkway distances are measured from it.
+    const island = colliderOf(prop('crt-vhs'));
     const gap = (a: Aabb, b: Aabb) =>
       Math.hypot(
         Math.max(a.minX - b.maxX, b.minX - a.maxX, 0),
@@ -270,27 +273,29 @@ describe('roomLayout', () => {
       }
     }
     // Per side: desk 2.7 m south, filing cabinets 1.3 m north-west, north wall 1.9 m, shelves 3.7 m west.
-    expect(gap(island, prop('reception-desk').box)).toBeCloseTo(2.7);
-    expect(gap(island, prop('filing-cabinet-b').box)).toBeGreaterThanOrEqual(1.3 - 1e-9);
-    expect(island.minZ - ROOM.bounds.minZ).toBeCloseTo(1.9);
-    expect(gap(island, prop('shelf-a').box)).toBeGreaterThanOrEqual(3.7 - 1e-9);
+    expect(gap(footprint, prop('reception-desk').box)).toBeCloseTo(2.7);
+    expect(gap(footprint, prop('filing-cabinet-b').box)).toBeGreaterThanOrEqual(1.3 - 1e-9);
+    expect(footprint.minZ - ROOM.bounds.minZ).toBeCloseTo(1.9);
+    expect(gap(footprint, prop('shelf-a').box)).toBeGreaterThanOrEqual(3.7 - 1e-9);
   }, 30000);
 
   it('leaves a 2.7 m unobstructed walkway between the console front and the reception desk', () => {
-    const island = prop('crt-vhs').box;
-    const desk = prop('reception-desk').box;
+    // Footprints (the models' own boxes) are 2.7 m apart; the Colliders are the meshes, 2.6265 m apart (console front 0.0235 m, desk lip 0.05 m proud).
+    expect(prop('reception-desk').box.minZ - prop('crt-vhs').box.maxZ).toBeCloseTo(2.7);
+    const island = colliderOf(prop('crt-vhs'));
+    const desk = colliderOf(prop('reception-desk'));
     const walk: Aabb = { minX: island.minX - PLAYER_RADIUS, maxX: island.maxX + PLAYER_RADIUS, minZ: island.maxZ, maxZ: desk.minZ };
     expect(walk.maxZ - walk.minZ).toBeGreaterThanOrEqual(2.2);
-    expect(walk.maxZ - walk.minZ).toBeCloseTo(2.7);
+    expect(walk.maxZ - walk.minZ).toBeCloseTo(2.7 - 0.0235 - 0.05, 4);
     for (const c of COLLIDERS) {
       const hit = walk.minX < c.maxX && walk.maxX > c.minX && walk.minZ < c.maxZ && walk.maxZ > c.minZ;
       expect(hit).toBe(false);
     }
   });
 
-  it('keeps the spawn and a 1.0 m disc around it clear of colliders (desk edge and south wall are exactly 1.0 m away)', () => {
+  it('keeps the spawn and a 0.94 m disc around it clear of colliders (the south wall is exactly 1.0 m away, the desk top lip 0.95 m)', () => {
     expect(ROOM.start).toEqual({ x: 0, z: 3 });
-    expect(overlapsAny(ROOM.start, 0.99, COLLIDERS)).toBe(false);
+    expect(overlapsAny(ROOM.start, 0.94, COLLIDERS)).toBe(false);
     expect(overlapsAny(ROOM.start, 1.2, COLLIDERS)).toBe(true);
   });
 
@@ -311,14 +316,15 @@ describe('roomLayout', () => {
       expect(d.anchor.x).toBeGreaterThan(d.collider!.maxX);
     }
     // No solid footprint stands in the 1.2 m strip in front of the bookcase (x -4.6 .. -3.4) along the manual row.
+    // (The bookcase Collider ends at x -4.555: it includes the 0.045 m the manuals stand proud of the bookcase front.)
     for (const c of COLLIDERS) {
-      expect(c.maxX <= -4.6 + 1e-9 || c.minX >= -3.4 - 1e-9 || c.maxZ <= 0.4 || c.minZ >= 2.6, `${JSON.stringify(c)}`).toBe(true);
+      expect(c.maxX <= -4.555 + 1e-9 || c.minX >= -3.4 - 1e-9 || c.maxZ <= 0.4 || c.minZ >= 2.6, `${JSON.stringify(c)}`).toBe(true);
     }
     // The books are not solid, so the reachable cells are exactly those of the bookcase alone: the cells in front of each book stay reachable.
     const cells = reachableCells(ROOM.start);
     for (const d of manuals) expect(cells.some((c) => Math.abs(c.x + 3.8) < 1e-6 && Math.abs(c.z - d.anchor.z) < 1e-6)).toBe(true);
     const nearest = Math.min(...cells.filter((c) => c.z >= 0.4 && c.z <= 2.6).map((c) => c.x));
-    expect(nearest).toBeCloseTo(-4.6 + PLAYER_RADIUS, 1);
+    expect(nearest).toBeCloseTo(-4.555 + PLAYER_RADIUS, 1);
     expect(ROOM.props.filter((p) => p.solid).length).toBe(COLLIDERS.length - ROOM.walls.length - ROOM.doors.reduce((n, door) => n + door.frames.length, 0));
   });
 
@@ -420,7 +426,7 @@ describe('roomLayout', () => {
     const tooNarrow: string[] = [];
     for (const a of arcadeStations()) {
       // Other solid props, including the neighbouring cabinets. The target cabinet's own collider is excluded.
-      const solid = ROOM.props.filter((p) => p.solid && p.box !== a.collider);
+      const solid = ROOM.props.filter((p) => p.solid && colliderOf(p) !== a.collider);
       for (const d of ROOM.doors) {
         const start = { x: 5.6, z: (d.opening.minZ + d.opening.maxZ) / 2 };
         // Doorway to a point 1 m in front of the cabinet, then straight in to the anchor.
@@ -429,7 +435,7 @@ describe('roomLayout', () => {
           for (let t = 0; t <= 1; t += 0.01) {
             const p = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
             for (const s of solid) {
-              const gap = distToBox(p, s.box);
+              const gap = distToBox(p, colliderOf(s));
               narrowest = Math.min(narrowest, gap);
               if (gap < 0.6 - 1e-6) tooNarrow.push(`${a.arcadeGame} via ${d.id} vs ${s.id}: ${gap}`);
             }
@@ -615,7 +621,8 @@ describe('floor loudspeaker beside the two-tier console (task 35.1)', () => {
     expect(sp.box).toEqual({ minX: -2.49, maxX: -2.15, minZ: 3.68, maxZ: 4 });
     expect(sp.box.maxX - sp.box.minX).toBeCloseTo(0.34);
     expect(sp.box.maxZ - sp.box.minZ).toBeCloseTo(0.32);
-    expect(COLLIDERS).toContain(sp.box);
+    // The Collider is the 2 mm shorter mesh footprint (z 3.682..4), see colliderFit.test.ts.
+    expect(COLLIDERS).toContain(colliderOf(sp));
     expect(sp.box.maxZ).toBe(4);
     expect(sp.box.minX).toBeGreaterThanOrEqual(-4.6);
     expect(sp.box.maxX).toBeLessThanOrEqual(4.85);

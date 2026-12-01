@@ -8,6 +8,7 @@ import { PLAYER_RADIUS } from '../logic/constants';
 import { selectInteractionTargetAll } from '../logic/targeting';
 import {
   COLLIDERS,
+  colliderOf,
   INTERACTABLE_DEFS,
   PICKUP_PLACEMENT,
   ROOM,
@@ -132,7 +133,7 @@ describe('Property 11: interactable wiring traces to the placement table', () =>
       const d = def(id);
       const c = centre(pl.box);
       if (d.anchor.x !== c.x || d.anchor.z !== c.z) violations.push(`${id}: anchor ${JSON.stringify(d.anchor)}`);
-      if (d.collider !== prop(pl.surfaceId).box) violations.push(`${id}: collider is not the surface box`);
+      if (d.collider !== colliderOf(prop(pl.surfaceId))) violations.push(`${id}: collider is not the surface Collider`);
       if (d.height !== pl.topY) violations.push(`${id}: height ${d.height} vs ${pl.topY}`);
       if (TAPE_IDS.includes(id)) {
         const p = prop(id);
@@ -188,9 +189,10 @@ describe('Property 13: a pickup surface is never walkable', () => {
     const violations: string[] = [];
     for (const id of IDS) {
       const surface = prop(PICKUP_PLACEMENT[id].surfaceId);
-      if (!COLLIDERS.includes(surface.box)) violations.push(`${id}: ${surface.id} is not a Collider`);
+      const sb = colliderOf(surface);
+      if (!COLLIDERS.includes(sb)) violations.push(`${id}: ${surface.id} is not a Collider`);
       for (const c of cells) {
-        const gap = Math.hypot(Math.max(surface.box.minX - c.x, 0, c.x - surface.box.maxX), Math.max(surface.box.minZ - c.z, 0, c.z - surface.box.maxZ));
+        const gap = Math.hypot(Math.max(sb.minX - c.x, 0, c.x - sb.maxX), Math.max(sb.minZ - c.z, 0, c.z - sb.maxZ));
         if (gap < PLAYER_RADIUS - 1e-9) {
           violations.push(`${id}: cell ${c.x},${c.z} is ${gap} m from ${surface.id}`);
           break;
@@ -206,7 +208,7 @@ describe('Property 13: a pickup surface is never walkable', () => {
       const surface = prop(PICKUP_PLACEMENT[id].surfaceId);
       const a = def(id).anchor;
       for (const c of COLLIDERS) {
-        if (c === surface.box) continue;
+        if (c === colliderOf(surface)) continue;
         if (a.x > c.minX && a.x < c.maxX && a.z > c.minZ && a.z < c.maxZ) violations.push(`${id} inside a foreign collider`);
       }
     }

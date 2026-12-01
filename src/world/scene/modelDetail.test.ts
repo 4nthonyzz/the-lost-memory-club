@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Box3, Euler, Matrix3, Matrix4, Mesh, Object3D, Vector3 } from 'three'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
-import { COLLIDERS, INTERACTABLE_DEFS, MANUAL_PLACEMENT, ROOM, STATION_DEFS } from '../layout/roomLayout'
+import { COLLIDERS, INTERACTABLE_DEFS, MANUAL_PLACEMENT, ROOM, STATION_DEFS, colliderOf } from '../layout/roomLayout'
 import { crtScreenPlacement } from './Effects'
 import { ARCADE_LIGHT_DISTANCE, ARCADE_LIGHT_POSITION, CRT_LIGHT_POSITION, M3_LIGHT_COUNT, WEST_LIGHT_POSITION } from './Lighting'
 import {
@@ -243,8 +243,8 @@ describe('scene detail budget', () => {
 })
 
 describe('layout stays the single source of truth', () => {
-  it('colliders are exactly walls + door frames + solid props', () => {
-    const solid = ROOM.props.filter((p) => p.solid).map((p) => p.box)
+  it('colliders are exactly walls + door frames + the mesh-fit Colliders of the solid props (colliderFit.test.ts proves the fit)', () => {
+    const solid = ROOM.props.filter((p) => p.solid).map(colliderOf)
     const expected = [...ROOM.walls, ...ROOM.doors.flatMap((d) => d.frames), ...solid]
     expect(COLLIDERS).toEqual(expected)
     expect(COLLIDERS.length).toBe(ROOM.walls.length + 4 + solid.length)
@@ -252,7 +252,7 @@ describe('layout stays the single source of truth', () => {
 
   it('station anchors sit on the front of the station prop footprints', () => {
     const crt = prop('crt-vhs')
-    expect(STATION_DEFS.find((s) => s.id === 'vhs')).toMatchObject({ anchor: { x: (crt.box.minX + crt.box.maxX) / 2, z: crt.box.maxZ }, collider: crt.box, facing: '+z' })
+    expect(STATION_DEFS.find((s) => s.id === 'vhs')).toMatchObject({ anchor: { x: (crt.box.minX + crt.box.maxX) / 2, z: crt.box.maxZ }, collider: colliderOf(crt), facing: '+z' })
     // The three arcade cabinets face west: each anchor is centred on its west face (minX).
     const arcadeDefs = STATION_DEFS.filter((s) => s.id === 'arcade')
     expect(arcadeDefs).toHaveLength(3)
@@ -260,7 +260,7 @@ describe('layout stays the single source of truth', () => {
       const cab = prop(id)
       expect(arcadeDefs[i]).toMatchObject({
         anchor: { x: cab.box.minX, z: (cab.box.minZ + cab.box.maxZ) / 2 },
-        collider: cab.box,
+        collider: colliderOf(cab),
         facing: '-x',
         arcadeGame: ARCADE_CABINET_GAMES[id],
       })
@@ -660,11 +660,11 @@ describe('bookcase contents', () => {
     }
   })
 
-  it('leaves the layout colliders for the shelves exactly as laid out', () => {
+  it('leaves the layout colliders for the shelves as laid out, except that shelf-b also covers the 4.5 cm the arcade manuals stand proud of its front', () => {
     for (const id of SHELF_IDS) {
       const p = prop(id)
       expect(p.solid).toBe(true)
-      expect(COLLIDERS).toContainEqual(p.box)
+      expect(COLLIDERS).toContainEqual(id === 'shelf-b' ? { ...p.box, maxX: -4.555 } : p.box)
     }
   })
 })
@@ -1779,7 +1779,7 @@ describe('task 19.2: texture headroom and craftsmanship', () => {
 
   it('still adds no light and does not change colliders', () => {
     expect(M3_LIGHT_COUNT).toBe(4)
-    const solid = ROOM.props.filter((p) => p.solid).map((p) => p.box)
+    const solid = ROOM.props.filter((p) => p.solid).map(colliderOf)
     expect(COLLIDERS).toEqual([...ROOM.walls, ...ROOM.doors.flatMap((d) => d.frames), ...solid])
   })
 })
@@ -3154,14 +3154,14 @@ describe('task 28.2: protruding manual volumes with spine and cover art', () => 
     for (const b of manuals) {
       const e = ext(b)
       for (const col of COLLIDERS) {
-        if (col === p.box) continue
+        if (col === colliderOf(p)) continue
         expect(e.maxX <= col.minX + 1e-9 || e.minX >= col.maxX - 1e-9 || e.maxZ <= col.minZ + 1e-9 || e.minZ >= col.maxZ - 1e-9).toBe(true)
       }
       // Only the part inside the bookcase footprint overlaps it; everything in front of it is free floor.
       expect(e.maxX - p.box.maxX).toBeLessThan(0.05)
     }
-    // The walkway strip x -4.6 .. -3.4 holds no collider, with or without the books.
-    const walkway = { minX: -4.6, maxX: -3.4, minZ: 0.4, maxZ: 2.6 }
+    // The walkway strip in front of the bookcase Collider (it ends at x -4.555, covering the books) .. -3.4 holds no collider, with or without the books.
+    const walkway = { minX: -4.555, maxX: -3.4, minZ: 0.4, maxZ: 2.6 }
     for (const col of COLLIDERS) {
       expect(col.maxX <= walkway.minX + 1e-9 || col.minX >= walkway.maxX - 1e-9 || col.maxZ <= walkway.minZ || col.minZ >= walkway.maxZ).toBe(true)
     }
@@ -4529,7 +4529,7 @@ describe('task 35.1: floor loudspeaker', () => {
     expect(p.facing).toBe('-z')
     expect(p.height).toBeCloseTo(0.96, 9)
     expect(p.box).toEqual({ minX: -2.49, maxX: -2.15, minZ: 3.68, maxZ: 4 })
-    expect(COLLIDERS).toContain(p.box)
+    expect(COLLIDERS).toContain(colliderOf(p))
     expect(sp().wallBack).toBe(true)
     expect(INTERACTABLE_DEFS.some((d) => (d.id as string) === 'loudspeaker')).toBe(false)
     expect(STATION_DEFS.some((s) => (s.id as string) === 'loudspeaker')).toBe(false)

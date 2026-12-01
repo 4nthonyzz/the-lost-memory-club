@@ -6,7 +6,12 @@ import { MAX_STEP } from './constants';
 
 /** Penetration tolerance: a circle touching a box exactly is not overlapping. */
 const EPS = 1e-9;
-const RESOLVE_PASSES = 4;
+/**
+ * Push-out passes. Four were not enough in a wedge (a box corner against the face of a second box, such as the gap between the
+ * south bookcase's east end and the crates): each pass fixes one box and re-violates the other, and the circle was left overlapping by a
+ * millimetre or so every frame. Twelve converge for every wedge in the layout; the loop still stops at the first stable pass.
+ */
+const RESOLVE_PASSES = 12;
 const RELOCATE_GRID = 0.1;
 const RELOCATE_MAX_RING = 50;
 
@@ -41,7 +46,7 @@ export function resolveCircleAabb(p: Vec2, r: number, box: Aabb): Vec2 {
   return { x: cx + dx * k, z: cz + dz * k };
 }
 
-/** Resolves against every box, repeating a fixed number of passes (4) until stable. */
+/** Resolves against every box, repeating up to RESOLVE_PASSES (12) passes until stable. */
 export function resolveAll(p: Vec2, r: number, boxes: readonly Aabb[]): Vec2 {
   let cur = p;
   for (let pass = 0; pass < RESOLVE_PASSES; pass++) {
@@ -89,10 +94,20 @@ export function moveWithCollision(
   const sz = displacement.z / n;
   let cur = pos;
   for (let i = 0; i < n; i++) {
-    cur = clampToBounds(resolveAll({ x: cur.x + sx, z: cur.z }, r, boxes), r, bounds);
-    cur = clampToBounds(resolveAll({ x: cur.x, z: cur.z + sz }, r, boxes), r, bounds);
+    cur = settle(cur, { x: cur.x + sx, z: cur.z }, r, boxes, bounds);
+    cur = settle(cur, { x: cur.x, z: cur.z + sz }, r, boxes, bounds);
   }
   return cornerSlide(pos, cur, displacement, len, r, boxes, bounds);
+}
+
+/**
+ * Resolves one axis move. If the push-out cannot find a clear spot (a pinch narrower than the circle) the move is dropped and the
+ * circle stays where it was, so a valid circle never ends a step overlapping a box or outside the bounds.
+ */
+function settle(from: Vec2, to: Vec2, r: number, boxes: readonly Aabb[], bounds: Aabb): Vec2 {
+  const next = clampToBounds(resolveAll(to, r, boxes), r, bounds);
+  if (isValid(next, r, boxes, bounds) || !isValid(from, r, boxes, bounds)) return next;
+  return from;
 }
 
 /** When the circle is pushed against a box CORNER and keeps less than this fraction of the intended step, it is nudged around the corner. */

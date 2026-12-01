@@ -1,4 +1,4 @@
-// Task 36.1: automated navigation coverage. Confirms a player circle of radius PLAYER_RADIUS (0.28 m)
+// Task 36.1: automated navigation coverage. Confirms a player circle of radius PLAYER_RADIUS (0.21 m since movement-feel-attract 1.1)
 // can walk from the spawn point to every story-critical anchor without ever being stopped by an
 // invisible collider: the VHS/VCR console, each of the three tape shelves/cabinet, and all three arcade
 // cabinets. Two complementary checks are used:
@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_RADIUS } from '../logic/constants';
 import { moveWithCollision, overlapsAny } from '../logic/collision';
-import { COLLIDERS, INTERACTABLE_DEFS, ROOM, STATION_DEFS, reachableCells } from './roomLayout';
+import { COLLIDERS, INTERACTABLE_DEFS, ROOM, STATION_DEFS, colliderOf, reachableCells } from './roomLayout';
 import type { Aabb, Vec2 } from '../worldTypes';
 
 const STEP = 0.1;
@@ -97,9 +97,9 @@ const WAYPOINTS = [
   { name: 'DEAD FREQUENCY', anchor: STATION_DEFS.find((s) => s.arcadeGame === 'frequency')!.anchor, range: 2.0 },
 ];
 
-describe('navigation: a 0.28 m-radius player can reach every story waypoint with no invisible walls', () => {
-  it('uses the current PLAYER_RADIUS of 0.28 m', () => {
-    expect(PLAYER_RADIUS).toBeCloseTo(0.28, 9);
+describe('navigation: a 0.21 m-radius player can reach every story waypoint with no invisible walls', () => {
+  it('uses the current PLAYER_RADIUS of 0.21 m', () => {
+    expect(PLAYER_RADIUS).toBeCloseTo(0.21, 9);
   });
 
   it('finds a connected walkable path from the spawn to a cell within range of every waypoint', () => {
@@ -158,8 +158,9 @@ describe('navigation: a 0.28 m-radius player can reach every story waypoint with
       expect(clearDiameterAt(x, 0), `centre walk x=${x}`).toBeGreaterThanOrEqual(1.8);
     }
     // The arcade lane east of the doorways, away from the cabinet footprints themselves.
+    // x 7.4 is 0.977 m from the cabinet fronts, which are the meshes (x 8.377) since movement-feel-attract 1.1 (the old x 7.5 was 0.9 m from the footprint at 8.4).
     for (const z of [-0.5, 0, 0.5]) {
-      expect(clearDiameterAt(7.5, z), `arcade lane z=${z}`).toBeGreaterThanOrEqual(1.8);
+      expect(clearDiameterAt(7.4, z), `arcade lane z=${z}`).toBeGreaterThanOrEqual(1.8);
     }
   });
 
@@ -192,9 +193,11 @@ describe('navigation: a 0.28 m-radius player can reach every story waypoint with
         Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ, 0),
       );
     }
-    const filingA = COLLIDERS.find((c) => c.minX === -3.5 && c.maxX === -3.0 && c.minZ === -4 && c.maxZ === -3.4)!;
-    const filingB = COLLIDERS.find((c) => c.minX === -1.5 && c.maxX === -1.0 && c.minZ === -4 && c.maxZ === -3.4)!;
-    const vhs = COLLIDERS.find((c) => c.minX === -0.9 && c.maxX === 0.9 && c.minZ === -2.1 && c.maxZ === -1.5)!;
+    // The Colliders of the two cabinets and the console (their meshes, a few cm proud of the footprints; see colliderFit.test.ts).
+    const colliderById = (id: string) => colliderOf(ROOM.props.find((p) => p.id === id)!);
+    const filingA = colliderById('filing-cabinet-a');
+    const filingB = colliderById('filing-cabinet-b');
+    const vhs = colliderById('crt-vhs');
     const diameter = PLAYER_RADIUS * 2;
     for (const [name, box] of [['filing-cabinet-a', filingA], ['filing-cabinet-b', filingB], ['crt-vhs', vhs]] as const) {
       for (const other of COLLIDERS) {
