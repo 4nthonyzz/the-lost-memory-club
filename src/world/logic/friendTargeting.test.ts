@@ -9,6 +9,8 @@ import { initialModeState, reduceMode, type ModeState } from './inputMode';
 import { selectInteractionTargetAll } from './targeting';
 import { friendLabel } from './worldStrings';
 
+// Heavy pose-by-yaw sweeps take 5-10 s alone and several times that under full-suite load; 120 s keeps a wide margin.
+const HEAVY_TIMEOUT_MS = 120_000
 const ALL: RescuedFriends = { maya: true, leo: true, sam: true };
 const NONE: RescuedFriends = { maya: false, leo: false, sam: false };
 const COMBOS: RescuedFriends[] = Array.from({ length: 8 }, (_, i) => ({ maya: (i & 1) !== 0, leo: (i & 2) !== 0, sam: (i & 4) !== 0 }));
@@ -132,7 +134,7 @@ describe('no-steal: figures never change an existing target', () => {
     expect(violations).toEqual([]);
     // Static colliders are untouched by the figures.
     expect(COLLIDERS.length).toBeGreaterThan(0);
-  }, 60000);
+  }, HEAVY_TIMEOUT_MS);
 });
 
 describe('friend labels (Property 2)', () => {

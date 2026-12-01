@@ -180,6 +180,17 @@ export function Effects({ active = true, onAudioTick, rescuedFriends }: EffectsP
     invalidate()
   }, [reduced, noise, invalidate])
 
+  // Friend-art-upgrade 3.1: under reduced motion the attract clock redraws only once, so a later rescue or un-rescue would never reach the
+  // canvas (badge never drawn, or never cleared). Redraw once per state change. Moving mode needs nothing: the next throttled tick does it.
+  const lastFrozenRef = useRef(frozenAttract)
+  useEffect(() => {
+    if (lastFrozenRef.current === frozenAttract) return
+    lastFrozenRef.current = frozenAttract
+    if (!reduced) return
+    updateAnimatedAttractTextures(0, frozenAttract)
+    invalidate()
+  }, [frozenAttract, reduced, invalidate])
+
   useEffect(
     () => () => {
       noise.texture.dispose()

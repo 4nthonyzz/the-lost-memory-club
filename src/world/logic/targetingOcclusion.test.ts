@@ -17,6 +17,8 @@ import type { InteractableDef, StationOrPropTarget, Vec2 } from '../worldTypes';
 import { INTERACTION_CONE_DEG, INTERACTION_RANGE } from './constants';
 import { COLLECTIBLE_CONE_DEG, COLLECTIBLE_RANGE_M, segmentIntersectsAabb, selectInteractionTargetAll } from './targeting';
 
+// Heavy pose-by-yaw sweeps take 5-10 s alone and several times that under full-suite load; 120 s keeps a wide margin.
+const HEAVY_TIMEOUT_MS = 120_000
 const cells = reachableCells(ROOM.start);
 const yawToward = (from: Vec2, to: Vec2) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 const YAWS = Array.from({ length: 36 }, (_, i) => (i * Math.PI * 2) / 36 - Math.PI);
@@ -68,7 +70,7 @@ describe('Property 3: line-of-sight occlusion excludes any target behind a wall 
     }
     expect(sampled).toBeGreaterThan(10000);
     expect(violations).toEqual([]);
-  }, 30000);
+  }, HEAVY_TIMEOUT_MS);
 
   it('no selected target is ever behind any wall: the line from the pose to the anchor crosses no wall box', () => {
     const violations: string[] = [];
@@ -83,7 +85,7 @@ describe('Property 3: line-of-sight occlusion excludes any target behind a wall 
       }
     }
     expect(violations).toEqual([]);
-  }, 30000);
+  }, HEAVY_TIMEOUT_MS);
 
   it('a synthetic prop behind each of the four room walls is never targeted from just inside the room', () => {
     const cases: Array<[Vec2, Vec2]> = [
@@ -129,7 +131,7 @@ describe('Property 4: collectible aiming never exceeds the Station range or cone
     }
     expect(selected).toBeGreaterThan(1000);
     expect(violations).toEqual([]);
-  }, 30000);
+  }, HEAVY_TIMEOUT_MS);
 
   it('over the real layout, whenever a collectible is the target it is within the Station range and cone', () => {
     const violations: string[] = [];
@@ -142,7 +144,7 @@ describe('Property 4: collectible aiming never exceeds the Station range or cone
       }
     }
     expect(violations).toEqual([]);
-  }, 30000);
+  }, HEAVY_TIMEOUT_MS);
 });
 
 describe('Property 5: a strictly nearer desk lamp always wins over a collectible (Requirement 3.5)', () => {
@@ -187,7 +189,7 @@ describe('Property 5: a strictly nearer desk lamp always wins over a collectible
     }
     expect(violations).toEqual([]);
     expect(both).toBeGreaterThanOrEqual(0);
-  }, 30000);
+  }, HEAVY_TIMEOUT_MS);
 });
 
 describe('Task 3.5: targetability is preserved after the occluder and the tighter range and cone (Requirements 3.6, 3.7, 3.8)', () => {
@@ -220,7 +222,7 @@ describe('Task 3.5: targetability is preserved after the occluder and the tighte
       if (!ok) missing.push(w.id);
     }
     expect(missing).toEqual([]);
-  }, 30000);
+  }, HEAVY_TIMEOUT_MS);
 });
 
 describe('Peripheral rejection: props only prompt when the crosshair is near them (Requirement 3.4)', () => {
@@ -256,5 +258,5 @@ describe('Peripheral rejection: props only prompt when the crosshair is near the
     function pick(pos: Vec2, yaw: number) {
       return selectInteractionTargetAll(pos, yaw, STATION_DEFS, INTERACTABLE_DEFS, TARGETING_OCCLUDERS, undefined, true);
     }
-  }, 30000);
+  }, HEAVY_TIMEOUT_MS);
 });

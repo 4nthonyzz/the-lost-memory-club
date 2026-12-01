@@ -17,9 +17,12 @@
  *   Task 22.2: metalCabinet 256x256 mip 0.33 MB (new), crate 128x128 -> 256x256 mip 0.33 MB (+0.25 MB).
  *   Task 22.2 part B: deskDetail 128x64 mip 0.04 MB (notebook cover grain and ruled paper).
  *   Task 27.1: cabinetAndManualDetail 256x128 mip 0.17 MB (arcade coin door, kick plate and control-deck legends; three manual spines).
+ *   Friend-art-upgrade 2.1: friendAtlas 256x128 nearest 0.125 MiB (131,072 bytes; pixel-art Character_Atlas of the three friends).
  *   The total is checked against TEXTURE_MEMORY_BUDGET_BYTES in tests.
  */
 import { makeRng } from './effectsTiming'
+import { ATLAS_HEIGHT, ATLAS_WIDTH } from '../layout/friendAtlas'
+import { drawFriendAtlas } from './friendAtlasArt'
 
 /** The part of a gradient the helpers use. CanvasGradient satisfies it. */
 export interface GradientLike {
@@ -89,6 +92,7 @@ export type TextureId =
   | 'deskDetail'
   | 'coneFalloff'
   | 'cabinetAndManualDetail'
+  | 'friendAtlas'
 
 export type TextureFilter = 'nearest' | 'mipmap' | 'linear'
 
@@ -934,6 +938,26 @@ export function drawFloor(c: Ctx2D, w: number, h: number, seed: number): void {
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) rect(c, i * tw, j * th, tw, th, (i + j) % 2 === 0 ? '#352f3c' : '#403850')
   }
+  // Friend-art-upgrade 3.1: woven 90s carpet. A 2 px weave (warp ticks, then weft ticks) over the whole canvas, then a geometric motif
+  // inside every tile. The weave period (2 px) divides the canvas and every motif lies inside its own tile, so the repeat is seamless.
+  for (let x = 0; x < w; x += 2) {
+    rect(c, x, 0, 1, h, '#0e0b13', 0.1)
+    rect(c, x + 1, 0, 1, h, '#a89cc0', 0.05)
+  }
+  for (let y = 0; y < h; y += 2) rect(c, 0, y, w, 1, '#0e0b13', 0.08)
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const even = (i + j) % 2 === 0
+      const cx = i * tw + tw / 2
+      const cy = j * th + th / 2
+      const dia = (r: number, color: string, alpha: number) => triangle(c, [[cx - r, cy], [cx, cy - r], [cx + r, cy], [cx, cy + r]], color, alpha)
+      dia(11, even ? '#4c4264' : '#2c2638', 0.9)
+      dia(7, even ? '#2a2434' : '#5a5076', 0.9)
+      dia(3, even ? '#8a7aa6' : '#a898c4', 0.8)
+      frame(c, i * tw + 4.5, j * th + 4.5, tw - 9, th - 9, even ? '#6a5e80' : '#7a6e92', 1, 0.35)
+      for (const [dx, dy] of [[5, 5], [tw - 7, 5], [5, th - 7], [tw - 7, th - 7]] as const) rect(c, i * tw + dx, j * th + dy, 2, 2, '#c8a860', 0.5)
+    }
+  }
   for (let k = 0; k < n; k++) {
     rect(c, k * tw, 0, 1, h, '#0e0b13', 1)
     rect(c, 0, k * th, w, 1, '#0e0b13', 1)
@@ -1023,6 +1047,31 @@ export function drawWood(c: Ctx2D, w: number, h: number, seed: number, palette: 
     rect(c, x, y, len, 1, '#ffe2b0', 0.16 + rnd() * 0.1)
     rect(c, x + 2, y + 1 < h ? y + 1 : y, Math.max(1, len - 4), 1, palette.knot, 0.22)
   }
+  // Friend-art-upgrade 3.1: sharper grain and edge wear. Everything stays inside the tile (full-width bands start at 0 and end at w, so the repeat is seamless).
+  // Darker grain lines: thin cuts in the grain colour, a little longer than the pores.
+  for (let i = 0; i < 18; i++) {
+    const y = 1 + Math.floor(rnd() * (h - 2))
+    const len = 18 + Math.floor(rnd() * 46)
+    rect(c, Math.floor(rnd() * (w - len)), y, len, 1, palette.grain, 0.5 + rnd() * 0.25)
+  }
+  // Worn edges: each plank seam (y = 0 and y = h / 2) gets a pale rubbed lip just below the dark seam and a dark shade line just above it.
+  for (const y of [0, h / 2]) {
+    rect(c, 0, y + 2, w, 1, '#f0d6a8', 0.3)
+    rect(c, 0, y === 0 ? h - 2 : y - 2, w, 1, palette.knot, 0.4)
+    // Broken patches in the lip: short bright nicks where the finish has worn through.
+    for (let i = 0; i < 6; i++) rect(c, 3 + Math.floor(rnd() * (w - 14)), y + 3, 2 + Math.floor(rnd() * 8), 1, '#fff0d0', 0.34)
+  }
+  // Small scuffs: short slanted pale scratches and a few dark dings.
+  for (let i = 0; i < 8; i++) {
+    const x = 4 + rnd() * (w - 20)
+    const y = 4 + rnd() * (h - 10)
+    line(c, x, y, x + 5 + rnd() * 9, y + 1 + rnd() * 3, '#f4dcb0', 1, 0.34)
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = 4 + rnd() * (w - 12)
+    const y = 4 + rnd() * (h - 10)
+    rect(c, x, y, 2, 2, palette.knot, 0.55)
+  }
 }
 
 /** Louvered speaker grille: horizontal slats with highlight and shadow lines. */
@@ -1090,6 +1139,11 @@ function spineFoilAndWear(c: Ctx2D, rnd: () => number, i: number): void {
   rect(c, x0 + 2, 6, W - 4, 2, '#fff2c4', 0.75)
   rect(c, x0 + 2, 9, W - 4, 1, '#ffffff', 0.45)
   rect(c, x0 + 2, SPINE_ATLAS_HEIGHT - 9, W - 4, 2, '#fff2c4', 0.75)
+  // Friend-art-upgrade 3.1: crisp dark edge lines (a shaded left and right edge of the spine) and a head and tail seam.
+  rect(c, x0 + 4, 14, 1, SPINE_ATLAS_HEIGHT - 28, '#8a8a8a', 0.8)
+  rect(c, x0 + W - 5, 14, 1, SPINE_ATLAS_HEIGHT - 28, '#8a8a8a', 0.8)
+  rect(c, x0 + 2, 11, W - 4, 1, '#8a8a8a', 0.7)
+  rect(c, x0 + 2, SPINE_ATLAS_HEIGHT - 12, W - 4, 1, '#8a8a8a', 0.7)
   for (let k = 0; k < 5; k++) {
     const x = x0 + 4 + rnd() * (W - 16)
     const y = 12 + rnd() * (SPINE_ATLAS_HEIGHT - 28)
@@ -1098,6 +1152,19 @@ function spineFoilAndWear(c: Ctx2D, rnd: () => number, i: number): void {
   // Worn spine edges: a pale fold line near each side.
   rect(c, x0 + 3, 12, 1, SPINE_ATLAS_HEIGHT - 24, '#ffffff', 0.22)
   rect(c, x0 + W - 4, 12, 1, SPINE_ATLAS_HEIGHT - 24, '#ffffff', 0.18)
+}
+
+/**
+ * Friend-art-upgrade 3.1: a printed label border, drawn as thin crisp rectangles (a mid-grey outline, a white inner highlight and,
+ * with `band`, a title band across the top of the label). All tones stay light so the instance colour still tints the spine.
+ */
+function labelBorder(c: Ctx2D, x: number, y: number, w: number, h: number, band = 0): void {
+  frame(c, x + 0.5, y + 0.5, w - 1, h - 1, '#6a6a6a', 1, 0.95)
+  frame(c, x + 2.5, y + 2.5, w - 5, h - 5, '#ffffff', 1, 0.55)
+  if (band > 0) {
+    rect(c, x + 1, y + 1, w - 2, band, '#b4b4b4')
+    rect(c, x + 1, y + 1 + band, w - 2, 1, '#6a6a6a')
+  }
 }
 
 /** Tiny unreadable "title" strokes: short horizontal marks of varying length, stacked down the spine. */
@@ -1127,6 +1194,7 @@ function drawSpineCell(c: Ctx2D, rnd: () => number, i: number): void {
       glyphMarks(c, rnd, cx, 60, 14, 9, '#4a4a4a')
       rect(c, x0, 211, W, 3, '#767676')
       rect(c, x0, 214, W, 42, '#a8a8a8')
+      labelBorder(c, x0 + 12, 52, 40, 148)
       disc(c, cx, 235, 9, '#f4f4f4')
       ring(c, cx, 235, 9, '#555555', 1.5)
       break
@@ -1161,6 +1229,7 @@ function drawSpineCell(c: Ctx2D, rnd: () => number, i: number): void {
       rect(c, x0, 0, W, 14, '#6e6e6e')
       rect(c, x0 + 6, 22, 52, 200, '#fafafa')
       frame(c, x0 + 6, 22, 52, 200, '#8a8a8a', 1)
+      labelBorder(c, x0 + 6, 22, 52, 200, 12)
       stackedWord(c, 'REWIND', cx, 60, 20, 'bold 15px monospace', '#2e2e2e')
       glyphMarks(c, rnd, cx, 176, 10, 4, '#555555')
       rect(c, x0, 232, W, 24, '#6e6e6e')
@@ -1172,7 +1241,8 @@ function drawSpineCell(c: Ctx2D, rnd: () => number, i: number): void {
       rect(c, x0, 0, W, 70, '#9a9a9a')
       rect(c, x0, 70, W, 3, '#5a5a5a')
       rect(c, x0 + 6, 84, 52, 120, '#fafafa')
-      glyphMarks(c, rnd, cx, 98, 14, 7, '#444444')
+      labelBorder(c, x0 + 6, 84, 52, 120, 10)
+      glyphMarks(c, rnd, cx, 102, 14, 7, '#444444')
       rect(c, x0, 214, W, 6, '#5a5a5a')
       rect(c, x0, 226, W, 3, '#5a5a5a')
       rect(c, x0, 240, W, 16, '#9a9a9a')
@@ -1184,6 +1254,7 @@ function drawSpineCell(c: Ctx2D, rnd: () => number, i: number): void {
       rect(c, x0, 20, W, 26, '#f4f4f4')
       rect(c, x0, 52, W, 8, '#707070')
       rect(c, x0, 212, W, 26, '#f4f4f4')
+      for (const y of [20, 45, 212, 237]) rect(c, x0, y, W, 1, '#6a6a6a', 0.9)
       stackedWord(c, 'ARCHIVE', cx, 74, 18, 'bold 14px monospace', '#2c2c2c')
       glyphMarks(c, rnd, cx, 196, 6, 2, '#555555')
       break
@@ -1447,17 +1518,18 @@ function pushPin(c: Ctx2D, x: number, y: number, color: string, k = 1): void {
  */
 function indexCard(c: Ctx2D, rnd: () => number, x: number, y: number, w: number, h: number, title: string | null, font: string, ink: string, k = 1): void {
   const hair = Math.max(1, k)
-  rect(c, x + 3 * k, y + 4 * k, w, h, '#000000', 0.25)
+  // Friend-art-upgrade 3.1: higher contrast. A deeper drop shadow, a strong red header rule, bolder blue rules and near-black ink.
+  rect(c, x + 3 * k, y + 4 * k, w, h, '#000000', 0.42)
   rect(c, x, y, w, h, '#efe8cf')
-  rect(c, x, y + 18 * k, w, hair, '#c85a5a', 0.8)
-  for (let ly = y + 32 * k; ly < y + h - 6 * k; ly += 13 * k) rect(c, x + 4 * k, ly, w - 8 * k, hair, '#8ab0d8', 0.6)
+  rect(c, x, y + 18 * k, w, hair, '#b81e1e', 1)
+  for (let ly = y + 32 * k; ly < y + h - 6 * k; ly += 13 * k) rect(c, x + 4 * k, ly, w - 8 * k, hair, '#4a7ec0', 0.8)
   if (title) text(c, title, x + w / 2, y + 9 * k, font, ink)
-  for (let ly = y + 40 * k; ly < y + h - 8 * k; ly += 13 * k) scribble(c, rnd, x + 8 * k, ly, w - 16 * k - rnd() * 30 * k, '#2a2a3a', 0.85, k)
+  for (let ly = y + 40 * k; ly < y + h - 8 * k; ly += 13 * k) scribble(c, rnd, x + 8 * k, ly, w - 16 * k - rnd() * 30 * k, '#0c0c18', 0.95, k)
 }
 
 /** Polaroid: light frame, dark photo area with a simple window and silhouette, handwritten caption. `k` scales fixed offsets. */
 function polaroid(c: Ctx2D, rnd: () => number, cx: number, cy: number, w: number, h: number, angle: number, k = 1): void {
-  tilted(c, cx + 3 * k, cy + 4 * k, w, h, angle, '#000000', 0.25)
+  tilted(c, cx + 3 * k, cy + 4 * k, w, h, angle, '#000000', 0.42)
   const pts = tilted(c, cx, cy, w, h, angle, '#ece8dc')
   // Task 26.1: crisp frame edge, light on the top and left, grey on the bottom and right.
   for (let e = 0; e < 4; e++) {
@@ -1477,13 +1549,13 @@ function polaroid(c: Ctx2D, rnd: () => number, cx: number, cy: number, w: number
 
 /** Sticky note: tilted coloured square with a darker lower edge and two lines of handwriting. `k` scales fixed offsets. */
 function stickyNote(c: Ctx2D, rnd: () => number, cx: number, cy: number, s: number, angle: number, color: string, edge: string, k = 1): void {
-  tilted(c, cx + 2 * k, cy + 3 * k, s, s, angle, '#000000', 0.25)
+  tilted(c, cx + 2 * k, cy + 3 * k, s, s, angle, '#000000', 0.4)
   tilted(c, cx, cy, s, s, angle, color)
-  tilted(c, cx, cy + s / 2 - 3 * k, s, 6 * k, angle, edge, 0.6)
+  tilted(c, cx, cy + s / 2 - 3 * k, s, 6 * k, angle, edge, 0.9)
   // Task 26.1: the glued top strip catches the light.
   tilted(c, cx, cy - s / 2 + 2 * k, s, 4 * k, angle, '#ffffff', 0.3)
-  scribble(c, rnd, cx - s / 2 + 8 * k, cy - 6 * k, s - 16 * k, '#3a2a2a', 0.8, k)
-  scribble(c, rnd, cx - s / 2 + 8 * k, cy + 8 * k, s - 24 * k, '#3a2a2a', 0.8, k)
+  scribble(c, rnd, cx - s / 2 + 8 * k, cy - 6 * k, s - 16 * k, '#140808', 0.95, k)
+  scribble(c, rnd, cx - s / 2 + 8 * k, cy + 8 * k, s - 24 * k, '#140808', 0.95, k)
 }
 
 /**
@@ -1545,7 +1617,7 @@ export function drawCorkBoard(c: Ctx2D, w: number, h: number, seed: number): voi
   }
   // Task 26.1: a dark 1 px outline and a strip of translucent tape on each index card.
   for (const [x, y, cw, ch] of [[24, 28, 132, 100], [292, 30, 150, 100], [226, 184, 164, 110], [24, 318, 150, 110]] as const) {
-    frame(c, S(x), S(y), S(cw), S(ch), '#5a4a30', lw(1), 0.7)
+    frame(c, S(x), S(y), S(cw), S(ch), '#2a1e10', lw(1.5), 0.95)
     rect(c, S(x + cw / 2 - 16), S(y - 5), S(32), S(10), '#f0e6a8', 0.55)
   }
   const pinColors = ['#d62a2a', '#2a5ad6', '#e8c42a', '#2aa84a'] as const
@@ -1923,6 +1995,9 @@ export function drawVhsShell(c: Ctx2D, w: number, h: number, seed: number): void
   // Handwritten label strip on the top face.
   rect(c, 12, 72, 104, 14, '#e6e2d2')
   rect(c, 12, 72, 104, 1, '#b84a4a', 0.7)
+  // Friend-art-upgrade 3.1: a red title band along the label's top and a crisp ruled bottom edge.
+  rect(c, 13, 73, 102, 2, '#b84a4a', 0.55)
+  rect(c, 13, 84, 102, 1, '#1a1a2a', 0.45)
   handText(c, VHS_LABEL_TEXTS[0], 42, 80, 'bold 8px monospace', '#1a1a2a', 0.95)
   scribble(c, rnd, 70, 80, 40, '#2a2a3a', 0.8)
   // Task 26.1: crisp label edges and two corner screws on the top face.
@@ -1944,6 +2019,8 @@ export function drawVhsShell(c: Ctx2D, w: number, h: number, seed: number): void
   // Spine label on the side rows.
   rect(c, 14, 111, 100, 13, '#e6e2d2')
   rect(c, 14, 111, 100, 1, '#b84a4a', 0.7)
+  rect(c, 15, 112, 98, 2, '#b84a4a', 0.55)
+  rect(c, 15, 122, 98, 1, '#1a1a2a', 0.45)
   handText(c, VHS_LABEL_TEXTS[1], 40, 118, 'bold 8px monospace', '#1a1a2a', 0.95)
   scribble(c, rnd, 66, 118, 44, '#2a2a3a', 0.8)
   frame(c, 14.5, 111.5, 99, 12, '#4a4a54', 1, 0.7)
@@ -2551,6 +2628,8 @@ export const TEXTURE_SPECS: Readonly<Record<TextureId, TextureSpec>> = Object.fr
   deskDetail: { id: 'deskDetail', width: 128, height: 64, filter: 'mipmap', wrap: 'repeat', seed: 132, draw: drawDeskDetail },
   coneFalloff: { id: 'coneFalloff', width: 64, height: 64, filter: 'linear', wrap: 'clamp', seed: 133, draw: drawConeFalloff },
   cabinetAndManualDetail: { id: 'cabinetAndManualDetail', width: CABINET_DETAIL_WIDTH, height: CABINET_DETAIL_HEIGHT, filter: 'mipmap', wrap: 'clamp', seed: 134, draw: drawCabinetAndManualDetail },
+  /** Friend-art-upgrade 2.1: the Character_Atlas of the three friend figures (pixel art, nearest, no mipmaps). Created lazily when the first friend is shown. */
+  friendAtlas: { id: 'friendAtlas', width: ATLAS_WIDTH, height: ATLAS_HEIGHT, filter: 'nearest', wrap: 'clamp', seed: 135, draw: drawFriendAtlas },
 })
 
 export const TEXTURE_IDS = Object.keys(TEXTURE_SPECS) as TextureId[]

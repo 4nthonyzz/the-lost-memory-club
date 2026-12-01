@@ -31,6 +31,7 @@ import {
   backAgainstWall,
   cullBackFacing,
   cullFloorBottoms,
+  cullInvisibleFaces,
   cullLocalBack,
   cullWallFlush,
   removedFacesKey,
@@ -295,7 +296,8 @@ export function crtTelevisionParts(box: Aabb, height: number): Part[] {
     part('cylinderLow', 'metal', [0.07, top + 0.173, -0.3], [0.012, 0.32, 0.012], [0, 0, -0.45]),
     part('cylinderLow', 'metal', [-0.07, top + 0.173, -0.3], [0.012, 0.32, 0.012], [0, 0, 0.45]),
   ]
-  return offset(local, [f.cx, 0, f.front])
+  // Task 1.1 (friend-art-upgrade): undersides (all at or below 1.25 m, the lowest camera height) and faces buried in the shells or bezel are never seen.
+  return cullInvisibleFaces(offset(local, [f.cx, 0, f.front]), partGroupKey)
 }
 
 /** Inner geometry of the console shared by the body, the VCR bay and the tape stacks. */
@@ -313,7 +315,8 @@ export function mediaConsoleParts(box: Aabb): Part[] {
   const bodyH = CONSOLE_TOP - 0.02
   const doorW = (w / 2 - BAY_RIGHT_DX - CONSOLE_PANEL) / 2 - 0.01
   const doorX = cx + BAY_RIGHT_DX + CONSOLE_PANEL / 2 + 0.005 + doorW / 2
-  return cullFloorBottoms([
+  // Task 1.1 (friend-art-upgrade): every panel of the console is at or below 0.7 m, so all their undersides are hidden (the plinth bottom is floor-flush).
+  return cullInvisibleFaces(cullFloorBottoms([
     bx('woodDark', [cx, 0.04, cz], [w - 0.04, 0.08, d - 0.04]),
     bx('wood', [box.minX + CONSOLE_PANEL / 2, 0.38, cz], [CONSOLE_PANEL, 0.6, d]),
     bx('wood', [box.maxX - CONSOLE_PANEL / 2, 0.38, cz], [CONSOLE_PANEL, 0.6, d]),
@@ -327,7 +330,7 @@ export function mediaConsoleParts(box: Aabb): Part[] {
     bx('woodDark', [doorX + doorW + 0.02, 0.36, f + 0.004], [doorW, 0.56, 0.012]),
     bx('metal', [doorX + doorW / 2 - 0.04, 0.4, f + 0.016], [0.015, 0.1, 0.015]),
     bx('metal', [doorX + doorW / 2 + 0.06, 0.4, f + 0.016], [0.015, 0.1, 0.015]),
-  ])
+  ]), partGroupKey)
 }
 
 /** VCR on the console's lower shelf: front slot, partly inserted cassette, buttons, display strip, LED. */
@@ -338,7 +341,8 @@ export function vcrDeckParts(box: Aabb): Part[] {
   const front = cz + d / 2 - 0.06
   const y = SHELF_Y + 0.015 + 0.05
   const zf = front + 0.003
-  return [
+  // Task 1.1 (friend-art-upgrade): the VCR stands at 0.3 to 0.4 m, so every underside is hidden; the rear faces of the cassette and the buttons lie inside the housing.
+  return cullInvisibleFaces([
     // Housing on the vcrDeck material: one tile is the VCR width (0.62 m) by half that (the texture is 2:1), so the front
     // face (0.1 m tall) shows the bottom 41 rows with the button labels and the HI-FI STEREO marking undistorted.
     { ...bx('vcrDeck', [vcx, y, front - 0.19], [vw, 0.1, 0.38]), metricRepeat: vw, metricAspect: VCR_TILE_ASPECT },
@@ -355,7 +359,7 @@ export function vcrDeckParts(box: Aabb): Part[] {
     bx('bezel', [vcx + 0.22, y + 0.02, zf + 0.002], [0.09, 0.03, 0.008]),
     part('plane', 'timecode', [vcx + 0.22, y + 0.02, zf + 0.0066], [0.08, 0.02, 1]),
     part('cylinderLow', 'led', [vcx + 0.26, y - 0.015, zf + 0.002], [0.015, 0.01, 0.015], [HALF_PI, 0, 0]),
-  ]
+  ], partGroupKey)
 }
 
 /** Stacked VHS tapes: one stack on the console top, one on the VCR shelf next to the VCR. */
@@ -381,14 +385,15 @@ export function referenceMonitorParts(box: Aabb): Part[] {
   const mh = 0.28
   const y0 = CONSOLE_TOP
   const front = cz + d / 2 - 0.12
-  return [
+  // Task 1.1 (friend-art-upgrade): the monitor spans 0.7 to 0.98 m, so its undersides are hidden, and the rear faces of the inner tube and bezel lie inside the housing.
+  return cullInvisibleFaces([
     // Housing on the dark molded crtCasing material (same look as the main television); one tile spans the monitor width.
     { ...bx('crtCasing', [mx, y0 + mh / 2, front - 0.1], [mw, mh, 0.2]), metricRepeat: mw },
     bx('casingDark', [mx, y0 + mh / 2 + 0.01, front - 0.26], [mw * 0.6, mh * 0.7, 0.14]),
     bx('bezel', [mx, y0 + mh / 2, front + 0.002], [mw * 0.86, mh * 0.82, 0.006]),
     part('plane', 'smpteScreen', [mx, y0 + mh / 2, front + 0.006], [mw * 0.74, mh * 0.66, 1]),
     part('cylinderLow', 'led', [mx + mw * 0.38, y0 + 0.03, front + 0.003], [0.015, 0.01, 0.015], [HALF_PI, 0, 0]),
-  ]
+  ], partGroupKey)
 }
 
 /** Corner-cutting smoothing (one Chaikin pass): keeps the end points and never leaves the control polygon. */
@@ -1047,7 +1052,8 @@ export function crtStackParts(box: Aabb, height: number): Part[] {
       part('plane', 'screenOff', [cx + s, y, front + 0.0065], [mw * 0.68, h * 0.66, 1]),
     )
   })
-  return cullFloorBottoms(parts)
+  // Task 1.1 (friend-art-upgrade): the stack tops out below 1.25 m, so every underside is hidden; each bezel back lies inside its monitor housing.
+  return cullInvisibleFaces(cullFloorBottoms(parts), partGroupKey)
 }
 
 /** Stroke lettering for the sign. Since task 15.7 the sign shows a textured face; these boxes are the fallback when no canvas exists. */
@@ -1319,7 +1325,8 @@ export function couchParts(box: Aabb): Part[] {
   const pz = frontZ + ((py - frontY) * s - (pd / 2 + COUCH_PILLOW_GAP)) / c
   const px = box.minX + 0.2 + COUCH_PILLOW_GAP + pw / 2
   parts.push(fb('couchPillow', [px, py, pz], COUCH_PILLOW_SIZE, [th, 0, 0]))
-  return parts
+  // Task 1.1 (friend-art-upgrade): the seat, backrest, arms and seat cushions all have their undersides at or below 0.5 m, so those faces are never seen.
+  return cullInvisibleFaces(parts, partGroupKey)
 }
 
 /** Ribbed crate: dark core, two slat rings per level that stick out on all four faces, lid, corner posts. */
@@ -1377,7 +1384,8 @@ export function deskParts(box: Aabb, height: number): Part[] {
   const { cx, cz, w, d } = centre(box)
   const top = height
   const f = box.maxZ
-  return cullFloorBottoms([
+  // Task 1.1 (friend-art-upgrade): the desk top is at 0.9 m or less, so every underside is hidden; the cabinet top and the rear of the front panels lie inside the top slab and the body.
+  return cullInvisibleFaces(cullFloorBottoms([
     wd('woodDark', [cx, (height - 0.06) / 2, cz], [w, height - 0.06, d]),
     wd('wood', [cx, top - 0.03, cz], [w + 0.1, 0.06, d + 0.1]),
     // Front: knee-space recess, drawer bank on the left, cabinet door on the right.
@@ -1430,7 +1438,7 @@ export function deskParts(box: Aabb, height: number): Part[] {
     deskTape([cx - 0.2, top + 0.015, cz + 0.05], [0.19, 0.03, 0.1]),
     deskTape([cx - 0.2, top + 0.045, cz + 0.05], [0.19, 0.03, 0.1]),
     bx('tapeLabel', [cx - 0.2, top + 0.0605, cz + 0.05], [0.1, 0.002, 0.06]),
-  ])
+  ]), partGroupKey)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2002,7 +2010,8 @@ export function trimParts(): Part[] {
       parts.push(bx('skirting', [s.pos[0], SKIRT_H / 2, s.pos[2]], [s.size[0], SKIRT_H, s.size[1]]))
     }
   }
-  return parts
+  // Task 1.1 (friend-art-upgrade): every skirting box stands on the floor (bottom at y = 0), so its -Y face is never seen. The crown trim hangs at the ceiling and is not flush.
+  return cullFloorBottoms(parts)
 }
 
 /** Thickness of door-detail plates: they protrude this far from the frame or wall face they sit on (limit 0.02 m). */

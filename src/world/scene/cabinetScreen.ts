@@ -8,7 +8,7 @@
  */
 import type { ArcadeGameKind, FriendId } from '../worldTypes'
 import { ARCADE_SCREEN_BASE_COLORS, BASE_ARCADE_SCREEN_COLOR, mixHex } from './memoryShift'
-import type { AttractTextureId } from './proceduralTextures'
+import type { AttractTextureId, Ctx2D } from './proceduralTextures'
 
 export interface CabinetScreenState {
   /** True while the haunted flicker/glitch signal runs (animated attract redraws). Never true under reduced motion. */
@@ -64,6 +64,75 @@ export function cabinetScreenBaseColor(game: ArcadeGameKind, textured: boolean, 
   if (textured) return tint
   const flat = ARCADE_SCREEN_BASE_COLORS[game]
   return rescued ? mixHex(flat, tint, 0.3) : flat
+}
+
+/** Diegetic in-scene canvas text, kept in English like every other canvas text in the world (see src/world/README.md). */
+export const RESCUED_BADGE_TEXT = 'RESCUED'
+export const RESCUED_SUBTITLE_TEXT = 'SIGNAL CLEAR'
+
+export interface RescuedOverlayTheme {
+  /** Calm emerald: status bar fill, divider, subtitle. */
+  emerald: string
+  /** Warm gold: badge border, title, bar frame, pips. */
+  gold: string
+  /** Near-black green behind the badge and under the bar. */
+  panel: string
+}
+
+export const RESCUED_OVERLAY_THEME: RescuedOverlayTheme = Object.freeze({ emerald: '#2ecc8f', gold: '#f2c14e', panel: '#06140f' })
+
+/**
+ * Friend-art-upgrade 3.1. Draws the Rescued_Badge on a Cabinet_Screen canvas that already holds the clean attract frame 0:
+ * a framed RESCUED panel with a SIGNAL CLEAR line and a full emerald and gold status bar near the bottom. Pure: only calls the
+ * 2D context, never clears it, uses no randomness, and scales every size by `w / 256` (the screens are 256 x 256).
+ * The caller draws it only on the frozen rescued frame, so there is no per-frame cost.
+ */
+export function drawRescuedOverlay(ctx: Ctx2D, w: number, h: number, theme: RescuedOverlayTheme = RESCUED_OVERLAY_THEME): void {
+  const k = w / 256
+  const fill = (x: number, y: number, rw: number, rh: number, color: string, alpha = 1) => {
+    ctx.globalAlpha = alpha
+    ctx.fillStyle = color
+    ctx.fillRect(x, y, rw, rh)
+  }
+  const stroke = (x: number, y: number, rw: number, rh: number, color: string, lw: number, alpha = 1) => {
+    ctx.globalAlpha = alpha
+    ctx.strokeStyle = color
+    ctx.lineWidth = lw
+    ctx.strokeRect(x, y, rw, rh)
+  }
+  const label = (s: string, x: number, y: number, px: number, color: string, alpha = 1) => {
+    ctx.globalAlpha = alpha
+    ctx.font = `bold ${Math.max(7, Math.round(px))}px monospace`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = color
+    ctx.fillText(s, x, y)
+  }
+  // Badge panel: dark ground, gold frame, thin emerald inner line and four gold corner studs.
+  const px = 28 * k
+  const py = 76 * k
+  const pw = w - 2 * px
+  const ph = 88 * k
+  fill(px, py, pw, ph, theme.panel, 0.9)
+  stroke(px + k, py + k, pw - 2 * k, ph - 2 * k, theme.gold, 2 * k)
+  stroke(px + 6 * k, py + 6 * k, pw - 12 * k, ph - 12 * k, theme.emerald, k, 0.8)
+  for (const [sx, sy] of [[px, py], [px + pw - 6 * k, py], [px, py + ph - 6 * k], [px + pw - 6 * k, py + ph - 6 * k]] as const) fill(sx, sy, 6 * k, 6 * k, theme.gold)
+  // Title with a one-pixel emerald shadow, divider and the status line.
+  label(RESCUED_BADGE_TEXT, w / 2 + 1.5 * k, py + 30 * k + 1.5 * k, 30 * k, theme.emerald, 0.9)
+  label(RESCUED_BADGE_TEXT, w / 2, py + 30 * k, 30 * k, theme.gold)
+  fill(w / 2 - 70 * k, py + 52 * k, 140 * k, k, theme.emerald, 0.9)
+  label(RESCUED_SUBTITLE_TEXT, w / 2, py + 68 * k, 14 * k, theme.emerald)
+  // Calm status bar: dark track, full emerald fill, gold frame, gold pips and a gold end cap.
+  const bx = 20 * k
+  const bw = w - 2 * bx
+  const bh = 12 * k
+  const by = h - 28 * k
+  fill(bx, by, bw, bh, theme.panel, 0.92)
+  fill(bx + 2 * k, by + 2 * k, bw - 4 * k, bh - 4 * k, theme.emerald, 0.95)
+  for (let i = 1; i < 8; i++) fill(bx + (bw * i) / 8, by + 2 * k, k, bh - 4 * k, theme.panel, 0.55)
+  fill(bx + bw - 10 * k, by + 2 * k, 8 * k, bh - 4 * k, theme.gold)
+  stroke(bx, by, bw, bh, theme.gold, k)
+  ctx.globalAlpha = 1
 }
 
 /** Attract textures a rescued friend freezes on the clean frame 0, keyed by texture id. */

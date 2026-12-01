@@ -24,6 +24,7 @@ import {
   SphereGeometry,
 } from 'three'
 import { ROOM } from '../layout/roomLayout'
+import { drawRescuedOverlay } from './cabinetScreen'
 import { ARCADE_SCREEN_BASE_COLORS, BASE_CRT_SCREEN_COLOR, BASE_WALL_COLOR, COUCH_FABRIC_COLORS, CRT_CASING_COLORS, arcadeScreenBaseColor, crtScreenBaseColor } from './memoryShift'
 import {
   ATTRACT_FRAME_DRAWERS,
@@ -766,6 +767,9 @@ export function updateAnimatedAttractTextures(elapsedSec: number, frozen?: Reado
       frozenDrawn.add(id)
       surface.ctx.clearRect(0, 0, surface.width, surface.height)
       ATTRACT_FRAME_DRAWERS[id](surface.ctx, surface.width, surface.height, 0)
+      // Friend-art-upgrade 3.1: the Rescued_Badge is part of the frozen frame, drawn on the same canvas once per rescue. Un-rescuing takes the
+      // animated branch below, which clears the canvas and redraws a full frame, so no badge pixel survives.
+      drawRescuedOverlay(surface.ctx, surface.width, surface.height)
       tex.needsUpdate = true
       continue
     }
@@ -898,6 +902,9 @@ export function ensureSharedTextures(): void {
     if (b.color) mat.color.set(b.color)
     mat.needsUpdate = true
   }
+  // The Character_Atlas is not bound to a shared material: the friend figures own their materials (FriendFigures.tsx) and attach it themselves.
+  // It is created here with the others (last, like in TEXTURE_IDS), so one texture count and one disposal path cover all 33 textures.
+  getSharedTexture('friendAtlas')
 }
 
 /** Number of live (created, not disposed) textures. */

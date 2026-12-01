@@ -164,6 +164,8 @@ export interface FlowStrings {
     close: string;
     power: string;
     noTime: string;
+    /** Polaroid slot captions: rescued friend ("Rescued"/"Rescatada"), photo taken but not rescued, and the empty slot. */
+    slot: { rescuedFeminine: string; rescuedMasculine: string; developed: string; empty: string };
     titles: Record<MemberTitleKey, string>;
     stamps: Record<MemberTitleKey, string>;
   };
@@ -378,6 +380,7 @@ const EN: FlowStrings = {
     close: 'Close card',
     power: '[ POWER \u23fb ]',
     noTime: '--:--',
+    slot: { rescuedFeminine: 'Rescued', rescuedMasculine: 'Rescued', developed: 'Photo taken', empty: 'Empty' },
     titles: {
       'first-friday': 'The One Who Opened the Door',
       'eye-of-the-lens': 'Witness of the Empty Room',
@@ -596,6 +599,7 @@ const ES: FlowStrings = {
     close: 'Cerrar credencial',
     power: '[ POWER \u23fb ]',
     noTime: '--:--',
+    slot: { rescuedFeminine: 'Rescatada', rescuedMasculine: 'Rescatado', developed: 'Foto hecha', empty: 'Vac\u00eda' },
     titles: {
       'first-friday': 'El Que Abri\u00f3 la Puerta',
       'eye-of-the-lens': 'Testigo de la Sala Vac\u00eda',

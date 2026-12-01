@@ -6,6 +6,7 @@ import { CrtCorruptionOverlay } from './CrtCorruptionOverlay';
 import { drawEnding, ENDING_HEIGHT, ENDING_WIDTH } from './endingScenes';
 import { getFlowStrings } from './flowStrings';
 import { MemberCard } from './MemberCard';
+import type { PolaroidSlot } from './polaroidSlots';
 import type { Language } from './preferences';
 import { getUiStrings, type UiStrings } from './strings';
 import type { EndingSceneId, EndingView } from './viewModels';
@@ -28,6 +29,8 @@ export interface EndingScreenProps {
   memberTitleKey: MemberTitleKey | null;
   polaroidCount: number;
   arcadeCount: number;
+  /** Per-slot Polaroid state for the inline member card. Omitted keeps the legacy amber boxes. */
+  polaroidSlots?: readonly PolaroidSlot[];
   playSeconds: number | null;
   /** Powers off the TV from the inline member card (the usual path into a reset). */
   onPower: () => void;
@@ -146,7 +149,7 @@ function EndingRouteEffect({ id, language, reducedDistortion, muted, onComplete 
   );
 }
 
-export function EndingScreen({ language, reducedDistortion, muted = false, endings, chosenId, secretMissing = [], onChosen, memberTitleKey, polaroidCount, arcadeCount, playSeconds, onPower, onRestart }: EndingScreenProps) {
+export function EndingScreen({ language, reducedDistortion, muted = false, endings, chosenId, secretMissing = [], onChosen, memberTitleKey, polaroidCount, arcadeCount, polaroidSlots, playSeconds, onPower, onRestart }: EndingScreenProps) {
   const strings = getUiStrings(language).endings;
   const flow = getFlowStrings(language).endings;
   const headingId = useId();
@@ -216,6 +219,7 @@ export function EndingScreen({ language, reducedDistortion, muted = false, endin
                 titleKey={memberTitleKey}
                 polaroidCount={polaroidCount}
                 arcadeCount={arcadeCount}
+                polaroidSlots={polaroidSlots}
                 playSeconds={playSeconds}
                 onPower={onPower}
               />

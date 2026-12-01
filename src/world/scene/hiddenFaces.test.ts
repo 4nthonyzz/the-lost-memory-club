@@ -10,12 +10,18 @@
 import { describe, expect, it } from 'vitest'
 import { FrontSide, Object3D, Vector3 } from 'three'
 import { ROOM } from '../layout/roomLayout'
-import { PLAYER_RADIUS } from '../logic/constants'
+import { EYE_HEIGHT, PLAYER_RADIUS } from '../logic/constants'
 import {
+  CAMERA_MIN_Y,
   CAMERA_REACH,
+  OPAQUE_OCCLUDER_MATERIALS,
   cameraReach,
   cullBackFacing,
+  cullInvisibleFaces,
+  enclosedFaces,
   isBackFacing,
+  isFaceInsideBox,
+  isUndersideHidden,
   removedFaces,
   sideFaceInWorld,
   type CameraReach,
@@ -38,6 +44,21 @@ import {
   type Part,
 } from './modelDetail'
 import { materials } from './sharedResources'
+import {
+  COMPUTED_DRAW_CALLS,
+  COMPUTED_TRIANGLES,
+  FRIEND_ART_1_1_FACES,
+  FRIEND_ART_1_1_TRIANGLES,
+  SCENE_BASE_TRIANGLES,
+  SCENE_DETAIL_TRIANGLES,
+  SCENE_DRAW_CALLS,
+  SCENE_TRIANGLES,
+  STRICT_RUNTIME_TRIANGLES,
+} from './budgetBaseline'
+import cinematicSource from './EndingCinematic.tsx?raw'
+import rigSource from '../controller/usePlayerRig.ts?raw'
+
+const worldSources = import.meta.glob(['../**/*.ts', '../**/*.tsx', '!../**/*.test.ts', '!../**/*.test.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 const lightingSource = (import.meta.glob('./Lighting.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./Lighting.tsx']
 
@@ -139,6 +160,39 @@ const HIDDEN_FACES_PER_OBJECT: Readonly<Record<string, number>> = {
   conduit: 1,
 }
 
+/**
+ * Task 1.1 of friend-art-upgrade: faces removed because no camera can see them, other than the back-facing side faces above. Undersides (-Y) at or below the lowest
+ * camera height (CAMERA_MIN_Y) and faces completely inside another opaque box of the same object. The floor-flush skirting bottoms of `trim` are `openBottom`, not `hiddenFaces`.
+ */
+const INVISIBLE_FACES_PER_OBJECT: Readonly<Record<string, number>> = {
+  'crt-television': 16,
+  'vcr-deck': 16,
+  'media-console': 12,
+  'reference-monitor': 5,
+  'crt-stack': 9,
+  desk: 20,
+  couch: 7,
+}
+const TRIM_SKIRTING_BOTTOMS = 13
+const INVISIBLE_FACES = Object.values(INVISIBLE_FACES_PER_OBJECT).reduce((a, b) => a + b, 0)
+
+/** True when the box `q` is opaque for a camera outside it: not transparent or additive, full opacity, no alpha test, single front side. */
+const isOpaqueBox = (q: Part): boolean => {
+  const m = materials[q.mat] as unknown as { transparent: boolean; opacity: number; alphaTest: number; side: number; visible: boolean }
+  return isAxisBox(q) && !m.transparent && m.opacity === 1 && m.alphaTest === 0 && m.side === FrontSide && m.visible
+}
+
+/** The opaque box of `parts` that completely contains face `f` of `p` (pushed 0.1 mm outward), or undefined. */
+const enclosingBox = (parts: readonly Part[], p: Part, f: number): Part | undefined => parts.find((q) => q !== p && isOpaqueBox(q) && isFaceInsideBox(p, f, q))
+
+/** Why the removed face `f` of `p` can never be seen: 'back' (side face pointing away from the camera reach), 'under' (underside below the lowest eye) or 'enclosed'. */
+function whyHidden(o: { name: string; parts: Part[] }, p: Part, f: number): 'back' | 'under' | 'enclosed' | 'visible' {
+  if ([0, 1, 4, 5].includes(f) && isBackFacing(p, f, CAMERA_REACH, frameOf(o.name))) return 'back'
+  if (isUndersideHidden(p, f)) return 'under'
+  if (enclosingBox(o.parts, p, f)) return 'enclosed'
+  return 'visible'
+}
+
 /** Opaque surfaces that can stand in front of a back-facing face: the walls, the door frames and the other boxes of the same object. */
 function nearestOpaqueGap(name: string, all: readonly Part[], p: Part, face: number, frame?: PartFrame): number {
   const f = sideFaceInWorld(p, face, frame)!
@@ -166,39 +220,57 @@ function nearestOpaqueGap(name: string, all: readonly Part[], p: Part, face: num
 describe('task 1.1: back-facing face cull of the rescued-friends triangle reclaim', () => {
   const objects = declaredObjects()
 
-  it('budgets: 19,984 triangles (detail 19,622 + base 242 + friend figures 120), 405 draw calls, 32 textures, texture memory under 8 MB, 4 lights, strict runtime count 19,944', () => {
+  it('budgets: 19,962 triangles (detail 19,426 + base 242 + friend figures 294), 408 draw calls, 33 textures, texture memory under 8 MiB, 4 lights, strict runtime count 19,922', () => {
     const report = sceneDetailReport()
-    expect(report.totalTriangles).toBe(19864 + 120) // task 2.1 of rescued-friends adds the three friend figures (3 x 40)
+    expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES) // 19,984 before friend-art-upgrade 1.1 (friends 3 x 40, task 2.1 of rescued-friends); 19,788 before friend-art-upgrade 2.1 (friends 3 x 98 now)
+    expect(report.totalTriangles).toBe(19962)
     expect(report.totalTriangles).toBeLessThanOrEqual(20000)
     expect(report.totalTriangles).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
-    expect(report.detailTriangles).toBe(19622)
-    expect(report.baseTriangles).toBe(242)
-    expect(report.totalTriangles - report.friendTriangles).toBe(19988 - 124) // task 1.1 alone: 19,864
-    expect(strictWorldTriangleCount()).toBe(19824 + 120)
-    expect(report.totalDrawCalls).toBe(402 + 3)
-    expect(report.totalDrawCalls - report.friendDrawCalls).toBeLessThanOrEqual(403) // task 1.1 alone: not above the count before it
+    expect(report.detailTriangles).toBe(SCENE_DETAIL_TRIANGLES)
+    expect(report.detailTriangles).toBe(19426) // 19,622 before friend-art-upgrade 1.1
+    expect(report.baseTriangles).toBe(SCENE_BASE_TRIANGLES)
+    expect(report.totalTriangles - report.friendTriangles).toBe(SCENE_TRIANGLES) // the scene before the friends: 19,668 (19,864 before friend-art-upgrade 1.1)
+    expect(SCENE_TRIANGLES).toBeGreaterThanOrEqual(19650) // requirement 1.2: 19,650 to 19,700 before the friends
+    expect(SCENE_TRIANGLES).toBeLessThanOrEqual(19700)
+    expect(FRIEND_ART_1_1_TRIANGLES).toBe(-196) // requirement 1.1: 180 to 220 triangles reclaimed
+    expect(strictWorldTriangleCount()).toBe(STRICT_RUNTIME_TRIANGLES)
+    expect(report.totalDrawCalls).toBe(COMPUTED_DRAW_CALLS)
+    expect(report.totalDrawCalls - report.friendDrawCalls).toBe(SCENE_DRAW_CALLS) // friend-art-upgrade 1.1 splits no group: 402, as before
     expect(report.totalDrawCalls).toBeLessThanOrEqual(425)
-    expect(report.textureCount).toBe(32)
+    expect(report.totalDrawCalls).toBe(408) // 405 before friend-art-upgrade 2.1: the head of each friend is a second mesh
+    expect(report.textureCount).toBe(33) // 32 + the Character_Atlas
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
     expect(MAX_LIGHTS).toBe(4)
     expect(lightingSource.match(/<pointLight /g)?.length).toBe(3)
     expect(lightingSource.match(/<ambientLight /g)?.length).toBe(1)
   })
 
-  it('removes exactly 56 faces (112 triangles) from the listed objects and nothing from any other object', () => {
-    let total = 0
+  it('removes exactly 56 back-facing faces (112 triangles) and 85 invisible faces (170 triangles) from the listed objects, 13 floor-flush skirting bottoms from the trim, and nothing from any other object', () => {
+    let back = 0
+    let invisible = 0
     for (const o of objects) {
       const n = o.parts.reduce((k, p) => k + (p.hiddenFaces?.length ?? 0), 0)
-      expect(n, o.name).toBe(HIDDEN_FACES_PER_OBJECT[o.name] ?? 0)
-      total += n
+      expect(n, o.name).toBe((HIDDEN_FACES_PER_OBJECT[o.name] ?? 0) + (INVISIBLE_FACES_PER_OBJECT[o.name] ?? 0))
+      back += HIDDEN_FACES_PER_OBJECT[o.name] ?? 0
+      invisible += INVISIBLE_FACES_PER_OBJECT[o.name] ?? 0
     }
-    expect(total).toBe(56)
-    expect(total * 2).toBe(112)
+    expect(back).toBe(56)
+    expect(back * 2).toBe(112)
+    expect(invisible).toBe(INVISIBLE_FACES)
+    expect(invisible).toBe(85)
+    expect(invisible * 2).toBe(170)
+    expect(objects.find((o) => o.name === 'trim')!.parts.filter((p) => p.openBottom).length).toBe(TRIM_SKIRTING_BOTTOMS)
+    // Friend-art-upgrade 1.1 removes 98 faces in all: 85 hidden faces and 13 open bottoms, 196 triangles (requirement 1.1: 180 to 220).
+    expect(invisible + TRIM_SKIRTING_BOTTOMS).toBe(FRIEND_ART_1_1_FACES)
+    expect((invisible + TRIM_SKIRTING_BOTTOMS) * 2).toBe(-FRIEND_ART_1_1_TRIANGLES)
+    expect(-FRIEND_ART_1_1_TRIANGLES).toBeGreaterThanOrEqual(180)
+    expect(-FRIEND_ART_1_1_TRIANGLES).toBeLessThanOrEqual(220)
   })
 
-  it('every removed face is back-facing from the whole camera reach, on an unrotated single-sided opaque-or-blended box', () => {
+  it('every removed face is back-facing from the whole camera reach, below the lowest camera height, or enclosed in an opaque box, on an unrotated single-sided box', () => {
     expect(CAMERA_REACH).toEqual(cameraReach(ROOM.bounds, PLAYER_RADIUS))
     expect(CAMERA_REACH).toEqual({ minX: -4.79, maxX: 9.09, minZ: -3.79, maxZ: 3.79 })
+    const why = { back: 0, under: 0, enclosed: 0 }
     for (const o of objects) {
       const frame = frameOf(o.name)
       for (const p of o.parts) {
@@ -206,14 +278,94 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
           const where = `${o.name} ${p.mat} face ${f} at ${p.pos.join(',')}`
           expect(p.geo, where).toBe('box')
           expect(isAxisBox(p), where).toBe(true)
-          expect([0, 1, 4, 5], where).toContain(f)
           expect(materials[p.mat].side, where).toBe(FrontSide)
-          expect(isBackFacing(p, f, CAMERA_REACH, frame), where).toBe(true)
           // Not already counted as a floor or wall face.
           expect(p.culledFaces ?? [], where).not.toContain(f)
+          const kind = whyHidden(o, p, f)
+          expect(kind, where).not.toBe('visible')
+          if (kind === 'visible') continue
+          why[kind]++
+          if (kind === 'back') {
+            expect([0, 1, 4, 5], where).toContain(f)
+            expect(isBackFacing(p, f, CAMERA_REACH, frame), where).toBe(true)
+          }
         }
       }
     }
+    expect(why).toEqual({ back: 56, under: expect.any(Number), enclosed: expect.any(Number) })
+    expect(why.under + why.enclosed).toBe(INVISIBLE_FACES)
+    console.info(`[friend-art 1.1] hidden faces by reason: ${JSON.stringify(why)}`)
+  })
+
+  it('the lowest camera height is the one the code uses: walking eye 1.6 m plus a jump of 0 to 0.28 m, and the ending cinematic eases down to 1.25 m and no lower', () => {
+    expect(CAMERA_MIN_Y).toBe(1.25)
+    // Walking: camera.position.set(x, EYE_HEIGHT + vertical, z) with vertical clamped to [0, 0.28], so never below EYE_HEIGHT (1.6 m); there is no crouch.
+    expect(rigSource).toMatch(/camera\.position\.set\(pos\.x, EYE_HEIGHT \+ verticalRef\.current, pos\.z\)/)
+    expect(rigSource).toMatch(/Math\.max\(0, Math\.min\(0\.28, verticalRef\.current/)
+    expect(EYE_HEIGHT).toBeGreaterThanOrEqual(CAMERA_MIN_Y)
+    expect(rigSource).not.toMatch(/crouch/i)
+    // Ending: the camera approaches the target y by a fraction per frame, so it stays between 1.6 m and the 1.25 m target.
+    expect(cinematicSource).toMatch(/const target = \{ x: 0, y: 1\.25, z:/)
+    expect(cinematicSource).toMatch(/camera\.position\.y \+= \(target\.y - camera\.position\.y\) \* 0\.035/)
+    // Nothing else in the world module moves the camera.
+    const movers = Object.entries(worldSources)
+      .filter(([, src]) => /\bcamera\.position\.(set|copy|lerp|add|sub|[xyz]\s*[-+*/]?=(?!=))/.test(src))
+      .map(([file]) => file)
+      .sort()
+    expect(movers).toEqual(['../controller/usePlayerRig.ts', './EndingCinematic.tsx'])
+  })
+
+  it('the occluder materials are opaque and single-sided in the real materials', () => {
+    for (const key of OPAQUE_OCCLUDER_MATERIALS) {
+      const m = materials[key as keyof typeof materials] as unknown as { transparent: boolean; opacity: number; alphaTest: number; side: number; visible: boolean }
+      expect(m, key).toBeDefined()
+      expect(m.transparent, key).toBe(false)
+      expect(m.opacity, key).toBe(1)
+      expect(m.alphaTest, key).toBe(0)
+      expect(m.side, key).toBe(FrontSide)
+      expect(m.visible, key).toBe(true)
+    }
+  })
+
+  it('property: from sampled camera positions in the reach (y from the lowest camera height up to a jump), every removed face is back-facing or hidden behind an opaque box the camera is outside of', () => {
+    // Deterministic sampling (no random state): a fixed linear congruential generator.
+    let s = 12345
+    const next = () => {
+      s = (s * 1664525 + 1013904223) % 4294967296
+      return s / 4294967296
+    }
+    const cams = Array.from({ length: 300 }, () => ({
+      x: CAMERA_REACH.minX + next() * (CAMERA_REACH.maxX - CAMERA_REACH.minX),
+      y: CAMERA_MIN_Y + next() * (1.88 - CAMERA_MIN_Y),
+      z: CAMERA_REACH.minZ + next() * (CAMERA_REACH.maxZ - CAMERA_REACH.minZ),
+    }))
+    // The corners of the reach and the lowest height are the extremes of the region: test them too.
+    for (const x of [CAMERA_REACH.minX, CAMERA_REACH.maxX]) for (const z of [CAMERA_REACH.minZ, CAMERA_REACH.maxZ]) for (const y of [CAMERA_MIN_Y, 1.88]) cams.push({ x, y, z })
+    const outside = (b: Box, c: { x: number; y: number; z: number }) => c.x < b.minX || c.x > b.maxX || c.y < b.minY || c.y > b.maxY || c.z < b.minZ || c.z > b.maxZ
+    let frontFacingChecks = 0
+    for (const o of objects) {
+      if (frameOf(o.name)) continue // prop-local frames are covered by the back-facing proof above
+      for (const p of o.parts) {
+        for (const f of p.hiddenFaces ?? []) {
+          const b = localBox(p)
+          const normal: [number, number, number] = [f === 0 ? 1 : f === 1 ? -1 : 0, f === 2 ? 1 : f === 3 ? -1 : 0, f === 4 ? 1 : f === 5 ? -1 : 0]
+          const plane = f === 0 ? b.maxX : f === 1 ? b.minX : f === 2 ? b.maxY : f === 3 ? b.minY : f === 4 ? b.maxZ : b.minZ
+          const axisOf = f >> 1
+          const occ = enclosingBox(o.parts, p, f)
+          for (const c of cams) {
+            const coord = axisOf === 0 ? c.x : axisOf === 1 ? c.y : c.z
+            const front = (coord - plane) * normal[axisOf] > 1e-9
+            if (!front) continue
+            // The camera is on the outward side of the face plane: the face must be buried in an opaque box that the camera is outside of.
+            frontFacingChecks++
+            expect(occ, `${o.name} ${p.mat} face ${f} seen from ${JSON.stringify(c)}`).toBeDefined()
+            expect(outside(localBox(occ!), c), `${o.name} ${p.mat} face ${f}: camera inside the occluder`).toBe(true)
+          }
+        }
+      }
+    }
+    // Faces buried in a box do face the camera in some samples, so the enclosed branch is exercised.
+    expect(frontFacingChecks).toBeGreaterThan(0)
   })
 
   it('every removed face has a wall or another opaque part behind it: 39 of 56 within 1 cm, the other 17 (plinth, shelf corner, archive, arcade, console) within 0.13 m', () => {
@@ -225,6 +377,7 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
       const frame = frameOf(o.name)
       for (const p of o.parts) {
         for (const f of p.hiddenFaces ?? []) {
+          if (whyHidden(o, p, f) !== 'back') continue // undersides and enclosed faces are proven by whyHidden, not by a gap
           const gap = nearestOpaqueGap(o.name, o.parts, p, f, frame)
           gaps.push(`${o.name}/${p.mat}/f${f}=${gap.toFixed(3)}`)
           expect(Number.isFinite(gap), `${o.name} ${p.mat} face ${f} has a wall or part behind it`).toBe(true)
@@ -260,12 +413,13 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
       expect(label[`min${axis}`]).toBeGreaterThan(h[`min${axis}`] + 0.004)
       expect(label[`max${axis}`]).toBeLessThan(h[`max${axis}`] - 0.004)
     }
-    expect(countTriangles(parts)).toBe(178 - 12)
+    // 178 triangles before the label went, 166 after it, minus the 16 hidden faces of friend-art-upgrade 1.1 (32 triangles).
+    expect(countTriangles(parts)).toBe(178 - 12 - INVISIBLE_FACES_PER_OBJECT['vcr-deck'] * 2)
   })
 
   it('the visible (drawn) bounding box of every edited object equals the bounding box of its full, unculled parts', () => {
-    const edited = Object.keys(HIDDEN_FACES_PER_OBJECT)
-    for (const name of [...edited, 'vcr-deck']) {
+    const edited = [...Object.keys(HIDDEN_FACES_PER_OBJECT), ...Object.keys(INVISIBLE_FACES_PER_OBJECT), 'trim']
+    for (const name of [...new Set([...edited, 'vcr-deck'])]) {
       const o = objects.find((q) => q.name === name)!
       const before = drawnBounds(o.parts.map(restored))
       const after = drawnBounds(o.parts)
@@ -359,5 +513,51 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
     expect(isBackFacing(box(-0.2), 4, reach, frame)).toBe(false)
     // A frame that is not a quarter turn is ignored.
     expect(cullBackFacing([box(-0.2)], reach, keyOf, { x: 3.8, z: 0, yaw: 0.4 })[0].hiddenFaces).toBeUndefined()
+  })
+
+  it('isUndersideHidden / isFaceInsideBox / enclosedFaces: decide undersides and buried faces, and ignore rotated parts, non-boxes and faces that touch the outside', () => {
+    const box = (pos: Part['pos'], scale: Part['scale'], mat: Part['mat'] = 'wood', rot?: Part['rot']): Part => ({ geo: 'box', mat, pos, scale, ...(rot ? { rot } : {}) })
+    // Underside: bottom at 1.25 m or below, -Y face only, unrotated boxes only.
+    expect(isUndersideHidden(box([0, 1.05, 0], [1, 0.4, 1]), 3)).toBe(true) // bottom at 0.85
+    expect(isUndersideHidden(box([0, 1.45, 0], [1, 0.4, 1]), 3)).toBe(true) // bottom at exactly 1.25
+    expect(isUndersideHidden(box([0, 1.5, 0], [1, 0.4, 1]), 3)).toBe(false) // bottom at 1.3: a player can look up at it
+    expect(isUndersideHidden(box([0, 0.5, 0], [1, 0.4, 1]), 2)).toBe(false) // the top face is never an underside
+    expect(isUndersideHidden(box([0, 0.5, 0], [1, 0.4, 1], 'wood', [0.2, 0, 0]), 3)).toBe(false)
+    expect(isUndersideHidden({ ...box([0, 0.5, 0], [1, 0.4, 1]), geo: 'cylinderLow' }, 3)).toBe(false)
+    // Buried face: the face pushed 0.1 mm outward must lie inside the other box.
+    const big = box([0, 0.5, 0], [2, 1, 2])
+    const inner = box([0, 0.5, 0], [0.5, 0.5, 0.5])
+    for (const f of [0, 1, 2, 3, 4, 5]) expect(isFaceInsideBox(inner, f, big), `face ${f}`).toBe(true)
+    const touching = box([0, 0.5 + 0.5 - 0.25, 0], [0.5, 0.5, 0.5]) // its top (+Y) lies on the top of `big`: visible
+    expect(isFaceInsideBox(touching, 2, big)).toBe(false)
+    expect(isFaceInsideBox(touching, 3, big)).toBe(true)
+    const wide = box([0, 0.5, 0], [3, 0.5, 0.5]) // sticks out of `big` along x: its +x and -x faces are outside
+    expect(isFaceInsideBox(wide, 0, big)).toBe(false)
+    expect(isFaceInsideBox(wide, 4, big)).toBe(false) // the +z face spans beyond big's x range
+    expect(isFaceInsideBox(inner, 3, { ...big, rot: [0, 0.3, 0] })).toBe(false)
+    // enclosedFaces uses opaque boxes only.
+    expect(enclosedFaces(inner, [big, inner])).toEqual([0, 1, 2, 3, 4, 5])
+    expect(enclosedFaces(inner, [{ ...big, mat: 'hifiDustCover' }, inner])).toEqual([])
+    expect(enclosedFaces(inner, [inner])).toEqual([])
+  })
+
+  it('cullInvisibleFaces: removes a face only when every part of a draw-call group can drop it, never splits a group and keeps positions and sizes', () => {
+    const box = (y: number, mat: Part['mat'], sy = 0.2): Part => ({ geo: 'box', mat, pos: [0, y, 0], scale: [0.4, sy, 0.4] })
+    const keyOf = (p: Part) => `${p.geo}|${p.mat}`
+    // Three woodDark boxes: two low (bottoms at 0.4 and 0.9) and one high (bottom at 1.4). The group keeps its bottoms, so nothing changes.
+    const mixed = [box(0.5, 'woodDark'), box(1.0, 'woodDark'), box(1.5, 'woodDark')]
+    const none = cullInvisibleFaces(mixed, keyOf)
+    expect(none.map((p) => p.hiddenFaces)).toEqual([undefined, undefined, undefined])
+    expect(none).toEqual(mixed)
+    // Without the high one both low boxes lose the -Y face together.
+    const low = cullInvisibleFaces(mixed.slice(0, 2), keyOf)
+    expect(low.map((p) => p.hiddenFaces)).toEqual([[3], [3]])
+    expect(new Set(low.map(keyOf)).size).toBe(1)
+    for (let i = 0; i < low.length; i++) {
+      expect(low[i].pos).toBe(mixed[i].pos)
+      expect(low[i].scale).toBe(mixed[i].scale)
+    }
+    // A face that is already removed is not added again; an already open bottom stays the only removal.
+    expect(cullInvisibleFaces([{ ...box(0.5, 'wood'), openBottom: true }], keyOf)[0].hiddenFaces).toBeUndefined()
   })
 })

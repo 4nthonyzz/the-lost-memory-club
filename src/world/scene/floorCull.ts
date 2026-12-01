@@ -197,6 +197,99 @@ export function backFacingFaces(p: Part, reach: CameraReach, frame?: PartFrame):
   return [0, 1, 4, 5].filter((f) => !have.has(f) && isBackFacing(p, f, reach, frame))
 }
 
+// ---------------------------------------------------------------------------------------------
+// Undersides and enclosed faces (task 1.1 of friend-art-upgrade)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Lowest height the camera ever has. While walking the eye is EYE_HEIGHT (1.6 m) plus a jump of 0 to 0.28 m, so never below 1.6 m. The ending
+ * cinematic (EndingCinematic.tsx) eases the camera from there toward y = 1.25 and never goes lower. A test reads both sources, so this constant
+ * cannot drift from them. There is no crouch.
+ */
+export const CAMERA_MIN_Y = 1.25
+
+/**
+ * Materials that are opaque (not transparent, not additive, opacity 1) and single-sided, so a box of one of them hides everything inside it from
+ * a camera outside. A test checks each entry against the real `materials`. Only boxes of these materials count as occluders of an enclosed face.
+ */
+export const OPAQUE_OCCLUDER_MATERIALS: ReadonlySet<string> = new Set([
+  'crtCasing',
+  'casingDark',
+  'bezel',
+  'metal',
+  'wood',
+  'woodDark',
+  'vcrDeck',
+  'tapeBlack',
+  'armchairBody',
+  'armchairCushion',
+  'couchBody',
+  'couchCushion',
+])
+
+const isAxisBox = (p: Part): boolean => p.geo === 'box' && !(p.rot && p.rot.some((a) => Math.abs(a) > 1e-9))
+
+/** True for the -Y face of an unrotated box whose bottom plane is at or below the lowest camera height: the camera is always above it, so it is back-facing. */
+export function isUndersideHidden(p: Part, face: number): boolean {
+  return face === BOX_FACES.ny && isAxisBox(p) && p.pos[1] - p.scale[1] / 2 <= CAMERA_MIN_Y + 1e-9
+}
+
+/** True when the face of `p`, pushed 0.1 mm along its outward normal, lies completely inside the closed box `q` (both unrotated boxes in one frame). */
+export function isFaceInsideBox(p: Part, face: number, q: Part, depth = 1e-4): boolean {
+  if (!isAxisBox(p) || !isAxisBox(q)) return false
+  const e = 1e-9
+  const axis = face >> 1
+  const out = face % 2 === 0 ? 1 : -1
+  for (let a = 0; a < 3; a++) {
+    // On its own axis the face is a single plane (pushed out by `depth`); on the two other axes it spans the whole part.
+    let lo = p.pos[a] - p.scale[a] / 2
+    let hi = p.pos[a] + p.scale[a] / 2
+    if (a === axis) lo = hi = out > 0 ? hi + depth : lo - depth
+    if (lo < q.pos[a] - q.scale[a] / 2 - e || hi > q.pos[a] + q.scale[a] / 2 + e) return false
+  }
+  return true
+}
+
+/** Face indices (0 to 5) of the box `p` that lie completely inside one opaque box of `others` (a different part). */
+export function enclosedFaces(p: Part, others: readonly Part[]): number[] {
+  if (!isAxisBox(p)) return []
+  const occluders = others.filter((q) => q !== p && isAxisBox(q) && OPAQUE_OCCLUDER_MATERIALS.has(q.mat))
+  return [0, 1, 2, 3, 4, 5].filter((f) => occluders.some((q) => isFaceInsideBox(p, f, q)))
+}
+
+/** Faces of `p` that no camera can see, other than the side faces handled by `backFacingFaces`: undersides above the floor and enclosed faces. Not counting removed faces. */
+export function invisibleFaces(p: Part, others: readonly Part[]): number[] {
+  const have = new Set(removedFaces(p))
+  const enclosed = new Set(enclosedFaces(p, others))
+  return [0, 1, 2, 3, 4, 5].filter((f) => !have.has(f) && (isUndersideHidden(p, f) || enclosed.has(f)))
+}
+
+/**
+ * Removes the undersides (at or below `CAMERA_MIN_Y`) and the faces enclosed in another opaque box of `parts`, without splitting any draw-call
+ * group: like `cullBackFacing`, a face is removed only when it is removable on every part of the group (`keyOf`), so every part of the group ends
+ * up with the same removed set.
+ */
+export function cullInvisibleFaces(parts: readonly Part[], keyOf: (p: Part) => string): Part[] {
+  const byKey = new Map<string, number[]>()
+  parts.forEach((p, i) => {
+    const key = keyOf(p)
+    byKey.set(key, [...(byKey.get(key) ?? []), i])
+  })
+  const extra = new Map<number, number[]>()
+  for (const idx of byKey.values()) {
+    let common: number[] | null = null
+    for (const i of idx) {
+      const own = invisibleFaces(parts[i], parts)
+      common = common === null ? own : common.filter((f) => own.includes(f))
+    }
+    if (common && common.length) for (const i of idx) extra.set(i, common)
+  }
+  return parts.map((p, i) => {
+    const add = extra.get(i)
+    return add ? { ...p, hiddenFaces: [...new Set([...(p.hiddenFaces ?? []), ...add])].sort((a, b) => a - b) } : p
+  })
+}
+
 /**
  * Removes the back-facing side faces of `parts` without splitting any draw-call group. `keyOf` is the draw-call group key of a part (partGroupKey):
  * the parts that share a key currently share a mesh, so a face is removed only when it is back-facing on every part of that key. Every part of the

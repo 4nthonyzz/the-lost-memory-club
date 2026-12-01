@@ -22,6 +22,7 @@ import {
   canCollectTape,
   canUnlockArcade,
   isSecretEndingEligible,
+  isTapePhotoCaptured,
   memberTitleKey,
   runSeconds,
   secretRequirementsMissing,
@@ -57,6 +58,7 @@ import { ArcadeCabinets } from './ui/ArcadeCabinets';
 import { CabinetMenu } from './ui/CabinetMenu';
 import { CrtShutdown } from './ui/CrtShutdown';
 import { EndingScreen } from './ui/EndingScreen';
+import { derivePolaroidSlots } from './ui/polaroidSlots';
 import { arcadeAwakenedNotice, arcadeKindForGame, friendForGame, cabinetLabel, cabinetName, cabinetStatusLabel, formatSecretRequirement, getFlowStrings } from './ui/flowStrings';
 import { IntroSequence, type IntroPhaseIndex } from './ui/IntroSequence';
 import { InventoryStrip } from './ui/InventoryStrip';
@@ -198,6 +200,16 @@ export function App() {
   const cabinetStatusLines = useMemo(() => Object.fromEntries(rescueStatuses.map((rescue) => [rescue.gameId, cabinetStatusLabel(rescue, language)])), [state, language]);
   // Memoized like cabinetStatusLines: derived only from completedArcades, so the object keeps its identity until an arcade is won.
   const rescuedFriends = useMemo(() => deriveRescuedFlags(state.completedArcades), [state.completedArcades]);
+  // Slot N = friend N = tape N (ACT_LINKS order): portrait when rescued, developed photo when only the Polaroid exists.
+  const polaroidSlots = useMemo(
+    () =>
+      derivePolaroidSlots(rescuedFriends, {
+        maya: isTapePhotoCaptured(state, ACT_LINKS[0]!.tapeId),
+        leo: isTapePhotoCaptured(state, ACT_LINKS[1]!.tapeId),
+        sam: isTapePhotoCaptured(state, ACT_LINKS[2]!.tapeId),
+      }),
+    [rescuedFriends, state.capturedPhotos],
+  );
   const worldHudStrings = useMemo(() => ({ ...flow.hud, language }), [flow, language]);
   const availableWorldTapes = ACT_LINKS.filter((link) => canCollectTape(state, link.tapeId)).map((link) => link.tapeId);
   const availableWorldBox = canCollectSecretBox(state);
@@ -965,6 +977,7 @@ export function App() {
                 memberTitleKey={memberTitle}
                 polaroidCount={state.capturedPhotos.length}
                 arcadeCount={state.completedArcades.length}
+                polaroidSlots={polaroidSlots}
                 playSeconds={playSeconds}
                 onPower={handlePowerOff}
                 onRestart={() => {
@@ -979,6 +992,7 @@ export function App() {
                 titleKey={memberTitle}
                 polaroidCount={state.capturedPhotos.length}
                 arcadeCount={state.completedArcades.length}
+                polaroidSlots={polaroidSlots}
                 playSeconds={playSeconds}
                 onPower={handlePowerOff}
                 onClose={closePanel}
@@ -1003,6 +1017,7 @@ export function App() {
           memberTitleKey={memberTitle}
           polaroidCount={state.capturedPhotos.length}
           arcadeCount={state.completedArcades.length}
+          polaroidSlots={polaroidSlots}
           playSeconds={playSeconds}
           onPower={handlePowerOff}
           onRestart={() => {

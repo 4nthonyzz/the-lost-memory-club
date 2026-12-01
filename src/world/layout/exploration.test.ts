@@ -1,6 +1,6 @@
 // movement-feel-attract 1.1 (Properties 1 and 2): frame-by-frame `stepPlayer` sweeps over the whole walkable area of both rooms.
 // Every sweep collects its findings and asserts once at the end. Tag format: Feature: movement-feel-attract, Property N.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { overlapsAny } from '../logic/collision';
 import { PLAYER_RADIUS } from '../logic/constants';
 import type { Aabb, Vec2 } from '../worldTypes';
@@ -21,6 +21,8 @@ const WORLD: SweepWorld = { colliders: COLLIDERS, bounds: ROOM.bounds, radius: P
 const FRAMES = 36;
 // Heavy sweeps take 10-20 s under full-suite load; 120 s keeps a wide margin on slow machines.
 const SWEEP_TIMEOUT_MS = 120_000;
+// The reachability and doorway tests (no explicit timeout) run the same grids, so they get the same margin.
+vi.setConfig({ testTimeout: SWEEP_TIMEOUT_MS });
 
 /** Free floor of the two rooms: the main room (x <= 5) and the Arcade_Area behind it (|z| <= 2). The rest of the bounds rectangle is solid wall and outside void. */
 const inRooms = (c: Vec2) => c.x <= 5 + 1e-9 || (c.z >= -2 && c.z <= 2);

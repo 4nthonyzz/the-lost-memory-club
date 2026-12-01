@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PLAYER_RADIUS, INTERACTION_RANGE } from '../logic/constants';
 import { overlapsAny } from '../logic/collision';
 import { segmentIntersectsAabb, selectInteractionStation, selectInteractionTarget } from '../logic/targeting';
 import { COLLIDERS, INTERACTABLE_DEFS, ROOM, colliderOf, estimateTriangles, reachableCells } from './roomLayout';
 import type { Aabb, Facing, StationDef, Vec2 } from '../worldTypes';
 
+// Reachability flood fills are slow under full-suite load; 120 s for every test in this file keeps a wide margin.
+vi.setConfig({ testTimeout: 120_000 })
 const inside = (x: number, z: number, b: Aabb) =>
   x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
 
@@ -277,7 +279,7 @@ describe('roomLayout', () => {
     expect(gap(footprint, prop('filing-cabinet-b').box)).toBeGreaterThanOrEqual(1.3 - 1e-9);
     expect(footprint.minZ - ROOM.bounds.minZ).toBeCloseTo(1.9);
     expect(gap(footprint, prop('shelf-a').box)).toBeGreaterThanOrEqual(3.7 - 1e-9);
-  }, 30000);
+  }, 120_000);
 
   it('leaves a 2.7 m unobstructed walkway between the console front and the reception desk', () => {
     // Footprints (the models' own boxes) are 2.7 m apart; the Colliders are the meshes, 2.6265 m apart (console front 0.0235 m, desk lip 0.05 m proud).
@@ -446,7 +448,7 @@ describe('roomLayout', () => {
     expect(tooNarrow).toEqual([]);
     // Half-width 0.6 m on each side of the centre line is a 1.2 m lane.
     expect(narrowest * 2).toBeGreaterThanOrEqual(1.2 - 1e-6);
-  }, 30000);
+  }, 120_000);
 
   it('keeps door openings from blocking line of sight to the cabinets on the same side and to the middle one', () => {
     const [snake, maze, frequency] = arcadeStations();

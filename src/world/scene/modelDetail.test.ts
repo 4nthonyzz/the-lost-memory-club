@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Box3, Euler, Matrix3, Matrix4, Mesh, Object3D, Vector3 } from 'three'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
 import { COLLIDERS, INTERACTABLE_DEFS, MANUAL_PLACEMENT, ROOM, STATION_DEFS, colliderOf } from '../layout/roomLayout'
+import { COMPUTED_DRAW_CALLS, COMPUTED_TRIANGLES, FRIEND_ART_1_1_TRIANGLES, SCENE_BASE_TRIANGLES, SCENE_DETAIL_TRIANGLES, STRICT_RUNTIME_TRIANGLES } from './budgetBaseline'
 import { crtScreenPlacement } from './Effects'
 import { ARCADE_LIGHT_DISTANCE, ARCADE_LIGHT_POSITION, CRT_LIGHT_POSITION, M3_LIGHT_COUNT, WEST_LIGHT_POSITION } from './Lighting'
 import {
@@ -167,8 +168,18 @@ const TASK_1_1_TRIANGLES = -(TASK_1_1_HIDDEN_FACES * 2 + TASK_1_1_VCR_LABEL)
 /**
  * Task 2.1 of rescued-friends: three voxel friend figures counted in their worst case (all shown): 3 x 40 = +120 triangles and +3 draw calls
  * (19,864 -> 19,984 triangles, strict runtime count 19,824 -> 19,944, draw calls 402 -> 405). Not part of `detailTriangles` (19,622) or the base room (242).
+ * Task 2.1 of friend-art-upgrade replaces them by textured voxel characters of 98 triangles each: 3 x 98 = +294 triangles and +6 draw calls (two meshes per
+ * figure), so this constant is now 294 (the figures cost 174 more than the first version; draw calls 402 -> 408).
  */
-const TASK_2_1_TRIANGLES = 120
+const TASK_2_1_TRIANGLES = 294
+/** Task 2.1 of friend-art-upgrade: the Character_Atlas, 256 x 128 nearest (no mipmaps), RGBA8: 131,072 bytes (the 33rd texture, 0.125 MiB). */
+const TASK_2_1_ATLAS_BYTES = 256 * 128 * 4
+/**
+ * Task 1.1 of friend-art-upgrade: 98 invisible faces (undersides at or below the lowest camera height, faces enclosed in an opaque part, floor-flush skirting
+ * bottoms) are no longer drawn: -196 triangles (19,864 -> 19,668 before the friends, 19,984 -> 19,788 computed, strict runtime 19,944 -> 19,748). Draw calls unchanged.
+ * Every budget chain below that adds the older task deltas adds this one as well.
+ */
+const TASK_1_1_FRIEND_ART = FRIEND_ART_1_1_TRIANGLES
 /** The record-player object of the report is built with its world placement, so its 1,250 triangles lose the 6 back-facing faces (1,238). */
 const TASK_1_1_CONSOLE_FACES = 6
 const TASK_35_1_CONSOLE_PLACED = TASK_35_1_CONSOLE - TASK_1_1_CONSOLE_FACES * 2
@@ -212,8 +223,9 @@ describe('scene detail budget', () => {
   })
 
   it('includes the visible physical tape and FOR J. JSX meshes in the strict runtime budget', () => {
-    expect(strictWorldTriangleCount()).toBe(19948 + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
-    expect(strictWorldTriangleCount()).toBe(19944) // 19,824 before task 2.1 of rescued-friends
+    expect(strictWorldTriangleCount()).toBe(19948 + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
+    expect(strictWorldTriangleCount()).toBe(STRICT_RUNTIME_TRIANGLES) // 19,944 before friend-art-upgrade 1.1, 19,824 before task 2.1 of rescued-friends
+    expect(STRICT_RUNTIME_TRIANGLES).toBe(19922)
     expect(strictWorldTriangleCount()).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
   })
 
@@ -1181,7 +1193,7 @@ describe('wall, corner and ceiling dressing (task 18.3)', () => {
           `texture memory ${(report.textureMemoryBytes / 1048576).toFixed(3)} MiB`,
       )
       expect(M3_LIGHT_COUNT).toBe(4)
-      expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.55 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+      expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.55 * 1048576 + TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES)
       expect(report.textureMemoryBytes).toBeLessThanOrEqual(TEXTURE_MEMORY_BUDGET_BYTES)
     })
 
@@ -1328,10 +1340,10 @@ describe('wall, corner and ceiling dressing (task 18.3)', () => {
       const report = sceneDetailReport()
       console.info(`[30.1] triangles ${report.totalTriangles} (delta ${TASK_30_1_TRIANGLES} from 19116)`)
       expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
-      expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+      expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
       expect(M3_LIGHT_COUNT).toBe(4)
-      expect(report.textureCount).toBe(32)
-      expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
+      expect(report.textureCount).toBe(33)
+      expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.828, 3) // 7.703 MiB before the 0.125 MiB Character_Atlas of friend-art-upgrade 2.1
     })
 
     it('task 24.1: ON shades are emissive with the exact colours and intensities, OFF shades are dark with emissiveIntensity 0', () => {
@@ -1389,9 +1401,9 @@ describe('wall, corner and ceiling dressing (task 18.3)', () => {
       const report = sceneDetailReport()
       expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
       expect(report.totalTriangles - 19042).toBeLessThanOrEqual(82 + TASK_26_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES) // 25.1 adds 18 (caps +16, liner +2); 25.2 adds 6 (three glow decals)
-      expect(report.totalTriangles - 19042).toBe(82 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
-      expect(report.textureCount).toBe(32)
-      expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.537 + TASK_27_1_TEXTURE_BYTES / 1048576, 2) // 7.521 + coneFalloff 0.016
+      expect(report.totalTriangles - 19042).toBe(82 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
+      expect(report.textureCount).toBe(33)
+      expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.537 + TASK_27_1_TEXTURE_BYTES / 1048576 + TASK_2_1_ATLAS_BYTES / 1048576, 2) // 7.521 + coneFalloff 0.016
       expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
       expect(M3_LIGHT_COUNT).toBe(4)
       console.info(
@@ -1564,7 +1576,7 @@ describe('wall, corner and ceiling dressing (task 18.3)', () => {
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(TEXTURE_MEMORY_BUDGET_BYTES)
     // 21 textures after 18.3; task 20.2 removed four (arcadeScreen, marquee, outOfOrder, deck) and added six; task 21.1 added couchFabric.
     // Task 21.2 adds crtCasing and crtGlass; 22.1 adds vcrDeck and vhsShell, 22.2 adds metalCabinet (A) and deskDetail (B).
-    expect(report.textureCount).toBe(32)
+    expect(report.textureCount).toBe(33)
     for (const name of ['conduit', 'ventilation', 'cable-loops', 'corner-posts', 'wall-clock', 'desk-lamp-left', 'desk-lamp-right']) {
       expect(report.objects.map((o) => o.name)).toContain(name)
     }
@@ -1600,7 +1612,7 @@ describe('task 19.2: texture headroom and craftsmanship', () => {
     // 7.0 MB after 19.2; task 21.1 adds couchFabric (0.33 MB), so the headroom check is now 7.5 MB (budget stays 8 MB).
     // Task 21.2 adds crtCasing (0.33 MB) and crtGlass (0.25 MB): the headroom check was 7.7 MB.
     // Task 22.1 shrinks corkBoard to 256x256 (-1.00 MB) and adds vcrDeck and vhsShell (+0.25 MB): now 7.0 MB.
-    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.7 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.7 * 1048576 + TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES)
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(report.totalDrawCalls).toBeLessThan(DRAW_CALL_CAP)
     expect(report.textureCount).toBe(TEXTURE_IDS.length)
@@ -1852,8 +1864,8 @@ describe('task 20.2: attract screen and marquee textures on the cabinets', () =>
     setCanvasFactory(() => fakeCanvas())
     ensureSharedTextures()
     // 23 after task 20.2, plus couchFabric (21.1), crtCasing and crtGlass (21.2).
-    expect(liveTextureCount()).toBe(32)
-    expect(TEXTURE_IDS).toHaveLength(32)
+    expect(liveTextureCount()).toBe(33)
+    expect(TEXTURE_IDS).toHaveLength(33)
     const total = totalTextureMemoryBytes()
     const perTexture = TEXTURE_IDS.map((id) => `${id} ${TEXTURE_SPECS[id].width}x${TEXTURE_SPECS[id].height}=${(textureMemoryBytes(TEXTURE_SPECS[id]) / 1048576).toFixed(3)}MB`)
     const report = sceneDetailReport()
@@ -1973,7 +1985,10 @@ describe('task 21.1: couch pillow, cushion faces and upholstery texture', () => 
   })
 
   it('stays inside its footprint, adds no collider and does not grow the triangle count', () => {
-    const tri = parts().reduce((n, p) => n + GEOMETRY_TRIANGLES[p.geo], 0)
+    // Friend-art-upgrade 1.1: the 7 hidden undersides (2 triangles each) are not drawn, so the count is the parts' full triangles minus 14 (388 -> 374).
+    const full = parts().reduce((n, p) => n + GEOMETRY_TRIANGLES[p.geo], 0)
+    const tri = parts().reduce((n, p) => n + partTriangles(p), 0)
+    expect(full - tri).toBe(14)
     const report = sceneDetailReport()
     const obj = report.objects.find((o) => o.name === 'couch')!
     console.info(`[21.1] couch triangles: ${tri} (before 412), total ${report.totalTriangles}, textures ${report.textureCount}, texture memory ${(report.textureMemoryBytes / 1048576).toFixed(2)} MB`)
@@ -2082,7 +2097,7 @@ describe('task 21.2: CRT casing texture and glass screen', () => {
     // 9 boxes (3 casing, 4 bezel, grille, badge bar), 1 plane, 6 low cylinders (2 knobs, LED, 3 antenna parts), unchanged by 21.2.
     expect(tris).toBe(9 * 12 + 2 + 6 * 32)
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
-    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.7 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.7 * 1048576 + TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(TEXTURE_MEMORY_BUDGET_BYTES)
     expect(M3_LIGHT_COUNT).toBe(4)
   })
@@ -2138,7 +2153,7 @@ describe('task 21.2: CRT casing texture and glass screen', () => {
   it('the two new textures cost 0.33 MB and at most 0.25 MB', () => {
     expect(textureMemoryBytes(TEXTURE_SPECS.crtCasing)).toBeLessThanOrEqual(0.34 * 1048576)
     expect(textureMemoryBytes(TEXTURE_SPECS.crtGlass)).toBeLessThanOrEqual(0.25 * 1048576)
-    expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(7.7 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+    expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(7.7 * 1048576 + TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES)
   })
 })
 
@@ -2203,7 +2218,7 @@ describe('task 22.1: media island, armchair and VHS shells', () => {
     // Task 23.1 replaced the two old desk lamps (470 triangles) with two new ones (352): -118.
     // Task 23.2 replaced 7 ordinary books on shelf-b (-84) with 3 manuals and 3 spine bands (+72): -12.
     // Task 24.1: two lamp cones (+48) and five ceiling bloom strips (+10) = +58.
-    expect(report.totalTriangles).toBe(19128 - 72 + 116 - 118 - 12 + 58 + 18 + 6 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES) // 27.1: -36 (three cream manual band boxes) // 25.1: +16 brass caps, +2 liner; 25.2: +6 floor glow decals; 26.1: +64 coffee discs
+    expect(report.totalTriangles).toBe(19128 - 72 + 116 - 118 - 12 + 58 + 18 + 6 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES) // 27.1: -36 (three cream manual band boxes) // 25.1: +16 brass caps, +2 liner; 25.2: +6 floor glow decals; 26.1: +64 coffee discs
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
   })
 
@@ -2281,8 +2296,8 @@ describe('task 22.1: media island, armchair and VHS shells', () => {
       `[22.1] computed triangles ${report.totalTriangles}, draw-call estimate ${report.totalDrawCalls}, textures ${report.textureCount}, ` +
         `texture memory estimate ${(report.textureMemoryBytes / 1048576).toFixed(3)} MB (computed, not runtime-measured): ${perTexture.join(', ')}`,
     )
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.7 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.7 * 1048576 + TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(TEXTURE_MEMORY_BUDGET_BYTES)
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(M3_LIGHT_COUNT).toBeLessThanOrEqual(MAX_LIGHTS)
@@ -2401,8 +2416,8 @@ describe('task 22.2 (part A): metalCabinet, cardboard crate and CRT stack casing
     )
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(report.totalTriangles - 19128).toBeLessThanOrEqual(60 + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.55 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.55 * 1048576 + TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(TEXTURE_MEMORY_BUDGET_BYTES)
     expect(M3_LIGHT_COUNT).toBe(4)
   })
@@ -2538,9 +2553,9 @@ describe('task 22.2 (part B): desk clutter and east doorway detail', () => {
     )
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(report.totalTriangles - 19056).toBeLessThanOrEqual(120 + TASK_26_1_TRIANGLES + TASK_35_1_TRIANGLES)
-    expect(report.textureCount).toBe(32)
+    expect(report.textureCount).toBe(33)
     // Task 23.1: lampGlow 64 -> 128 px adds 0.062 MiB (7.459 -> 7.521 MiB), so the cap is 7.55 MiB.
-    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.55 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.55 * 1048576 + TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(TEXTURE_MEMORY_BUDGET_BYTES)
     expect(M3_LIGHT_COUNT).toBe(4)
   })
@@ -2713,16 +2728,16 @@ describe('task 25.1: lamp craft, soft cones, richer pools, notebook move', () =>
     const report = sceneDetailReport()
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(report.totalTriangles - 19100).toBeLessThanOrEqual(24 + TASK_26_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES) // 25.2 adds 6 more
-    expect(report.totalTriangles - 19100).toBe(24 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles - 19100).toBe(24 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.6 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.6 * 1048576 + TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
     expect(textureMemoryBytes(TEXTURE_SPECS.coneFalloff) / 1048576).toBeCloseTo(0.016, 3)
     setCanvasFactory(() => fakeCanvas())
     ensureSharedTextures()
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
     const spies = TEXTURE_IDS.map((id) => vi.spyOn(getSharedTexture(id)!, 'dispose'))
     disposeSharedResources()
     disposeSharedResources()
@@ -2791,15 +2806,15 @@ describe('task 25.2 arcade floor glow decals', () => {
     const report = sceneDetailReport()
     expect(report.objects.map((o) => o.name)).toContain('arcade-floor-glow')
     expect(report.objects.find((o) => o.name === 'arcade-floor-glow')!.triangles).toBe(6)
-    expect(report.totalTriangles).toBe(19118 + 6 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19118 + 6 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(M3_LIGHT_COUNT).toBe(4)
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.537 + TASK_27_1_TEXTURE_BYTES / 1048576, 2)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.537 + TASK_27_1_TEXTURE_BYTES / 1048576 + TASK_2_1_ATLAS_BYTES / 1048576, 2)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
     setCanvasFactory(() => fakeCanvas())
     ensureSharedTextures()
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
     const spies = TEXTURE_IDS.map((id) => vi.spyOn(getSharedTexture(id)!, 'dispose'))
     disposeSharedResources()
     disposeSharedResources()
@@ -2824,7 +2839,7 @@ describe('task 26.1: anisotropy, VCR chassis and mug detail', () => {
   it('every shared CanvasTexture has anisotropy 4 and all 32 are disposed exactly once (twice-safe)', () => {
     setCanvasFactory(() => fakeCanvas())
     ensureSharedTextures()
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
     for (const id of TEXTURE_IDS) expect(getSharedTexture(id)!.anisotropy, id).toBe(4)
     const spies = TEXTURE_IDS.map((id) => vi.spyOn(getSharedTexture(id)!, 'dispose'))
     disposeSharedResources()
@@ -2862,9 +2877,9 @@ describe('task 26.1: anisotropy, VCR chassis and mug detail', () => {
   it('keeps the budgets: at most the 20,000 cap triangles (computed), 4 lights, 32 textures within 7.85 MB', () => {
     const report = sceneDetailReport()
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
-    expect(report.totalTriangles - 19124).toBe(TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles - 19124).toBe(TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
-    expect(report.textureCount).toBe(32)
+    expect(report.textureCount).toBe(33)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.85 * 1048576)
   })
 })
@@ -3047,19 +3062,19 @@ describe('task 27.1: cabinet front detail and manual spines (cabinetAndManualDet
     const report = sceneDetailReport()
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     expect(report.totalTriangles - 19188).toBeLessThanOrEqual(TASK_30_1_TRIANGLES + TASK_35_1_TRIANGLES)
-    expect(report.totalTriangles - 19188).toBe(TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles - 19188).toBe(TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
-    expect(report.textureCount).toBe(32)
+    expect(report.textureCount).toBe(33)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.85 * 1048576)
-    expect(totalTextureMemoryBytes() - 7.537 * 1048576).toBeCloseTo(TASK_27_1_TEXTURE_BYTES, -4)
+    expect(totalTextureMemoryBytes() - 7.537 * 1048576).toBeCloseTo(TASK_27_1_TEXTURE_BYTES + TASK_2_1_ATLAS_BYTES, -4)
     expect(report.totalDrawCalls).toBeLessThan(DRAW_CALL_CAP)
   })
 
   it('every one of the 32 textures has anisotropy 4 and is disposed exactly once, twice-safe', () => {
     setCanvasFactory(() => fakeCanvas())
     ensureSharedTextures()
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
     expect(TEXTURE_IDS).toContain('cabinetAndManualDetail')
     for (const id of TEXTURE_IDS) expect(getSharedTexture(id)!.anisotropy, id).toBe(4)
     const spies = TEXTURE_IDS.map((id) => vi.spyOn(getSharedTexture(id)!, 'dispose'))
@@ -3221,15 +3236,15 @@ describe('task 28.2: protruding manual volumes with spine and cover art', () => 
     expect(BEFORE_28_2).toBe(19152)
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     // The manuals add no triangles; the wider volumes displace three ordinary books, so the total can only go down.
-    expect(report.totalTriangles - BEFORE_28_2).toBe(TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles - BEFORE_28_2).toBe(TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(report.totalTriangles - BEFORE_28_2).toBeLessThanOrEqual(TASK_30_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
-    expect(report.textureCount).toBe(32)
+    expect(report.textureCount).toBe(33)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.85 * 1048576)
     expect(TEXTURE_SPECS.cabinetAndManualDetail).toMatchObject({ width: 256, height: 128 })
     expect(textureMemoryBytes(TEXTURE_SPECS.cabinetAndManualDetail)).toBe(TASK_27_1_TEXTURE_BYTES)
-    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
+    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.828, 3) // 7.703 MiB before the 0.125 MiB Character_Atlas of friend-art-upgrade 2.1
     console.info(`[28.2] triangles ${report.totalTriangles} (delta ${report.totalTriangles - BEFORE_28_2}), textures ${report.textureCount}, texture memory ${(report.textureMemoryBytes / 1048576).toFixed(3)} MiB (computed)`)
   })
 
@@ -3311,9 +3326,9 @@ describe('task 29.2: animated attract screens in the shared resources', () => {
   it('keeps the budgets: 32 textures, 7.703 MiB, 19,116 triangles, 4 lights, and every texture disposed exactly once', async () => {
     const { updateAnimatedAttractTextures } = await import('./sharedResources')
     const report = sceneDetailReport()
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
-    expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.828, 3) // 7.703 MiB before the 0.125 MiB Character_Atlas of friend-art-upgrade 2.1
+    expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     expect(M3_LIGHT_COUNT).toBe(4)
     setCanvasFactory(() => fakeCanvas())
@@ -3534,16 +3549,16 @@ describe('task 31.2: desk cassette and ceiling fixture texture polish', () => {
 
   it('budgets: triangles unchanged at 19,154 (at most the 20,000 cap), 4 lights, 32 textures, 7.703 MiB, every texture and cached geometry disposed once', () => {
     const report = sceneDetailReport()
-    expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
-    expect(report.totalTriangles).toBe(19154 + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19154 + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.828, 3) // 7.703 MiB before the 0.125 MiB Character_Atlas of friend-art-upgrade 2.1
     setCanvasFactory(() => fakeCanvas())
     ensureSharedTextures()
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
     const geos = [
       ...cassettes().map((p) => cassetteBoxGeometry(p.scale[0], p.scale[1], p.scale[2])),
       ...ceilingFixtureParts(0, 0)
@@ -3764,13 +3779,13 @@ describe('task 33.1: record player model', () => {
     setCanvasFactory(() => fakeCanvas())
     ensureSharedTextures()
     // Only the existing 32 textures: the new materials stay flat colours, and the report has the same texture memory as before 33.1.
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
     for (const key of ['vinyl', 'recordLabel', 'trackDisplay', 'trackDisplayOn'] as const) expect(materials[key].map).toBeNull()
     expect(materials.fixtureHousing.map).toBe(getSharedTexture('metalCabinet'))
     expect(materials.woodDark.map).toBe(getSharedTexture('woodDark'))
     const report = sceneDetailReport()
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.828, 3) // 7.703 MiB before the 0.125 MiB Character_Atlas of friend-art-upgrade 2.1
     const used = new Set(parts().map((p) => p.mat))
     for (const key of used) expect(materials[key], key).toBeDefined()
   })
@@ -3859,12 +3874,14 @@ describe('task 33.1: floor-flush bottom face culling', () => {
         }
       }
     }
-    // 34 boxes of the existing models, the four steel console posts (35.1) and the loudspeaker cabinet (35.1).
-    expect(flagged).toBe(39)
+    // 34 boxes of the existing models, the four steel console posts (35.1), the loudspeaker cabinet (35.1) and the 13 skirting boxes of the room trim (friend-art-upgrade 1.1).
+    const TRIM_SKIRTING_BOTTOMS = 13
+    expect(declaredObjects().find((o) => o.name === 'trim')!.parts.filter((p) => p.openBottom).length).toBe(TRIM_SKIRTING_BOTTOMS)
+    expect(flagged).toBe(39 + TRIM_SKIRTING_BOTTOMS)
     const savedExisting = declaredObjects()
       .filter((o) => o.name !== 'record-player' && o.name !== 'loudspeaker')
       .reduce((n, o) => n + o.parts.filter((p) => p.openBottom).length * OPEN_BOTTOM_SAVED_TRIANGLES, 0)
-    expect(savedExisting).toBe(-TASK_33_1_CULLED_EXISTING)
+    expect(savedExisting).toBe(-TASK_33_1_CULLED_EXISTING + TRIM_SKIRTING_BOTTOMS * OPEN_BOTTOM_SAVED_TRIANGLES)
   })
 
   it('cullFloorBottoms flags only unrotated or yaw-rotated boxes on the floor, leaves other parts untouched and is idempotent', () => {
@@ -3911,14 +3928,14 @@ describe('task 33.1: console cable reclaim and budgets', () => {
     const report = sceneDetailReport()
     expect(TASK_33_1_TRIANGLES).toBe(-22)
     expect(TASK_34_1_TRIANGLES).toBe(64)
-    expect(report.totalTriangles).toBe(19154 + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
-    expect(report.totalTriangles).toBe(19984) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 for the friend figures (task 2.1)
+    expect(report.totalTriangles).toBe(19154 + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 friends (task 2.1) = 19,984, -196 (friend-art-upgrade 1.1) = 19,788
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(report.objects.map((o) => o.name)).toContain('record-player')
     expect(M3_LIGHT_COUNT).toBe(4)
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.828, 3) // 7.703 MiB before the 0.125 MiB Character_Atlas of friend-art-upgrade 2.1
     expect(report.totalDrawCalls).toBeLessThan(DRAW_CALL_CAP)
   })
 
@@ -4226,7 +4243,7 @@ describe('task 35.1: two-tier Hi-Fi console', () => {
     ensureSharedTextures()
     expect(materials.tapeBlack.map).toBe(getSharedTexture('vhsShell'))
     expect(materials.tapeBlue.map).toBe(getSharedTexture('vhsShell'))
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
   })
 
   it('has a small brass desk lamp on the right: brass base and stem, a dark double-sided shade and an emissive amber bulb (MeshBasicMaterial), and no light', () => {
@@ -4442,7 +4459,7 @@ describe('task 35.1: two-tier Hi-Fi console', () => {
     ensureSharedTextures()
     expect(materials.hifiGlowOn.map).toBe(getSharedTexture('lampGlow'))
     expect(materials.hifiGlowOff.map).toBe(getSharedTexture('lampGlow'))
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
   })
 
   it('only switches `playing`-dependent parts: display, LED, glow, receiver dial and display and the tonearm pose; never the part count, triangles or the platter group', () => {
@@ -4761,13 +4778,13 @@ describe('task 34.1: wall-flush face culling and budgets', () => {
     expect(TRIANGLE_CAP).toBe(20000)
     expect(DRAW_CALL_CAP).toBe(425)
     expect(SCENE_TRIANGLE_BUDGET).toBe(TRIANGLE_CAP)
-    expect(report.totalTriangles).toBe(19132 + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
-    expect(report.totalTriangles).toBe(19984) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 for the friend figures (task 2.1)
+    expect(report.totalTriangles).toBe(19132 + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 friends (task 2.1) = 19,984, -196 (friend-art-upgrade 1.1) = 19,788
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
-    expect(report.detailTriangles).toBe(19622) // 19,746 before task 1.1; the base room stays 242; the friend figures are counted apart (120)
-    expect(report.baseTriangles).toBe(242)
-    expect(report.friendTriangles).toBe(120)
-    expect(report.totalDrawCalls).toBe(405) // 403 before task 1.1, 402 after it (the removed VCR label was a draw call of its own), +3 friend figures (task 2.1)
+    expect(report.detailTriangles).toBe(SCENE_DETAIL_TRIANGLES) // 19,746 before task 1.1, 19,622 after it, 19,426 after friend-art-upgrade 1.1; the base room stays 242; the friend figures are counted apart (120)
+    expect(report.baseTriangles).toBe(SCENE_BASE_TRIANGLES)
+    expect(report.friendTriangles).toBe(294) // 120 before friend-art-upgrade 2.1
+    expect(report.totalDrawCalls).toBe(COMPUTED_DRAW_CALLS) // 403 before task 1.1, 402 after it (the removed VCR label was a draw call of its own), +3 friend figures (task 2.1), +6 since friend-art-upgrade 2.1 (408)
     expect(report.totalDrawCalls).toBeLessThan(DRAW_CALL_CAP)
     const table = new Map(report.objects.map((o) => [o.name, o]))
     expect(table.get('record-player')).toEqual({ name: 'record-player', triangles: TASK_35_1_CONSOLE_PLACED, drawCalls: 34 })
@@ -4776,11 +4793,11 @@ describe('task 34.1: wall-flush face culling and budgets', () => {
     expect(MAX_LIGHTS).toBe(4)
     expect(lightingSource.match(/<pointLight /g)?.length).toBe(3)
     expect(lightingSource.match(/<ambientLight /g)?.length).toBe(1)
-    expect(report.textureCount).toBe(32)
-    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
+    expect(report.textureCount).toBe(33)
+    expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.828, 3) // 7.703 MiB before the 0.125 MiB Character_Atlas of friend-art-upgrade 2.1
     setCanvasFactory(() => fakeCanvas())
     ensureSharedTextures()
-    expect(liveTextureCount()).toBe(32)
+    expect(liveTextureCount()).toBe(33)
     const texSpies = TEXTURE_IDS.map((id) => vi.spyOn(getSharedTexture(id)!, 'dispose'))
     disposeSharedResources()
     disposeSharedResources()

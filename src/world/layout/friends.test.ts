@@ -1,18 +1,24 @@
 // rescued-friends task 2.1: figure data, visibility, colours, reduced motion, placement and movement/targeting with the figures shown and hidden.
 // Feature: rescued-friends, Property 1 (visibleFriends mirrors the flags) and Property 4 (placement is clear of door and routes).
 import { describe, expect, it } from 'vitest';
+import { ATLAS_COLUMN_WIDTH, ATLAS_WIDTH } from './friendAtlas';
 import { moveWithCollision, overlapsAny } from '../logic/collision';
 import { PLAYER_RADIUS } from '../logic/constants';
 import { selectInteractionTargetAll, segmentIntersectsAabb } from '../logic/targeting';
 import type { Aabb, RescuedFriends, Vec2 } from '../worldTypes';
 import {
   BREATH_AMPLITUDE,
-  FIGURE_BOXES,
   FIGURE_DRAW_CALLS,
   FIGURE_HALF_X,
   FIGURE_HALF_Z,
   FIGURE_HEIGHT,
-  FIGURE_TRIANGLES,
+  HEAD_SWAY_AMPLITUDE,
+  HEAD_TILT_AMPLITUDE,
+  NECK_Y,
+  buildFriendParts,
+  friendTriangleCount,
+  headSwayYaw,
+  headTiltRoll,
   FRIEND_COLOURS,
   FRIEND_FIGURE_DRAW_CALLS_ALL,
   FRIEND_FIGURE_TRIANGLES_ALL,
@@ -64,58 +70,114 @@ describe('figure colours', () => {
 });
 
 describe('figure geometry and cost', () => {
-  const data = figureMeshData();
+  const meshes = (id: (typeof FRIEND_IDS)[number]) => (['body', 'head'] as const).map((g) => figureMeshData(id, g));
 
-  it('is a voxel person: head, torso, two arms and the legs, all inside the footprint, 0.94 m tall', () => {
-    expect(FIGURE_BOXES.map((b) => b.name)).toEqual(['legs', 'torso', 'armLeft', 'armRight', 'head']);
-    for (const b of FIGURE_BOXES) {
-      expect(Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]))).toBeLessThanOrEqual(FIGURE_HALF_X + 1e-9);
-      expect(Math.max(Math.abs(b.min[2]), Math.abs(b.max[2]))).toBeLessThanOrEqual(FIGURE_HALF_Z + 1e-9);
-      expect(b.min[1]).toBeGreaterThanOrEqual(0);
+  it('has head, hair or headwear, torso, two arms, two legs, sneakers and a floor ring (Property 2)', () => {
+    for (const id of FRIEND_IDS) {
+      const parts = buildFriendParts(id);
+      const count = (kind: string) => parts.filter((p) => p.kind === kind).length;
+      expect(count('head'), id).toBe(1);
+      expect(count('hair'), id).toBeGreaterThanOrEqual(2);
+      expect(count('torso'), id).toBe(1);
+      expect(parts.filter((p) => p.kind === 'arm').map((p) => p.name), id).toEqual(['armLeft', 'armRight']);
+      expect(parts.filter((p) => p.kind === 'leg').map((p) => p.name), id).toEqual(['legLeft', 'legRight']);
+      expect(parts.filter((p) => p.kind === 'sneaker').map((p) => p.name), id).toEqual(['sneakerLeft', 'sneakerRight']);
+      expect(count('ring'), id).toBeGreaterThanOrEqual(4);
     }
-    expect(Math.max(...FIGURE_BOXES.map((b) => b.max[1]))).toBeCloseTo(FIGURE_HEIGHT, 9);
-    // The footprint is tight: arms give the width, the head gives the depth.
-    expect(Math.max(...FIGURE_BOXES.map((b) => b.max[0]))).toBeCloseTo(FIGURE_HALF_X, 9);
-    expect(Math.max(...FIGURE_BOXES.map((b) => b.max[2]))).toBeCloseTo(FIGURE_HALF_Z, 9);
+    expect(buildFriendParts('maya').map((p) => p.name)).toEqual(expect.arrayContaining(['hairBack', 'headband']));
+    expect(buildFriendParts('leo').map((p) => p.name)).toEqual(expect.arrayContaining(['hairTuft']));
+    expect(buildFriendParts('sam').map((p) => p.name)).toEqual(expect.arrayContaining(['beanieCrown', 'beanieCuff']));
   });
 
-  it('costs 40 triangles and one draw call per figure; all three cost 120 triangles and 3 draw calls', () => {
-    expect(FIGURE_TRIANGLES).toBe(40);
-    expect(data.indices.length / 3).toBe(FIGURE_TRIANGLES);
-    expect(data.positions.length / 3).toBe(FIGURE_TRIANGLES * 2); // four vertices per two-triangle face
-    expect(data.normals.length).toBe(data.positions.length);
-    expect(FIGURE_DRAW_CALLS).toBe(1);
-    expect(FRIEND_FIGURE_TRIANGLES_ALL).toBe(120);
-    expect(FRIEND_FIGURE_DRAW_CALLS_ALL).toBe(3);
-    // A plain 6-box figure would be 72 triangles; the hidden faces save 32.
-    expect(FIGURE_TRIANGLES).toBeLessThan(FIGURE_BOXES.length * 12);
+  it('keeps every box part inside the 0.46 x 0.20 m footprint; only the flat ring is wider, and it lies 5 mm above the floor', () => {
+    for (const id of FRIEND_IDS) {
+      for (const p of buildFriendParts(id)) {
+        expect(p.min[1], p.name).toBeGreaterThanOrEqual(0);
+        if (p.kind === 'ring') {
+          expect(p.min[1]).toBe(p.max[1]);
+          expect(p.max[1]).toBeLessThan(0.01);
+          continue;
+        }
+        expect(Math.max(Math.abs(p.min[0]), Math.abs(p.max[0])), `${id} ${p.name} x`).toBeLessThanOrEqual(FIGURE_HALF_X + 1e-9);
+        expect(Math.max(Math.abs(p.min[2]), Math.abs(p.max[2])), `${id} ${p.name} z`).toBeLessThanOrEqual(FIGURE_HALF_Z + 1e-9);
+      }
+    }
+    const boxes = FRIEND_IDS.flatMap((id) => buildFriendParts(id)).filter((p) => p.kind !== 'ring');
+    expect(Math.max(...boxes.map((p) => p.max[0]))).toBeCloseTo(FIGURE_HALF_X, 9);
+    expect(Math.max(...boxes.map((p) => p.max[2]))).toBeCloseTo(FIGURE_HALF_Z, 9);
+    expect(Math.max(...boxes.map((p) => p.max[1]))).toBeCloseTo(FIGURE_HEIGHT, 9);
+    expect(FIGURE_HEIGHT).toBeLessThan(1.1);
   });
 
-  it('winds every triangle counter-clockwise seen from outside, along its stored normal', () => {
-    const p = data.positions;
-    const n = data.normals;
-    for (let t = 0; t < data.indices.length; t += 3) {
-      const [a, b, c] = [data.indices[t], data.indices[t + 1], data.indices[t + 2]];
-      const ab = [p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2]];
-      const ac = [p[c * 3] - p[a * 3], p[c * 3 + 1] - p[a * 3 + 1], p[c * 3 + 2] - p[a * 3 + 2]];
-      const cross = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
-      const dot = cross[0] * n[a * 3] + cross[1] * n[a * 3 + 1] + cross[2] * n[a * 3 + 2];
-      expect(dot, `triangle ${t / 3}`).toBeGreaterThan(0);
+  it('costs 95 to 105 triangles per figure and 285 to 315 in total, in two meshes (body and head) per figure (Property 2)', () => {
+    let total = 0;
+    for (const id of FRIEND_IDS) {
+      const n = friendTriangleCount(id);
+      expect(n, id).toBeGreaterThanOrEqual(95);
+      expect(n, id).toBeLessThanOrEqual(105);
+      const [body, head] = meshes(id);
+      expect((body.indices.length + head.indices.length) / 3, id).toBe(n);
+      for (const m of [body, head]) {
+        expect(m.positions.length / 3).toBe((m.indices.length / 3) * 2); // four vertices per two-triangle face
+        expect(m.normals.length).toBe(m.positions.length);
+        expect(m.uvs.length / 2).toBe(m.positions.length / 3);
+      }
+      expect(head.indices.length / 3, id).toBeLessThan(30);
+      total += n;
+    }
+    expect(total).toBe(FRIEND_FIGURE_TRIANGLES_ALL);
+    expect(total).toBe(294);
+    expect(total).toBeGreaterThanOrEqual(285);
+    expect(total).toBeLessThanOrEqual(315);
+    expect(FIGURE_DRAW_CALLS).toBe(2);
+    expect(FRIEND_FIGURE_DRAW_CALLS_ALL).toBe(6);
+  });
+
+  it('winds every triangle counter-clockwise seen from outside, along its stored normal, and never draws a bottom face', () => {
+    for (const id of FRIEND_IDS) {
+      for (const data of meshes(id)) {
+        const p = data.positions;
+        const n = data.normals;
+        for (let t = 0; t < data.indices.length; t += 3) {
+          const [a, b, c] = [data.indices[t], data.indices[t + 1], data.indices[t + 2]];
+          const ab = [p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2]];
+          const ac = [p[c * 3] - p[a * 3], p[c * 3 + 1] - p[a * 3 + 1], p[c * 3 + 2] - p[a * 3 + 2]];
+          const cross = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
+          const dot = cross[0] * n[a * 3] + cross[1] * n[a * 3 + 1] + cross[2] * n[a * 3 + 2];
+          expect(dot, `${id} triangle ${t / 3}`).toBeGreaterThan(0);
+        }
+        // The lowest camera eye is 1.25 m, above every figure part: a downward face can never be seen.
+        for (let i = 0; i < data.normals.length; i += 3) expect(data.normals[i + 1]).toBeGreaterThanOrEqual(0);
+      }
     }
   });
 
-  it('never draws a bottom face and never lets the torso show an open side', () => {
-    // Eye height is 1.6 m, above the figure (0.94 m): a downward face can never be seen.
-    for (let i = 0; i < data.normals.length; i += 3) expect(data.normals[i + 1]).toBeGreaterThanOrEqual(0);
-    const torso = FIGURE_BOXES.find((b) => b.name === 'torso')!;
-    const arms = FIGURE_BOXES.filter((b) => b.name.startsWith('arm'));
-    // The omitted torso side faces are fully covered by arms of the same height and depth.
-    for (const arm of arms) {
-      expect(arm.min[1]).toBe(torso.min[1]);
-      expect(arm.max[1]).toBe(torso.max[1]);
-      expect(arm.min[2]).toBe(torso.min[2]);
-      expect(arm.max[2]).toBe(torso.max[2]);
+  it('builds the head mesh relative to the neck pivot, so rotating it about the origin turns the head about the neck', () => {
+    for (const id of FRIEND_IDS) {
+      const [body, head] = meshes(id);
+      const ys = (d: { positions: readonly number[] }) => d.positions.filter((_, i) => i % 3 === 1);
+      expect(Math.min(...ys(body))).toBeGreaterThanOrEqual(0);
+      // Head parts start at or above the neck pivot (Maya's back hair hangs 0.1 m below it), and reach the top of the figure.
+      expect(Math.min(...ys(head)) + NECK_Y).toBeGreaterThan(0.6);
+      expect(Math.max(...ys(head)) + NECK_Y).toBeGreaterThan(0.95);
     }
+  });
+
+  it('maps every UV into [0, 1] and into the friend\'s own atlas column', () => {
+    FRIEND_IDS.forEach((id, i) => {
+      const x0 = (i * ATLAS_COLUMN_WIDTH) / ATLAS_WIDTH;
+      const x1 = ((i + 1) * ATLAS_COLUMN_WIDTH) / ATLAS_WIDTH;
+      for (const data of meshes(id)) {
+        for (let k = 0; k < data.uvs.length; k += 2) {
+          const u = data.uvs[k];
+          const v = data.uvs[k + 1];
+          expect(u, id).toBeGreaterThanOrEqual(x0);
+          expect(u, id).toBeLessThanOrEqual(x1);
+          expect(v, id).toBeGreaterThanOrEqual(0);
+          expect(v, id).toBeLessThanOrEqual(1);
+        }
+      }
+    });
   });
 });
 
@@ -127,8 +189,36 @@ describe('idle animation', () => {
       for (const t of TIMES) {
         expect(breathScaleY(t, FRIEND_PHASE[id], true)).toBe(1);
         expect(shimmerIntensity(t, FRIEND_PHASE[id], true)).toBe(SHIMMER_BASE);
+        expect(headSwayYaw(t, FRIEND_PHASE[id], true)).toBe(0);
+        expect(headTiltRoll(t, FRIEND_PHASE[id], true)).toBe(0);
       }
     }
+  });
+
+  it('freezes the whole pose under reduced motion for any time value (Property 4)', () => {
+    for (let k = 0; k < 200; k++) {
+      const t = k * 1.7371 + (k % 7) * 0.013;
+      const phase = (k % 13) * 0.5;
+      expect(breathScaleY(t, phase, true)).toBe(1);
+      expect(headSwayYaw(t, phase, true)).toBe(0);
+      expect(headTiltRoll(t, phase, true)).toBe(0);
+      expect(shimmerIntensity(t, phase, true)).toBe(SHIMMER_BASE);
+    }
+  });
+
+  it('sways and tilts the head within small bounds when motion is allowed, and the head actually moves', () => {
+    const yaws = new Set<number>();
+    for (const id of FRIEND_IDS) {
+      for (const t of TIMES) {
+        const yaw = headSwayYaw(t, FRIEND_PHASE[id], false);
+        const roll = headTiltRoll(t, FRIEND_PHASE[id], false);
+        expect(Math.abs(yaw)).toBeLessThanOrEqual(HEAD_SWAY_AMPLITUDE + 1e-12);
+        expect(Math.abs(roll)).toBeLessThanOrEqual(HEAD_TILT_AMPLITUDE + 1e-12);
+        yaws.add(yaw);
+      }
+    }
+    expect(yaws.size).toBeGreaterThan(4);
+    expect(HEAD_SWAY_AMPLITUDE).toBeLessThan(0.15);
   });
 
   it('breathes and shimmers within small bounds when motion is allowed, and the pose actually changes over time', () => {
@@ -342,5 +432,32 @@ describe('movement and reachability with the figures shown and hidden', () => {
     });
     expect(baseline.length).toBeGreaterThan(0);
     expect(targeted.length).toBe(baseline.length);
+  });
+});
+
+describe('floor ring placement (friend-art-upgrade 2.1)', () => {
+  it('lies clear of every wall, prop Collider, door frame and of the neighbouring rings, and the footprint, anchor and collider are unchanged', () => {
+    const rings = FRIEND_IDS.map((id) => {
+      const p = FRIEND_PLACEMENT[id];
+      const parts = buildFriendParts(id).filter((q) => q.kind === 'ring');
+      return {
+        id,
+        box: {
+          minX: p.x + Math.min(...parts.map((q) => q.min[0])),
+          maxX: p.x + Math.max(...parts.map((q) => q.max[0])),
+          minZ: p.z + Math.min(...parts.map((q) => q.min[2])),
+          maxZ: p.z + Math.max(...parts.map((q) => q.max[2])),
+        } satisfies Aabb,
+      };
+    });
+    for (const r of rings) {
+      for (const c of COLLIDERS) expect(overlap(r.box, c), `${r.id} ring vs a collider at x ${c.minX}`).toBe(false);
+      for (const o of rings) if (o.id !== r.id) expect(overlap(r.box, o.box), `${r.id} vs ${o.id}`).toBe(false);
+    }
+    // Existing footprints: 0.46 x 0.20 m around the placements.
+    const f = friendFootprint('maya');
+    expect(f.maxX - f.minX).toBeCloseTo(0.46, 9);
+    expect(f.maxZ - f.minZ).toBeCloseTo(0.2, 9);
+    expect(FRIEND_PLACEMENT).toEqual({ maya: { x: 2.3, z: -2.45 }, leo: { x: 2.85, z: -2.45 }, sam: { x: 3.4, z: -2.45 } });
   });
 });

@@ -619,13 +619,14 @@ See `.kiro/specs/world-exploration/proposals.md`. In short: P1 implemented; P3 a
 
 Status: **verified by automated test** for the string tables, the `language` prop re-rendering the card, capture chip, turntable card, INSERT COIN cue, WebGL fallback and lamp pill without unmounting (`logic/worldStrings.test.ts`, `overlay/worldLanguage.test.ts`), and for the English default and explicit-choice loading (`src/ui/preferences.test.ts`). These three files passed when this note was written (35 tests). How the Spanish text looks in a real browser, including line fit inside the cards, is **not verified visually**.
 
-**Intentionally not translated.** The text painted into in-scene canvas textures is diegetic artwork: it is part of the fictional 1996 room and is not UI. It stays in English in both languages, because a texture is generated once and has no `language` input. This list comes from the `fillText` calls in `scene/proceduralTextures.ts`, the only file in `src/world/` that draws text onto a canvas.
+**Intentionally not translated.** The text painted into in-scene canvas textures is diegetic artwork: it is part of the fictional 1996 room and is not UI. It stays in English in both languages, because a texture is generated once and has no `language` input. This list comes from the `fillText` calls in `scene/proceduralTextures.ts` and, since friend-art-upgrade task 3.1, `drawRescuedOverlay` in `scene/cabinetScreen.ts`, the only two places in `src/world/` that draw text onto a canvas.
 
 | Texture id | English text drawn into it |
 | --- | --- |
 | `signFace` | ARCADE (overhead sign) |
 | `marqueeSnake`, `marqueeMaze`, `marqueeFrequency` | Cabinet marquees: `MARQUEE_TEXTS` (SNAKE.EXE // THE HUNGRY TAPE, LAST EXIT // THE MAZE, DEAD FREQUENCY // THE LOST SIGNAL) |
 | `attractSnake`, `attractMaze`, `attractFrequency` | Cabinet attract screens: SNAKE.EXE, PRESS E, INSERT 25¢, LAST EXIT, DEAD FREQUENCY, 89.4 MHz |
+| `attractSnake`, `attractMaze`, `attractFrequency` (rescued cabinet only) | Rescued_Badge, drawn by `drawRescuedOverlay` onto the frozen frame of a rescued friend's screen: `RESCUED` and `SIGNAL CLEAR`, with an emerald and gold status bar. Not a new texture; English in both languages like the rest of this table. Redrawn only when the rescued state changes, and a full normal frame is redrawn when it is reset |
 | `cabinetAndManualDetail` | Cabinet front: INSERT COIN, 25¢, REJECT, MOVE / ACTION / 1P START, SER. 0996-LMC; manual spine titles (01 SNAKE.EXE, 02 LAST EXIT, 03 DEAD FREQUENCY) |
 | `posterSunset` | MIDNIGHT RENTALS, OPEN ALL NIGHT |
 | `posterReel` | ARCHIVE, ARCHIVE 09 · EST. 1996, MEMBERS ONLY |

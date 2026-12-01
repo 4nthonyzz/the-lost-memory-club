@@ -1,0 +1,118 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Extend hidden-face culling and update tests": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796143727541
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796143732131
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796148227735
+      }
+    ],
+    "2.1 Build multi-part friends with the shared atlas": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796143727623
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796148233096
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796149277378
+      }
+    ],
+    "3.1 Enrich textures and draw the Rescued_Badge": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796143727690
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796149282227
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796149794600
+      }
+    ],
+    "4.1 Add pixel-art portraits to the ending screen": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796143727768
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796149798951
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796150092211
+      }
+    ],
+    "5. Final verification": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796143727826
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796150097098
+      },
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796150433977
+      }
+    ],
+    "1. Reclaim unseen triangles": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796148227795
+      }
+    ],
+    "2. Textured voxel characters": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796149277432
+      }
+    ],
+    "3. Room textures and rescued screen badge": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796149794684
+      }
+    ],
+    "4. Ending Polaroid portraits": [
+      {
+        "executionId": "e062fa92-6fd9-481e-9221-fcfe87688611",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796150092271
+      }
+    ]
+  }
+}

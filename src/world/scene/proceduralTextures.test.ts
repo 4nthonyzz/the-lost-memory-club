@@ -114,7 +114,8 @@ describe('determinism', () => {
     expect(b.hash()).toBe(a.hash())
     // lampGlow (task 23.1) is a pure radial gradient with no random input, so its seed changes nothing.
     // coneFalloff (task 25.1) is a pure row-by-row gradient with no random input, so its seed changes nothing either.
-    if (id === 'lampGlow' || id === 'coneFalloff') expect(run(id, TEXTURE_SPECS[id].seed + 1).hash()).toBe(a.hash())
+    // friendAtlas (friend-art-upgrade 2.1) is fixed pixel art from a fixed integer hash, with no seed input, so its seed changes nothing too.
+    if (id === 'lampGlow' || id === 'coneFalloff' || id === 'friendAtlas') expect(run(id, TEXTURE_SPECS[id].seed + 1).hash()).toBe(a.hash())
     else expect(run(id, TEXTURE_SPECS[id].seed + 1).hash()).not.toBe(a.hash())
   })
 
@@ -680,7 +681,8 @@ describe('task 22.1: corkBoard 256, vcrDeck and vhsShell textures', () => {
   })
 
   it('texture memory after task 22.2 is at most 7.7 MB', () => {
-    expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(7.55 * 1048576 + TASK_27_1_TEXTURE_BYTES)
+    // Friend-art-upgrade 2.1 adds the 256 x 128 nearest Character_Atlas (131,072 bytes).
+    expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(7.55 * 1048576 + TASK_27_1_TEXTURE_BYTES + 256 * 128 * 4)
   })
 })
 
@@ -964,11 +966,11 @@ describe('task 26.1: texture craft (redrawn in place)', () => {
   ] as const satisfies readonly TextureId[]
   const brands = /sony|panasonic|jvc|toshiba|samsung|sharp|zenith|rca|nintendo|sega|atari|blockbuster|kind rewind|maxell|fuji|memorex/i
 
-  it('keeps 32 textures, within 7.85 MB (computed), and every size is a power of two with no 128 -> 256 growth', () => {
-    expect(TEXTURE_IDS).toHaveLength(32)
+  it('keeps 33 textures (32 + the friend atlas), within 7.85 MB (computed), and every size is a power of two with no 128 -> 256 growth', () => {
+    expect(TEXTURE_IDS).toHaveLength(33)
     expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(7.85 * 1048576)
     expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(TEXTURE_MEMORY_BUDGET_BYTES)
-    expect(totalTextureMemoryBytes() / 1048576).toBeCloseTo(7.537 + TASK_27_1_TEXTURE_BYTES / 1048576, 2)
+    expect(totalTextureMemoryBytes() / 1048576).toBeCloseTo(7.537 + TASK_27_1_TEXTURE_BYTES / 1048576 + (256 * 128 * 4) / 1048576, 2)
     for (const id of TEXTURE_IDS) expect(isPowerOfTwo(TEXTURE_SPECS[id].width) && isPowerOfTwo(TEXTURE_SPECS[id].height)).toBe(true)
   })
 
@@ -1044,12 +1046,12 @@ describe('task 27.1: cabinetAndManualDetail (arcade cabinet front and manual spi
     expect(TEXTURE_IDS.filter((o) => o !== ID).every((o) => TEXTURE_SPECS[o].seed !== 134)).toBe(true)
   })
 
-  it('costs 0.166 MB, so there are 32 textures within 7.85 MB (computed)', () => {
+  it('costs 0.166 MB, so there are 33 textures (with the friend atlas) within 7.85 MB (computed)', () => {
     expect(textureMemoryBytes(TEXTURE_SPECS[ID])).toBe(174326)
     expect(textureMemoryBytes(TEXTURE_SPECS[ID]) / 1048576).toBeCloseTo(0.166, 3)
-    expect(TEXTURE_IDS).toHaveLength(32)
+    expect(TEXTURE_IDS).toHaveLength(33)
     expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(7.85 * 1048576)
-    expect(totalTextureMemoryBytes() / 1048576).toBeCloseTo(7.703, 3)
+    expect(totalTextureMemoryBytes() / 1048576).toBeCloseTo(7.828, 3) // 7.703 MiB + the 0.125 MiB friend atlas
   })
 
   it('is deterministic for one seed, differs for another and never calls Math.random', () => {
@@ -1499,5 +1501,139 @@ describe('task 29.2: animated attract screens (pure frame renderers)', () => {
     expect(frequencyMarkerMhz(2.5)).toBeGreaterThan(88)
     const strokes = (t: number) => frameLog('attractFrequency', t).calls.filter((c) => c.op === 'lineTo').map((c) => c.args.join(','))
     expect(strokes(0.5)).not.toEqual(strokes(0))
+  })
+})
+
+describe('friend-art-upgrade 3.1: richer room textures at unchanged sizes', () => {
+  const ENRICHED = [
+    ['wood', 128, 128, 'repeat'],
+    ['woodDark', 128, 128, 'repeat'],
+    ['floor', 128, 128, 'repeat'],
+    ['corkBoard', 256, 256, 'clamp'],
+    ['spineAtlas', 512, 256, 'clamp'],
+    ['vhsShell', 128, 128, 'clamp'],
+  ] as const
+  type Call = { op: string; args: readonly unknown[] }
+  /** fillRect calls with the fill style that was active, as [style, x, y, w, h]. */
+  const styledRects = (calls: readonly Call[]) => {
+    let style = ''
+    const out: Array<[string, number, number, number, number]> = []
+    for (const c of calls) {
+      if (c.op === 'set fillStyle') style = String(c.args[0])
+      else if (c.op === 'fillRect') out.push([style, ...(c.args as [number, number, number, number])])
+    }
+    return out
+  }
+
+  it.each(ENRICHED)('%s keeps its size (%i x %i), wrap and mipmap memory, and stays deterministic', (id, w, h, wrap) => {
+    expect(TEXTURE_SPECS[id]).toMatchObject({ id, width: w, height: h, wrap, filter: 'mipmap' })
+    expect(textureMemoryBytes(TEXTURE_SPECS[id])).toBe(Math.round(w * h * 4 * 1.33))
+    expect(run(id).hash()).toBe(run(id).hash())
+    expect(run(id, TEXTURE_SPECS[id].seed + 1).hash()).not.toBe(run(id).hash())
+  })
+
+  it('the texture count and total memory are unchanged: 33 textures, 8,208,061 bytes (7.828 MiB of the 8 MiB limit)', () => {
+    expect(TEXTURE_IDS).toHaveLength(33)
+    expect(totalTextureMemoryBytes()).toBe(8208061)
+    expect(totalTextureMemoryBytes() / 1048576).toBeCloseTo(7.828, 3)
+    expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(TEXTURE_MEMORY_BUDGET_BYTES)
+  })
+
+  it.each(['wood', 'woodDark'] as const)('%s adds darker grain lines, worn pale seam lips and small scuffs, all inside the tile', (id) => {
+    const { width: W, height: H } = TEXTURE_SPECS[id]
+    const calls = run(id).calls
+    const rects = styledRects(calls)
+    // Worn lip along both plank seams: a full-width pale band just under each dark seam.
+    for (const y of [2, H / 2 + 2]) expect(rects.some((r) => r[0] === '#f0d6a8' && r[1] === 0 && r[2] === y && r[3] === W && r[4] === 1), `lip ${y}`).toBe(true)
+    // Darker grain lines drawn in the grain colour (the strokes of the base pass are paths, so these 1 px rects are new).
+    const grainHex = id === 'wood' ? '#4a3020' : '#2c1c10'
+    expect(rects.filter((r) => r[0] === grainHex && r[4] === 1 && r[3] >= 18).length).toBeGreaterThanOrEqual(18)
+    // Scuffs: at least 8 slanted pale scratches.
+    const scratchStarts = calls.filter((c, i) => c.op === 'moveTo' && calls[i - 1]?.op === 'beginPath')
+    expect(scratchStarts.length).toBeGreaterThanOrEqual(8)
+    for (const r of rects) expect(r[1] >= 0 && r[2] >= 0 && r[1] + r[3] <= W && r[2] + r[4] <= H, r.join()).toBe(true)
+  })
+
+  it('the floor carpet is a woven geometric repeat: a 2 px weave over the canvas and one diamond motif inside every tile', () => {
+    const { width: W, height: H } = TEXTURE_SPECS.floor
+    const calls = run('floor').calls
+    const rects = styledRects(calls)
+    // Weave: warp ticks on every column and weft ticks on every second row, so the period (2 px) divides the canvas.
+    const warp = new Set(rects.filter((r) => r[3] === 1 && r[4] === H && (r[0] === '#0e0b13' || r[0] === '#a89cc0')).map((r) => r[1]))
+    for (let x = 0; x < W; x++) expect(warp.has(x), `column ${x}`).toBe(true)
+    expect(rects.filter((r) => r[0] === '#0e0b13' && r[2] % 2 === 0 && r[3] === W && r[4] === 1).length).toBeGreaterThanOrEqual(H / 2)
+    // Motifs: 16 tiles x 3 nested diamonds.
+    const diamonds: number[][][] = []
+    let path: number[][] | null = null
+    for (const c of calls) {
+      if (c.op === 'beginPath') path = []
+      else if ((c.op === 'moveTo' || c.op === 'lineTo') && path) path.push(c.args as number[])
+      else if (c.op === 'fill' && path) diamonds.push(path)
+      else if (c.op === 'stroke') path = null
+    }
+    expect(diamonds).toHaveLength(48)
+    for (const d of diamonds) {
+      const tile = Math.floor(d[0][0] / 32) + 4 * Math.floor(d[1][1] / 32)
+      for (const [x, y] of d) expect(Math.floor(x / 32) + 4 * Math.floor(y / 32), `diamond ${d.join(';')}`).toBe(tile)
+      for (const [x, y] of d) expect(x % 32 > 0 && y % 32 > 0, 'diamond stays off the tile edge').toBe(true)
+    }
+  })
+
+  it('the floor repeat is seamless: nothing crosses the canvas edge, and the tile edges carry the same grout line', () => {
+    const { width: W, height: H } = TEXTURE_SPECS.floor
+    const rects = styledRects(run('floor').calls)
+    for (const r of rects) expect(r[1] >= 0 && r[2] >= 0 && r[1] + r[3] <= W && r[2] + r[4] <= H, r.join()).toBe(true)
+    // The dark grout line sits on column 0 and row 0 (the left and top edge), exactly where it sits on every other tile edge, and the right
+    // and bottom edges are plain tile interior that wraps into it: no grout strip is drawn at column W - 1 or row H - 1.
+    const grout = [...new Set(rects.filter((r) => r[0] === '#0e0b13' && r[4] === H && r[3] === 1 && r[1] % 32 === 0).map((r) => r[1]))]
+    expect(grout).toEqual([0, 32, 64, 96])
+    const groutRows = rects.filter((r) => r[0] === '#0e0b13' && r[3] === W && r[4] === 1 && r[2] % 32 === 0).map((r) => r[2])
+    expect(groutRows).toContain(0)
+    expect(groutRows.filter((y) => y >= H - 1)).toEqual([])
+  })
+
+  it('corkBoard notes have higher contrast: near-black ink, a deeper shadow and a strong red header rule, with the same item counts', () => {
+    const calls = run('corkBoard').calls
+    const strokes = calls.filter((c) => c.op === 'set strokeStyle').map((c) => String(c.args[0]))
+    expect(strokes.filter((s) => s === '#0c0c18').length).toBeGreaterThan(0)
+    expect(strokes.filter((s) => s === '#140808').length).toBeGreaterThan(0)
+    expect(strokes).not.toContain('#2a2a3a')
+    const rects = styledRects(calls)
+    expect(rects.filter((r) => r[0] === '#b81e1e')).toHaveLength(4)
+    expect(strokes.filter((s) => s === '#c42222')).toHaveLength(13)
+  })
+
+  it('spine slipcases (cells 3 to 5) and the book in cell 0 carry crisp label borders and title bands', () => {
+    const calls = run('spineAtlas').calls
+    const inCell = (cell: number, c: Call) => (c.args[0] as number) >= cell * SPINE_CELL_WIDTH && (c.args[0] as number) < (cell + 1) * SPINE_CELL_WIDTH
+    for (const cell of [0, 3, 4]) {
+      const frames = calls.filter((c) => c.op === 'strokeRect' && inCell(cell, c))
+      expect(frames.length, `cell ${cell} borders`).toBeGreaterThanOrEqual(2)
+    }
+    // Title bands: cell 3 and 4 labels start with a filled band, cell 5 has ruled head and tail lines.
+    const rects = styledRects(calls)
+    expect(rects.some((r) => r[0] === '#b4b4b4' && r[1] === 3 * SPINE_CELL_WIDTH + 7 && r[2] === 23 && r[3] === 50 && r[4] === 12)).toBe(true)
+    expect(rects.some((r) => r[0] === '#b4b4b4' && r[1] === 4 * SPINE_CELL_WIDTH + 7 && r[2] === 85 && r[3] === 50 && r[4] === 10)).toBe(true)
+    expect(rects.filter((r) => r[0] === '#6a6a6a' && r[1] === 5 * SPINE_CELL_WIDTH && r[3] === SPINE_CELL_WIDTH && r[4] === 1)).toHaveLength(4)
+  })
+
+  it('vhsShell has a red title band and ruled bottom edge on both labels, and still only the two label texts', () => {
+    const ctx = run('vhsShell')
+    const rects = styledRects(ctx.calls)
+    expect(rects.some((r) => r[0] === '#b84a4a' && r[1] === 13 && r[2] === 73 && r[3] === 102 && r[4] === 2)).toBe(true)
+    expect(rects.some((r) => r[0] === '#b84a4a' && r[1] === 15 && r[2] === 112 && r[3] === 98 && r[4] === 2)).toBe(true)
+    expect(ctx.texts().sort()).toEqual(['ARCHIVE', 'TAPE 001'])
+  })
+
+  it('generating the six enriched textures stays cheap on the recorded canvas (generation time guard)', () => {
+    for (const [id] of ENRICHED) run(id) // warm up
+    const t0 = performance.now()
+    for (let i = 0; i < 10; i++) for (const [id] of ENRICHED) run(id)
+    const perPass = (performance.now() - t0) / 10
+    // Measured on the dev machine: about 1 ms per pass of all six (it was about 0.5 ms before). A real canvas rasterises these calls
+    // in a few milliseconds more; the guard only catches a runaway draw-call count.
+    expect(perPass).toBeLessThan(40)
+    const totalCalls = ENRICHED.reduce((n, [id]) => n + run(id).calls.length, 0)
+    expect(totalCalls).toBeLessThan(15000)
   })
 })
