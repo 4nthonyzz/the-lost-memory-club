@@ -87,7 +87,25 @@ export interface InteractableDef {
   requiresShift?: boolean;
 }
 
-/** Combined result of world targeting: a Station or a world-local prop. */
-export type InteractionTarget =
+/** The rescued friends the world can show. World-local ids: the world never learns arcade game ids. */
+export type FriendId = 'maya' | 'leo' | 'sam';
+
+/** Which friends are rescued. Derived by the App; absent (undefined) means nobody is rescued. */
+export type RescuedFriends = { readonly maya: boolean; readonly leo: boolean; readonly sam: boolean };
+
+/** A shown rescued-friend figure as a targeting candidate (prompt-only: E and F do nothing on it). */
+export interface FriendTargetDef {
+  id: FriendId;
+  /** Centre of the figure's front face (the side it faces), used for distance, cone and line-of-sight tests. */
+  anchor: Vec2;
+  /** The figure's own footprint. It is skipped by its own line-of-sight test. */
+  collider: Aabb;
+}
+
+/** Targeting result when no friend candidates are supplied: a Station or a world-local prop. */
+export type StationOrPropTarget =
   | { type: 'station'; station: StationDef }
   | { type: 'prop'; prop: InteractableDef };
+
+/** Combined result of world targeting: a Station, a world-local prop or a rescued-friend figure. */
+export type InteractionTarget = StationOrPropTarget | { type: 'friend'; friend: FriendTargetDef };

@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID, type StationId } from '../../core/contracts';
 import { propPromptText } from '../logic/propState';
+import { friendLabel } from '../logic/worldStrings';
 import type { ArcadeGameKind, InteractionTarget, LampId } from '../worldTypes';
 
 // The VHS Station is one station covering both the CRT television and the VCR deck, so one unified prompt
@@ -46,6 +47,7 @@ function promptFor(target: StationId | InteractionTarget | null | undefined, lam
   if (!target) return '';
   if (typeof target === 'string') return PROMPTS[language][target];
   if (target.type === 'station') return PROMPTS[language][target.station.id];
+  if (target.type === 'friend') return friendLabel(target.friend.id, language);
   return propPromptText(target.prop.id, lampOn, playingTrack, language);
 }
 

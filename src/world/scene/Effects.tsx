@@ -39,6 +39,8 @@ import {
   type DustBounds,
 } from './effectsTiming'
 import { updateAnimatedAttractTextures } from './sharedResources'
+import { frozenAttractTextures } from './cabinetScreen'
+import type { RescuedFriends } from '../worldTypes'
 
 /** Name given to the CRT point light in Lighting.tsx. */
 export const CRT_LIGHT_NAME = 'crt-light'
@@ -113,9 +115,11 @@ export interface EffectsProps {
   active?: boolean
   /** Called on every rendered frame (even when inactive) with the clock time, to schedule the ambient music. */
   onAudioTick?: (elapsedSec: number) => void
+  /** Rescued friends. A rescued cabinet's attract screen stays on its clean frame 0. Absent means nobody is rescued. */
+  rescuedFriends?: RescuedFriends
 }
 
-export function Effects({ active = true, onAudioTick }: EffectsProps) {
+export function Effects({ active = true, onAudioTick, rescuedFriends }: EffectsProps) {
   const scene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
   const frameloop = useThree((s) => s.frameloop)
@@ -142,6 +146,12 @@ export function Effects({ active = true, onAudioTick }: EffectsProps) {
     points.frustumCulled = false
     return { positions, velocities, attribute, geometry, material, points }
   }, [])
+
+  // Memoized on the three booleans so a fresh flags object with the same values keeps the record.
+  const rMaya = rescuedFriends?.maya === true
+  const rLeo = rescuedFriends?.leo === true
+  const rSam = rescuedFriends?.sam === true
+  const frozenAttract = useMemo(() => frozenAttractTextures({ maya: rMaya, leo: rLeo, sam: rSam }), [rMaya, rLeo, rSam])
 
   const timeRef = useRef(0)
   const noiseAccRef = useRef(0)
@@ -207,7 +217,7 @@ export function Effects({ active = true, onAudioTick }: EffectsProps) {
     const attract = stepAttractClock(attractRef.current, step, true, reduced)
     attractRef.current = attract.clock
     if (attract.redraw) {
-      updateAnimatedAttractTextures(attract.clock.elapsed)
+      updateAnimatedAttractTextures(attract.clock.elapsed, frozenAttract)
       if (reduced) invalidate()
     }
 

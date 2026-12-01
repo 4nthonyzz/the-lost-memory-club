@@ -27,7 +27,7 @@ import {
   turntableStatusText,
 } from '../overlay/turntableCatalog';
 import { MUSIC_CATALOG, SILENT_TRACK, type MusicCatalogEntry } from '../audio/worldAudio';
-import type { ReadableId } from '../worldTypes';
+import type { FriendId, ReadableId } from '../worldTypes';
 
 export type WorldLanguage = 'en' | 'es';
 
@@ -585,4 +585,27 @@ const INSERT_COIN: Readonly<Record<WorldLanguage, string>> = {
 /** Text of the hand cue shown while the player inserts a coin. */
 export function localizeInsertCoin(language: WorldLanguage): string {
   return INSERT_COIN[language === 'es' ? 'es' : 'en'];
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rescued-friend figures (rescued-friends task 3.1)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Prompt chip of a shown friend figure. Maya is feminine in Spanish; Leo and Sam are masculine. \u2014 is an em dash. */
+const FRIEND_LABELS: Readonly<Record<WorldLanguage, Readonly<Record<FriendId, string>>>> = {
+  en: {
+    maya: 'Maya \u2014 Rescued',
+    leo: 'Leo \u2014 Rescued',
+    sam: 'Sam \u2014 Rescued',
+  },
+  es: {
+    maya: 'Maya \u2014 Rescatada',
+    leo: 'Leo \u2014 Rescatado',
+    sam: 'Sam \u2014 Rescatado',
+  },
+};
+
+/** Text of the prompt chip for a friend figure. It carries no key hint: E and F do nothing on a figure. */
+export function friendLabel(id: FriendId, language: WorldLanguage): string {
+  return FRIEND_LABELS[language === 'es' ? 'es' : 'en'][id];
 }

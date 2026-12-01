@@ -156,6 +156,22 @@ const TASK_34_1_TRIANGLES = TASK_34_1_TABLE - TASK_33_1_TURNTABLE + TASK_34_1_RE
 const TASK_35_1_CONSOLE = 1250
 const TASK_35_1_SPEAKER = 180
 const TASK_35_1_TRIANGLES = TASK_35_1_CONSOLE - TASK_34_1_TABLE + TASK_35_1_SPEAKER
+/**
+ * Task 1.1 (rescued-friends): 56 back-facing side faces are no longer drawn (2 triangles each: shelves 33, record player 6, bulletin board 5, filing cabinets 4,
+ * archive boxes 4, arcade cabinets 3, conduit cover plate 1) and the cassette label sticker that lay entirely inside the VCR housing is gone (12 triangles).
+ * Net -124 (19,988 -> 19,864; the strict runtime count 19,948 -> 19,824).
+ */
+const TASK_1_1_HIDDEN_FACES = 56
+const TASK_1_1_VCR_LABEL = 12
+const TASK_1_1_TRIANGLES = -(TASK_1_1_HIDDEN_FACES * 2 + TASK_1_1_VCR_LABEL)
+/**
+ * Task 2.1 of rescued-friends: three voxel friend figures counted in their worst case (all shown): 3 x 40 = +120 triangles and +3 draw calls
+ * (19,864 -> 19,984 triangles, strict runtime count 19,824 -> 19,944, draw calls 402 -> 405). Not part of `detailTriangles` (19,622) or the base room (242).
+ */
+const TASK_2_1_TRIANGLES = 120
+/** The record-player object of the report is built with its world placement, so its 1,250 triangles lose the 6 back-facing faces (1,238). */
+const TASK_1_1_CONSOLE_FACES = 6
+const TASK_35_1_CONSOLE_PLACED = TASK_35_1_CONSOLE - TASK_1_1_CONSOLE_FACES * 2
 /** Current-state caps (task 35.1): scene triangles and the draw-call estimate limit (exclusive). */
 const TRIANGLE_CAP = 20000
 const DRAW_CALL_CAP = 425
@@ -196,8 +212,9 @@ describe('scene detail budget', () => {
   })
 
   it('includes the visible physical tape and FOR J. JSX meshes in the strict runtime budget', () => {
-    expect(strictWorldTriangleCount()).toBe(19948)
-    expect(strictWorldTriangleCount()).toBeLessThan(19950)
+    expect(strictWorldTriangleCount()).toBe(19948 + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(strictWorldTriangleCount()).toBe(19944) // 19,824 before task 2.1 of rescued-friends
+    expect(strictWorldTriangleCount()).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
   })
 
   it('keeps draw calls moderate (instanced groups, not one per primitive)', () => {
@@ -1311,7 +1328,7 @@ describe('wall, corner and ceiling dressing (task 18.3)', () => {
       const report = sceneDetailReport()
       console.info(`[30.1] triangles ${report.totalTriangles} (delta ${TASK_30_1_TRIANGLES} from 19116)`)
       expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
-      expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+      expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
       expect(M3_LIGHT_COUNT).toBe(4)
       expect(report.textureCount).toBe(32)
       expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
@@ -1372,7 +1389,7 @@ describe('wall, corner and ceiling dressing (task 18.3)', () => {
       const report = sceneDetailReport()
       expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
       expect(report.totalTriangles - 19042).toBeLessThanOrEqual(82 + TASK_26_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES) // 25.1 adds 18 (caps +16, liner +2); 25.2 adds 6 (three glow decals)
-      expect(report.totalTriangles - 19042).toBe(82 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+      expect(report.totalTriangles - 19042).toBe(82 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
       expect(report.textureCount).toBe(32)
       expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.537 + TASK_27_1_TEXTURE_BYTES / 1048576, 2) // 7.521 + coneFalloff 0.016
       expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
@@ -2186,7 +2203,7 @@ describe('task 22.1: media island, armchair and VHS shells', () => {
     // Task 23.1 replaced the two old desk lamps (470 triangles) with two new ones (352): -118.
     // Task 23.2 replaced 7 ordinary books on shelf-b (-84) with 3 manuals and 3 spine bands (+72): -12.
     // Task 24.1: two lamp cones (+48) and five ceiling bloom strips (+10) = +58.
-    expect(report.totalTriangles).toBe(19128 - 72 + 116 - 118 - 12 + 58 + 18 + 6 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES) // 27.1: -36 (three cream manual band boxes) // 25.1: +16 brass caps, +2 liner; 25.2: +6 floor glow decals; 26.1: +64 coffee discs
+    expect(report.totalTriangles).toBe(19128 - 72 + 116 - 118 - 12 + 58 + 18 + 6 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES) // 27.1: -36 (three cream manual band boxes) // 25.1: +16 brass caps, +2 liner; 25.2: +6 floor glow decals; 26.1: +64 coffee discs
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
   })
 
@@ -2696,7 +2713,7 @@ describe('task 25.1: lamp craft, soft cones, richer pools, notebook move', () =>
     const report = sceneDetailReport()
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(report.totalTriangles - 19100).toBeLessThanOrEqual(24 + TASK_26_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES) // 25.2 adds 6 more
-    expect(report.totalTriangles - 19100).toBe(24 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+    expect(report.totalTriangles - 19100).toBe(24 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
     expect(report.textureCount).toBe(32)
@@ -2774,7 +2791,7 @@ describe('task 25.2 arcade floor glow decals', () => {
     const report = sceneDetailReport()
     expect(report.objects.map((o) => o.name)).toContain('arcade-floor-glow')
     expect(report.objects.find((o) => o.name === 'arcade-floor-glow')!.triangles).toBe(6)
-    expect(report.totalTriangles).toBe(19118 + 6 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19118 + 6 + TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(report.textureCount).toBe(32)
@@ -2845,7 +2862,7 @@ describe('task 26.1: anisotropy, VCR chassis and mug detail', () => {
   it('keeps the budgets: at most the 20,000 cap triangles (computed), 4 lights, 32 textures within 7.85 MB', () => {
     const report = sceneDetailReport()
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
-    expect(report.totalTriangles - 19124).toBe(TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+    expect(report.totalTriangles - 19124).toBe(TASK_26_1_TRIANGLES + TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(report.textureCount).toBe(32)
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(7.85 * 1048576)
@@ -3030,7 +3047,7 @@ describe('task 27.1: cabinet front detail and manual spines (cabinetAndManualDet
     const report = sceneDetailReport()
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     expect(report.totalTriangles - 19188).toBeLessThanOrEqual(TASK_30_1_TRIANGLES + TASK_35_1_TRIANGLES)
-    expect(report.totalTriangles - 19188).toBe(TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+    expect(report.totalTriangles - 19188).toBe(TASK_27_1_TRIANGLES + TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
     expect(report.textureCount).toBe(32)
@@ -3204,7 +3221,7 @@ describe('task 28.2: protruding manual volumes with spine and cover art', () => 
     expect(BEFORE_28_2).toBe(19152)
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     // The manuals add no triangles; the wider volumes displace three ordinary books, so the total can only go down.
-    expect(report.totalTriangles - BEFORE_28_2).toBe(TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+    expect(report.totalTriangles - BEFORE_28_2).toBe(TASK_28_2_TRIANGLES + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
     expect(report.totalTriangles - BEFORE_28_2).toBeLessThanOrEqual(TASK_30_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
@@ -3296,7 +3313,7 @@ describe('task 29.2: animated attract screens in the shared resources', () => {
     const report = sceneDetailReport()
     expect(report.textureCount).toBe(32)
     expect(report.textureMemoryBytes / 1048576).toBeCloseTo(7.703, 3)
-    expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     expect(M3_LIGHT_COUNT).toBe(4)
     setCanvasFactory(() => fakeCanvas())
@@ -3517,8 +3534,8 @@ describe('task 31.2: desk cassette and ceiling fixture texture polish', () => {
 
   it('budgets: triangles unchanged at 19,154 (at most the 20,000 cap), 4 lights, 32 textures, 7.703 MiB, every texture and cached geometry disposed once', () => {
     const report = sceneDetailReport()
-    expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
-    expect(report.totalTriangles).toBe(19154 + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19116 + TASK_30_1_TRIANGLES + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19154 + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
@@ -3731,7 +3748,7 @@ describe('task 33.1: record player model', () => {
     expect(countTriangles(parts(true))).toBe(TASK_33_1_TURNTABLE)
     // Task 35.1: the declared record-player object is the two-tier console now (the 526-triangle console is still what turntableParts builds).
     const obj = sceneDetailReport().objects.find((o) => o.name === 'record-player')!
-    expect(obj.triangles).toBe(TASK_35_1_CONSOLE)
+    expect(obj.triangles).toBe(TASK_35_1_CONSOLE_PLACED) // the placed console also drops its 6 back-facing faces (task 1.1 of rescued-friends)
     // The kick plinth is the one open-bottom board of the console.
     expect(parts().filter((p) => p.openBottom)).toHaveLength(1)
   })
@@ -3894,8 +3911,8 @@ describe('task 33.1: console cable reclaim and budgets', () => {
     const report = sceneDetailReport()
     expect(TASK_33_1_TRIANGLES).toBe(-22)
     expect(TASK_34_1_TRIANGLES).toBe(64)
-    expect(report.totalTriangles).toBe(19154 + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
-    expect(report.totalTriangles).toBe(19988)
+    expect(report.totalTriangles).toBe(19154 + TASK_33_1_TRIANGLES + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19984) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 for the friend figures (task 2.1)
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
     expect(report.totalTriangles).toBeLessThan(SCENE_TRIANGLE_BUDGET)
     expect(report.objects.map((o) => o.name)).toContain('record-player')
@@ -4506,7 +4523,7 @@ describe('task 35.1: two-tier Hi-Fi console', () => {
     expect(parts().filter((p) => p.openBottom)).toHaveLength(4)
     expect(TASK_35_1_CONSOLE - TASK_34_1_TABLE).toBe(612)
     const obj = sceneDetailReport().objects.find((o) => o.name === 'record-player')!
-    expect(obj.triangles).toBe(1250)
+    expect(obj.triangles).toBe(TASK_35_1_CONSOLE_PLACED)
     for (const t of [0, 1, 2, 3, 4]) expect(countDrawCalls(parts(false, t)), String(t)).toBe(34)
     expect(obj.drawCalls).toBe(34)
   })
@@ -4744,13 +4761,16 @@ describe('task 34.1: wall-flush face culling and budgets', () => {
     expect(TRIANGLE_CAP).toBe(20000)
     expect(DRAW_CALL_CAP).toBe(425)
     expect(SCENE_TRIANGLE_BUDGET).toBe(TRIANGLE_CAP)
-    expect(report.totalTriangles).toBe(19132 + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES)
-    expect(report.totalTriangles).toBe(19988)
+    expect(report.totalTriangles).toBe(19132 + TASK_34_1_TRIANGLES + TASK_35_1_TRIANGLES + TASK_1_1_TRIANGLES + TASK_2_1_TRIANGLES)
+    expect(report.totalTriangles).toBe(19984) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 for the friend figures (task 2.1)
     expect(report.totalTriangles).toBeLessThanOrEqual(TRIANGLE_CAP)
-    expect(report.totalDrawCalls).toBe(403)
+    expect(report.detailTriangles).toBe(19622) // 19,746 before task 1.1; the base room stays 242; the friend figures are counted apart (120)
+    expect(report.baseTriangles).toBe(242)
+    expect(report.friendTriangles).toBe(120)
+    expect(report.totalDrawCalls).toBe(405) // 403 before task 1.1, 402 after it (the removed VCR label was a draw call of its own), +3 friend figures (task 2.1)
     expect(report.totalDrawCalls).toBeLessThan(DRAW_CALL_CAP)
     const table = new Map(report.objects.map((o) => [o.name, o]))
-    expect(table.get('record-player')).toEqual({ name: 'record-player', triangles: 1250, drawCalls: 34 })
+    expect(table.get('record-player')).toEqual({ name: 'record-player', triangles: TASK_35_1_CONSOLE_PLACED, drawCalls: 34 })
     expect(table.get('loudspeaker')).toEqual({ name: 'loudspeaker', triangles: 180, drawCalls: 5 })
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(MAX_LIGHTS).toBe(4)
@@ -4769,7 +4789,7 @@ describe('task 34.1: wall-flush face culling and budgets', () => {
     // No new shared geometry key and no timer or storage in the new Hi-Fi code of Props.tsx.
     const propsSrc = Object.values(import.meta.glob('./Props.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)[0]
     expect(propsSrc).not.toMatch(/setTimeout|setInterval|localStorage/)
-    expect(propsSrc).toContain('hifiTableGroups(box, { playing, track }, wallBack)')
+    expect(propsSrc).toContain('hifiTableGroups(box, { playing, track }, wallBack, placement)') // 1.1 of rescued-friends adds the world placement
     expect(propsSrc).toContain('<Faced box={box} facing={facing}>')
     // 34.2 wiring: WorldScene -> Props (turntableTrack) -> RecordPlayer (track) -> HifiTable; the default stays neutral (4).
     const worldSrc = Object.values(import.meta.glob('../WorldScene.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)[0]

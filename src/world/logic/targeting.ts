@@ -3,7 +3,7 @@
 // knowledge of lock state: it only reports which Station is targeted.
 
 import type { StationId } from '../../core/contracts';
-import type { Aabb, InteractableDef, InteractionTarget, StationDef, Vec2 } from '../worldTypes';
+import type { Aabb, FriendTargetDef, InteractableDef, InteractionTarget, StationDef, StationOrPropTarget, Vec2 } from '../worldTypes';
 import { INTERACTION_CONE_DEG, INTERACTION_RANGE } from './constants';
 
 /** Tolerance so values exactly on a boundary stay eligible despite float error. */
@@ -126,8 +126,29 @@ export function selectInteractionTargetAll(
   stations: readonly StationDef[],
   props: readonly InteractableDef[],
   colliders: readonly Aabb[],
+  coneDeg: number | undefined,
+  memoryShifted: boolean | undefined,
+  friends: readonly FriendTargetDef[] | undefined,
+): InteractionTarget | null;
+// Without friend candidates the result is only a Station or a prop. Listed last so `ReturnType<typeof selectInteractionTargetAll>` is this narrower type.
+export function selectInteractionTargetAll(
+  pos: Vec2,
+  yaw: number,
+  stations: readonly StationDef[],
+  props: readonly InteractableDef[],
+  colliders: readonly Aabb[],
+  coneDeg?: number,
+  memoryShifted?: boolean,
+): StationOrPropTarget | null;
+export function selectInteractionTargetAll(
+  pos: Vec2,
+  yaw: number,
+  stations: readonly StationDef[],
+  props: readonly InteractableDef[],
+  colliders: readonly Aabb[],
   coneDeg: number = INTERACTION_CONE_DEG,
   memoryShifted = false,
+  friends: readonly FriendTargetDef[] = [],
 ): InteractionTarget | null {
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
@@ -190,6 +211,19 @@ export function selectInteractionTargetAll(
     if (d < bestDist) {
       bestDist = d;
       best = { type: 'prop', prop };
+    }
+  }
+  // Rescued-friend figures have the lowest priority: they are considered only when no Station or prop qualified,
+  // so a figure never steals a lamp, station, turntable, pickup or any other prop. Each figure's own collider is
+  // skipped for its own test (sameBox), so neither itself nor an unrelated neighbour blocks a direct aim; a
+  // neighbour still blocks when it is genuinely between the player and the target.
+  if (best === null) {
+    for (const friend of friends) {
+      const d = distanceIfEligible(friend.anchor, INTERACTION_RANGE, friend.collider);
+      if (d !== null && d < bestDist) {
+        bestDist = d;
+        best = { type: 'friend', friend };
+      }
     }
   }
   return best;

@@ -14,7 +14,7 @@ import { CARD_CLOSE_DISTANCE, shouldCloseCard } from '../logic/propState';
 import { stepPlayer } from '../logic/playerStep';
 import { selectInteractionTargetAll } from '../logic/targeting';
 import { COLLIDERS, INTERACTABLE_DEFS, ROOM, STATION_DEFS, TARGETING_OCCLUDERS } from '../layout/roomLayout';
-import type { InteractionTarget, InteractableDef, Vec2 } from '../worldTypes';
+import type { Aabb, FriendTargetDef, InteractionTarget, InteractableDef, Vec2 } from '../worldTypes';
 import type { MouseDelta } from './usePointerLock';
 
 export interface UsePlayerRigOptions {
@@ -29,6 +29,10 @@ export interface UsePlayerRigOptions {
   memoryShifted?: boolean;
   /** Available world-local props. Omitted for standalone world tests, where the complete layout is targetable. */
   interactables?: readonly InteractableDef[];
+  /** Dynamic solid footprints (the shown rescued-friend figures), added to the static Colliders and to the targeting occluders. Omitted means none. */
+  extraColliders?: readonly Aabb[];
+  /** Targeting candidates of the shown rescued-friend figures (lowest priority). Omitted means none. Keep the array identity stable. */
+  friendTargets?: readonly FriendTargetDef[];
   /** Anchor of the prop whose Archive Document Card is open, or null. Read from a ref each frame, no React state. */
   getCardAnchor?: () => Vec2 | null;
   /** Called when the player walks beyond CARD_CLOSE_DISTANCE from the open card's anchor. Must be idempotent. */
@@ -46,6 +50,7 @@ function sameTarget(a: InteractionTarget | null, b: InteractionTarget | null): b
   if (a === null || b === null) return false;
   if (a.type === 'station' && b.type === 'station') return a.station === b.station;
   if (a.type === 'prop' && b.type === 'prop') return a.prop === b.prop;
+  if (a.type === 'friend' && b.type === 'friend') return a.friend === b.friend;
   return false;
 }
 
@@ -72,8 +77,17 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
 
   const getTarget = useCallback((): InteractionTarget | null => targetRef.current, []);
 
+  // Static lists plus the dynamic extras, rebuilt only when the extras array changes (never per frame).
+  const mergedRef = useRef<{ extra: readonly Aabb[] | undefined; colliders: readonly Aabb[]; occluders: readonly Aabb[] }>({ extra: undefined, colliders: COLLIDERS, occluders: TARGETING_OCCLUDERS });
+
   useFrame((state, delta) => {
-    const { heldKeysRef, consumeMouseDelta, clearEpochRef, getMode, onTargetChange, memoryShifted, interactables, getCardAnchor, onCardAutoClose } = optionsRef.current;
+    const { heldKeysRef, consumeMouseDelta, clearEpochRef, getMode, onTargetChange, memoryShifted, interactables, extraColliders, friendTargets, getCardAnchor, onCardAutoClose } = optionsRef.current;
+    if (mergedRef.current.extra !== extraColliders) {
+      mergedRef.current = extraColliders && extraColliders.length > 0
+        ? { extra: extraColliders, colliders: [...COLLIDERS, ...extraColliders], occluders: [...TARGETING_OCCLUDERS, ...extraColliders] }
+        : { extra: extraColliders, colliders: COLLIDERS, occluders: TARGETING_OCCLUDERS };
+    }
+    const merged = mergedRef.current;
     const camera = state.camera;
     let pos = posRef.current as Vec2;
 
@@ -93,7 +107,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
       mouseDelta: mode === 'inspecting' ? { x: 0, y: 0 } : consumeMouseDelta(),
       dt: delta,
       mode,
-      colliders: COLLIDERS,
+      colliders: merged.colliders,
       bounds: ROOM.bounds,
     });
     pos = step.pos;
@@ -119,7 +133,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
     jumpHeldRef.current = jumpHeld;
 
     if (mode !== 'inspecting') {
-      const target = selectInteractionTargetAll(pos, lookRef.current.yaw, STATION_DEFS, interactables ?? INTERACTABLE_DEFS, TARGETING_OCCLUDERS, undefined, memoryShifted === true);
+      const target = selectInteractionTargetAll(pos, lookRef.current.yaw, STATION_DEFS, interactables ?? INTERACTABLE_DEFS, merged.occluders, undefined, memoryShifted === true, friendTargets);
       if (!sameTarget(target, targetRef.current)) {
         targetRef.current = target;
         onTargetChange?.(target);

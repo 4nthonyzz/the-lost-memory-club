@@ -1,0 +1,118 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Remove hidden faces and update budget tests": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796137546699
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796137551872
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796138752417
+      }
+    ],
+    "2.1 Derive flags, pass them down and render figures": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796137546853
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796138757336
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796139692437
+      }
+    ],
+    "3.1 Make visible figures targetable with a bilingual chip": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796137546982
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796139697325
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796140190959
+      }
+    ],
+    "4.1 Switch rescued cabinets to a steady glow": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796137547116
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796140195623
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796140609036
+      }
+    ],
+    "5. Final verification": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796137547266
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796140613530
+      },
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796140832330
+      }
+    ],
+    "1. Reclaim unseen triangles": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796138752513
+      }
+    ],
+    "2. Rescued flags and voxel figures": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796139692557
+      }
+    ],
+    "3. Rescued greeting prompt": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796140191069
+      }
+    ],
+    "4. Cleared cabinet screens": [
+      {
+        "executionId": "88b51bc1-7e9e-47c7-9e6d-7e8d0810263f",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796140609112
+      }
+    ]
+  }
+}

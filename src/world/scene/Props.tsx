@@ -7,7 +7,8 @@ import { AssetModel } from '../assets/AssetModel'
 import { ROOM, type PropDef } from '../layout/roomLayout'
 import { pickupRenderPosition, tapeRenderScale } from './pickupRender'
 import { visibleWorldTokenIds } from '../logic/interactableVisibility'
-import type { Aabb, Facing } from '../worldTypes'
+import type { Aabb, Facing, RescuedFriends } from '../worldTypes'
+import { FriendFigures } from './FriendFigures'
 import {
   ARCHIVE_BOX_IDS,
   archiveBoxParts,
@@ -25,13 +26,14 @@ import {
   advancePlatterAngle,
   posterParts,
   hifiTableGroups,
+  partFrameOf,
   speakerParts,
   shelfFrameParts,
   shelfContents,
 } from './modelDetail'
 import { useReducedMotion } from '../controller/useReducedMotion'
-import { assetPlacement } from './assetPlacement'
-import { backAgainstWall } from './floorCull'
+import { assetPlacement, facingFrame } from './assetPlacement'
+import { backAgainstWall, type PartFrame } from './floorCull'
 import { BookMeshes, PartMeshes } from './PartMeshes'
 import { ensureSharedTextures, geometries, hasSharedTexture, materials } from './sharedResources'
 import { Faced } from './Stations'
@@ -132,8 +134,8 @@ export function Couch({ box }: { box: Aabb }) {
   return <PartMeshes parts={parts} />
 }
 
-function HifiTable({ box, playing, track, wallBack, platterRef }: { box: Aabb; playing: boolean; track: number; wallBack: boolean; platterRef?: RefObject<Group | null> }) {
-  const groups = useMemo(() => hifiTableGroups(box, { playing, track }, wallBack), [box, playing, track, wallBack])
+function HifiTable({ box, playing, track, wallBack, placement, platterRef }: { box: Aabb; playing: boolean; track: number; wallBack: boolean; placement: PartFrame; platterRef?: RefObject<Group | null> }) {
+  const groups = useMemo(() => hifiTableGroups(box, { playing, track }, wallBack, placement), [box, playing, track, wallBack, placement])
   const textured = useMemo(() => {
     ensureSharedTextures()
     return hasSharedTexture('lampGlow')
@@ -159,7 +161,8 @@ function HifiTable({ box, playing, track, wallBack, platterRef }: { box: Aabb; p
 
 export function RecordPlayer({ box, facing, playing = false, track = 4, platterRef }: { box: Aabb; facing?: Facing; playing?: boolean; track?: number; platterRef?: RefObject<Group | null> }) {
   const wallBack = useMemo(() => backAgainstWall(box, facing, ROOM.walls), [box, facing])
-  return <Faced box={box} facing={facing}>{(local) => <HifiTable box={local} playing={playing} track={track} wallBack={wallBack} platterRef={platterRef} />}</Faced>
+  const placement = useMemo(() => partFrameOf(facingFrame(box, facing)), [box, facing])
+  return <Faced box={box} facing={facing}>{(local) => <HifiTable box={local} playing={playing} track={track} wallBack={wallBack} placement={placement} platterRef={platterRef} />}</Faced>
 }
 
 export function Loudspeaker({ box, height, facing }: { box: Aabb; height: number; facing?: Facing }) {
@@ -292,11 +295,11 @@ function ArcadeAreaDressing() {
   return <group><Faced box={stack.box} facing={stack.facing}>{(local) => <CrtStack box={local} height={stack.height} />}</Faced><PartMeshes parts={floor} /></group>
 }
 
-export function Props({ lampOn, turntablePlaying = false, turntableTrack = 4, collectedWorldTokens = [], availableWorldTapes = [], availableWorldBox = false }: { lampOn?: Readonly<Record<string, boolean>>; turntablePlaying?: boolean; turntableTrack?: number; collectedWorldTokens?: readonly string[]; availableWorldTapes?: readonly string[]; availableWorldBox?: boolean } = {}) {
+export function Props({ lampOn, turntablePlaying = false, turntableTrack = 4, collectedWorldTokens = [], availableWorldTapes = [], availableWorldBox = false, rescuedFriends, reducedDistortion = false }: { lampOn?: Readonly<Record<string, boolean>>; turntablePlaying?: boolean; turntableTrack?: number; collectedWorldTokens?: readonly string[]; availableWorldTapes?: readonly string[]; availableWorldBox?: boolean; rescuedFriends?: RescuedFriends; reducedDistortion?: boolean } = {}) {
   const desk = propById('reception-desk')
   const chair = propById('abandoned-chair')
   const couch = propById('couch')
   const recordPlayer = propById('record-player')
   const loudspeaker = propById('loudspeaker')
-  return <group><WorldTokens collected={collectedWorldTokens} /><WorldTapes available={availableWorldTapes} /><ForJBox visible={availableWorldBox} /><ShiftDressing /><Desk box={desk.box} height={desk.height} /><DeskLamps on={lampOn} />{(['shelf-a', 'shelf-b', 'shelf-c'] as const).map((id) => { const s = propById(id); return <AssetModel key={id} id={id} {...assetPlacement(s.box)} fallback={<Shelf id={id} box={s.box} height={s.height} />} /> })}<AssetModel id="armchair" {...assetPlacement(chair.box)} fallback={<Armchair box={chair.box} />} /><AssetModel id="couch" {...assetPlacement(couch.box)} fallback={<Couch box={couch.box} />} /><RecordPlayer box={recordPlayer.box} facing={recordPlayer.facing} playing={turntablePlaying} track={turntableTrack} /><Loudspeaker box={loudspeaker.box} height={loudspeaker.height} facing={loudspeaker.facing} /><Details /><ArcadeAreaDressing /></group>
+  return <group><WorldTokens collected={collectedWorldTokens} /><WorldTapes available={availableWorldTapes} /><ForJBox visible={availableWorldBox} /><ShiftDressing /><Desk box={desk.box} height={desk.height} /><DeskLamps on={lampOn} />{(['shelf-a', 'shelf-b', 'shelf-c'] as const).map((id) => { const s = propById(id); return <AssetModel key={id} id={id} {...assetPlacement(s.box)} fallback={<Shelf id={id} box={s.box} height={s.height} />} /> })}<AssetModel id="armchair" {...assetPlacement(chair.box)} fallback={<Armchair box={chair.box} />} /><AssetModel id="couch" {...assetPlacement(couch.box)} fallback={<Couch box={couch.box} />} /><RecordPlayer box={recordPlayer.box} facing={recordPlayer.facing} playing={turntablePlaying} track={turntableTrack} /><Loudspeaker box={loudspeaker.box} height={loudspeaker.height} facing={loudspeaker.facing} /><Details /><ArcadeAreaDressing /><FriendFigures rescued={rescuedFriends} reducedDistortion={reducedDistortion} /></group>
 }

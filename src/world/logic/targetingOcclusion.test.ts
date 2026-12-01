@@ -13,7 +13,7 @@ import {
   TARGETING_OCCLUDERS,
   reachableCells,
 } from '../layout/roomLayout';
-import type { InteractableDef, InteractionTarget, Vec2 } from '../worldTypes';
+import type { InteractableDef, StationOrPropTarget, Vec2 } from '../worldTypes';
 import { INTERACTION_CONE_DEG, INTERACTION_RANGE } from './constants';
 import { COLLECTIBLE_CONE_DEG, COLLECTIBLE_RANGE_M, segmentIntersectsAabb, selectInteractionTargetAll } from './targeting';
 
@@ -21,8 +21,8 @@ const cells = reachableCells(ROOM.start);
 const yawToward = (from: Vec2, to: Vec2) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 const YAWS = Array.from({ length: 36 }, (_, i) => (i * Math.PI * 2) / 36 - Math.PI);
 const isCollectible = (d: InteractableDef) => d.kind === 'token' || d.kind === 'tape' || d.kind === 'box';
-const label = (t: InteractionTarget | null) => (t === null ? null : t.type === 'prop' ? t.prop.id : `station:${t.station.id}`);
-const anchorOf = (t: InteractionTarget) => (t.type === 'prop' ? t.prop.anchor : t.station.anchor);
+const label = (t: StationOrPropTarget | null) => (t === null ? null : t.type === 'prop' ? t.prop.id : `station:${t.station.id}`);
+const anchorOf = (t: StationOrPropTarget) => (t.type === 'prop' ? t.prop.anchor : t.station.anchor);
 /** Angle in degrees between the look direction (yaw) and the direction from pos to the anchor. */
 const offAxisDeg = (pos: Vec2, yaw: number, anchor: Vec2) => {
   const dx = anchor.x - pos.x;

@@ -10,6 +10,8 @@
  * back-face cull it) and the wall covers it anyway. Such parts carry `culledFaces` (BoxGeometry face indices) and the renderer builds
  * them from a cached geometry without those faces (`culledBoxGeometry` in sharedResources.ts). Only faces within 1 mm of a wall are removed.
  */
+import { ROOM } from '../layout/roomLayout'
+import { PLAYER_RADIUS } from '../logic/constants'
 import type { Aabb, Facing } from '../worldTypes'
 import type { Part } from './modelDetail'
 
@@ -38,7 +40,7 @@ export function cullFloorBottoms(parts: readonly Part[]): Part[] {
 
 /** Every removed face index of a part, sorted and without duplicates: the open bottom (-Y) plus the wall-flush faces. */
 export function removedFaces(p: Part): readonly number[] {
-  const set = new Set<number>(p.culledFaces ?? [])
+  const set = new Set<number>([...(p.culledFaces ?? []), ...(p.hiddenFaces ?? [])])
   if (p.openBottom) set.add(BOX_FACES.ny)
   return [...set].sort((a, b) => a - b)
 }
@@ -121,5 +123,102 @@ export function cullLocalBack(parts: readonly Part[], backZ: number): Part[] {
     const e = boxExtent(p)
     if (!e || Math.abs(e.minZ - backZ) > WALL_FLUSH_TOLERANCE || (p.culledFaces ?? []).includes(BOX_FACES.nz)) return p
     return { ...p, culledFaces: [...(p.culledFaces ?? []), BOX_FACES.nz].sort((a, b) => a - b) }
+  })
+}
+
+// ---------------------------------------------------------------------------------------------
+// Back-facing faces (task 1.1 of rescued-friends)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Region of x/z positions the camera can ever take while walking: the room bounds shrunk by the player radius (the controller clamps the
+ * player circle inside the bounds, and the camera sits on the player's x/z). The ending cinematic stays inside it as well.
+ */
+export interface CameraReach {
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+}
+
+export const cameraReach = (bounds: Aabb, radius: number): CameraReach => ({
+  minX: bounds.minX + radius,
+  maxX: bounds.maxX - radius,
+  minZ: bounds.minZ + radius,
+  maxZ: bounds.maxZ - radius,
+})
+
+/** The camera reach of the room (bounds x -5..9.3, z -4..4, minus the 0.21 m player radius). */
+export const CAMERA_REACH: CameraReach = cameraReach(ROOM.bounds, PLAYER_RADIUS)
+
+/** Placement of a prop-local frame in the world: footprint centre (x, z) and the group's Y rotation, a multiple of a quarter turn. */
+export interface PartFrame {
+  x: number
+  z: number
+  yaw: number
+}
+
+/** Local (x, z) outward normals of the BoxGeometry side faces +x, -x, +z, -z. Faces +y and -y are not handled here. */
+const SIDE_FACE_NORMALS: Readonly<Record<number, readonly [number, number]>> = Object.freeze({ 0: [1, 0], 1: [-1, 0], 4: [0, 1], 5: [0, -1] })
+
+/** World-frame outward normal and plane coordinate of a side face of an unrotated box part, or null for a rotated part or a top/bottom face. */
+export function sideFaceInWorld(p: Part, face: number, frame?: PartFrame): { axis: 'x' | 'z'; sign: 1 | -1; plane: number } | null {
+  const n = SIDE_FACE_NORMALS[face]
+  if (!n || p.geo !== 'box') return null
+  if (p.rot && (Math.abs(p.rot[0]) > 1e-9 || Math.abs(p.rot[1]) > 1e-9 || Math.abs(p.rot[2]) > 1e-9)) return null
+  const c = Math.round(Math.cos(frame?.yaw ?? 0))
+  const s = Math.round(Math.sin(frame?.yaw ?? 0))
+  if (Math.abs(Math.cos(frame?.yaw ?? 0) - c) > 1e-6 || Math.abs(Math.sin(frame?.yaw ?? 0) - s) > 1e-6) return null // not a quarter turn
+  // Local face centre, then Three's Y rotation (x' = x c + z s, z' = -x s + z c) and the frame position.
+  const fx = p.pos[0] + n[0] * (p.scale[0] / 2)
+  const fz = p.pos[2] + n[1] * (p.scale[2] / 2)
+  const wx = fx * c + fz * s + (frame?.x ?? 0)
+  const wz = -fx * s + fz * c + (frame?.z ?? 0)
+  const nx = n[0] * c + n[1] * s
+  const nz = -n[0] * s + n[1] * c
+  return Math.abs(nx) > 0.5 ? { axis: 'x', sign: nx > 0 ? 1 : -1, plane: wx } : { axis: 'z', sign: nz > 0 ? 1 : -1, plane: wz }
+}
+
+/**
+ * True when no camera position inside `reach` can see the front of the face: the camera is always on or behind the face plane, so the face is
+ * back-facing (the GPU culls it; every material of a box part is single-sided) and it can never be seen, whatever lies in front of it.
+ */
+export function isBackFacing(p: Part, face: number, reach: CameraReach, frame?: PartFrame): boolean {
+  const f = sideFaceInWorld(p, face, frame)
+  if (!f) return false
+  const eps = 1e-6
+  if (f.axis === 'x') return f.sign > 0 ? f.plane >= reach.maxX - eps : f.plane <= reach.minX + eps
+  return f.sign > 0 ? f.plane >= reach.maxZ - eps : f.plane <= reach.minZ + eps
+}
+
+/** Side-face indices (BoxGeometry order) of a box part that no camera can see, not counting faces that are already removed. */
+export function backFacingFaces(p: Part, reach: CameraReach, frame?: PartFrame): number[] {
+  const have = new Set(removedFaces(p))
+  return [0, 1, 4, 5].filter((f) => !have.has(f) && isBackFacing(p, f, reach, frame))
+}
+
+/**
+ * Removes the back-facing side faces of `parts` without splitting any draw-call group. `keyOf` is the draw-call group key of a part (partGroupKey):
+ * the parts that share a key currently share a mesh, so a face is removed only when it is back-facing on every part of that key. Every part of the
+ * key then gets the same removed set and the group count stays the same (it can only drop, if two keys become equal).
+ */
+export function cullBackFacing(parts: readonly Part[], reach: CameraReach, keyOf: (p: Part) => string, frame?: PartFrame): Part[] {
+  const byKey = new Map<string, number[]>()
+  parts.forEach((p, i) => {
+    const key = keyOf(p)
+    byKey.set(key, [...(byKey.get(key) ?? []), i])
+  })
+  const extra = new Map<number, number[]>()
+  for (const idx of byKey.values()) {
+    let common: number[] | null = null
+    for (const i of idx) {
+      const own = backFacingFaces(parts[i], reach, frame)
+      common = common === null ? own : common.filter((f) => own.includes(f))
+    }
+    if (common && common.length) for (const i of idx) extra.set(i, common)
+  }
+  return parts.map((p, i) => {
+    const add = extra.get(i)
+    return add ? { ...p, hiddenFaces: [...new Set([...(p.hiddenFaces ?? []), ...add])].sort((a, b) => a - b) } : p
   })
 }

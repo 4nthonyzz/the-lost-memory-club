@@ -72,6 +72,7 @@ import { usePreferences } from './ui/usePreferences';
 import type { EndingSceneId } from './ui/viewModels';
 import type { ZoomTransitionPhase } from './ui/ZoomTransition';
 import { WorldScene } from './world/WorldScene';
+import { deriveRescuedFlags } from './rescuedFriends';
 
 type Panel = StationId | 'ending' | 'memory' | 'member' | null;
 type ViewZoomPhase = ZoomTransitionPhase | 'held' | null;
@@ -195,6 +196,8 @@ export function App() {
   // Memoized (movement-feel-attract 4.1): a new object each render would defeat React.memo on the world overlay.
   // The dependency is `state` because rescueStatuses is derived from it.
   const cabinetStatusLines = useMemo(() => Object.fromEntries(rescueStatuses.map((rescue) => [rescue.gameId, cabinetStatusLabel(rescue, language)])), [state, language]);
+  // Memoized like cabinetStatusLines: derived only from completedArcades, so the object keeps its identity until an arcade is won.
+  const rescuedFriends = useMemo(() => deriveRescuedFlags(state.completedArcades), [state.completedArcades]);
   const worldHudStrings = useMemo(() => ({ ...flow.hud, language }), [flow, language]);
   const availableWorldTapes = ACT_LINKS.filter((link) => canCollectTape(state, link.tapeId)).map((link) => link.tapeId);
   const availableWorldBox = canCollectSecretBox(state);
@@ -794,7 +797,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!panelOpen} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={worldHudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} />
+          <WorldScene inputEnabled={!panelOpen} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={worldHudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} rescuedFriends={rescuedFriends} />
         </div>
       )}
 

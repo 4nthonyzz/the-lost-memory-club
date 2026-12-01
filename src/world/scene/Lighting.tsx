@@ -7,6 +7,7 @@ import { useRef, useState } from 'react'
 import type { AmbientLight, PointLight } from 'three'
 import { STATION_DEFS } from '../layout/roomLayout'
 import { paletteFor } from '../logic/palette'
+import type { RescuedFriends } from '../worldTypes'
 import { MemoryShiftDriver } from './MemoryShiftDriver'
 
 export const M1_LIGHT_COUNT = 3
@@ -37,7 +38,7 @@ export const ARCADE_LIGHT_POSITION = [7.4, 2.4, 0] as const
 export const ARCADE_LIGHT_DISTANCE = 6
 
 /** `lampsOn` is the number of desk lamps ON (0..2, default 2). It scales ambient and west-light via MemoryShiftDriver. */
-export function Lighting({ memoryShifted, lampsOn = 2 }: { memoryShifted: boolean; lampsOn?: number }) {
+export function Lighting({ memoryShifted, lampsOn = 2, rescuedFriends }: { memoryShifted: boolean; lampsOn?: number; rescuedFriends?: RescuedFriends }) {
   const [initial] = useState(() => paletteFor(memoryShifted))
   const ambientRef = useRef<AmbientLight>(null)
   const p0 = useRef<PointLight>(null)
@@ -58,6 +59,7 @@ export function Lighting({ memoryShifted, lampsOn = 2 }: { memoryShifted: boolea
         pointRefs={pointRefs}
         pointBases={POINT_BASES}
         lampsOn={lampsOn}
+        rescuedFriends={rescuedFriends}
       />
     </>
   )

@@ -17,6 +17,7 @@ import {
   crtTelevisionParts,
   filingCabinetParts,
   propBackAgainstWall,
+  propPlacement,
   mediaConsoleParts,
   referenceMonitorParts,
   vcrDeckParts,
@@ -24,6 +25,7 @@ import {
 } from './modelDetail'
 import { AssetModel } from '../assets/AssetModel'
 import { assetPlacement, facingFrame } from './assetPlacement'
+import type { PartFrame } from './floorCull'
 import { PartMeshes } from './PartMeshes'
 
 function propById(id: string): PropDef {
@@ -76,8 +78,8 @@ export function MediaConsole({ box }: { box: Aabb }) {
 }
 
 /** Metal filing cabinet with recessed drawers, pulls and label slots (task 18.3). `variant` picks the grey. */
-export function FilingCabinet({ box, height, variant = 0, wallBack = false }: BoxHeightProps & { variant?: number; wallBack?: boolean }) {
-  const parts = useMemo(() => filingCabinetParts(box, height, variant, wallBack), [box, height, variant, wallBack])
+export function FilingCabinet({ box, height, variant = 0, wallBack = false, frame }: BoxHeightProps & { variant?: number; wallBack?: boolean; frame?: PartFrame }) {
+  const parts = useMemo(() => filingCabinetParts(box, height, variant, wallBack, frame), [box, height, variant, wallBack, frame])
   return <PartMeshes parts={parts} />
 }
 
@@ -92,11 +94,11 @@ export function BulletinBoard() {
  * two ball-top joysticks and six concave buttons, glowing coin slots and coloured T-molding. `game` picks the screen,
  * marquee and molding materials.
  */
-export function ArcadeCabinet({ box, height, game, screen = true }: BoxHeightProps & { game: ArcadeGameKind; screen?: boolean }) {
+export function ArcadeCabinet({ box, height, game, screen = true, frame }: BoxHeightProps & { game: ArcadeGameKind; screen?: boolean; frame?: PartFrame }) {
   const parts = useMemo(() => {
-    const split = splitScreen(arcadeCabinetParts(box, height, game), ARCADE_CABINET_STYLES[game].screen)
+    const split = splitScreen(arcadeCabinetParts(box, height, game, frame), ARCADE_CABINET_STYLES[game].screen)
     return screen ? [...split.body, ...split.screen] : split.body
-  }, [box, height, game, screen])
+  }, [box, height, game, screen, frame])
   return <PartMeshes parts={parts} />
 }
 
@@ -150,7 +152,7 @@ export function Stations() {
       {/* North wall focal zone placeholders (18.3 adds detail and the cork texture). */}
       {[cabinetA, cabinetB].map((c, i) => (
         <Faced key={c.id} box={c.box} facing={c.facing}>
-          {(local) => <FilingCabinet box={local} height={c.height} variant={i} wallBack={propBackAgainstWall(c.id)} />}
+          {(local) => <FilingCabinet box={local} height={c.height} variant={i} wallBack={propBackAgainstWall(c.id)} frame={propPlacement(c.id)} />}
         </Faced>
       ))}
       <BulletinBoard />
@@ -165,7 +167,7 @@ export function Stations() {
               {...assetPlacement(cab.box, cab.facing)}
               fallback={
                 <Faced box={cab.box} facing={cab.facing}>
-                  {(local) => <ArcadeCabinet box={local} height={cab.height} game={game} screen={false} />}
+                  {(local) => <ArcadeCabinet box={local} height={cab.height} game={game} screen={false} frame={propPlacement(id)} />}
                 </Faced>
               }
             />

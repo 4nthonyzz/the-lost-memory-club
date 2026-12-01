@@ -76,8 +76,9 @@ describe('7.4 budgets unchanged', () => {
   const report = sceneDetailReport()
 
   it('keeps triangles, draw calls, lights and textures', () => {
-    expect(report.totalTriangles).toBe(19988)
-    expect(report.totalDrawCalls).toBe(403)
+    expect(report.totalTriangles).toBe(19984) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 for the three friend figures (task 2.1)
+    expect(report.totalTriangles).toBeLessThanOrEqual(20000)
+    expect(report.totalDrawCalls).toBe(405) // 403 before task 1.1, 402 after it, +3 friend figures (task 2.1)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(report.textureCount).toBe(32)
     expect(TEXTURE_IDS).toHaveLength(32)

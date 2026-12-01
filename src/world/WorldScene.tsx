@@ -22,7 +22,8 @@ import type { CardScroll } from './logic/inputState';
 import { localizeWorldLabel } from './logic/worldStrings';
 import { INTERACTABLE_DEFS } from './layout/roomLayout';
 import { filterVisibleInteractables } from './logic/interactableVisibility';
-import type { ArcadeGameKind, InteractionTarget, InteractableDef, PropInteractableId, Vec2 } from './worldTypes';
+import type { Aabb, ArcadeGameKind, FriendTargetDef, InteractionTarget, InteractableDef, PropInteractableId, RescuedFriends, Vec2 } from './worldTypes';
+import { friendColliders, friendTargets } from './layout/friends';
 import { Effects } from './scene/Effects';
 import { countLampsOn } from './scene/lampCoupling';
 import { Lighting } from './scene/Lighting';
@@ -49,6 +50,8 @@ export interface WorldSceneProps {
   notebookLines?: readonly string[];
   /** Rescue-status line per arcade game id, supplied by the App in the active language. Absent shows no line. */
   cabinetStatusLines?: Readonly<Record<string, string>>;
+  /** Rescued friends, derived by the App. Absent means nobody is rescued. Shown figures are solid. */
+  rescuedFriends?: RescuedFriends;
   endingCinematic?: EndingId;
   onEndingCinematicDone?: () => void;
   memoryShifted: boolean;
@@ -88,6 +91,8 @@ function PlayerRigHost({
   onContextLost,
   onContextRestored,
   interactables,
+  extraColliders,
+  friendTargetList,
 }: {
   input: WorldInput;
   getTargetRef: { current: () => InteractionTarget | null };
@@ -98,6 +103,8 @@ function PlayerRigHost({
   onContextLost: () => void;
   onContextRestored: () => void;
   interactables: readonly InteractableDef[];
+  extraColliders: readonly Aabb[];
+  friendTargetList: readonly FriendTargetDef[];
 }) {
   const rig = usePlayerRig({
     heldKeysRef: input.heldKeysRef,
@@ -109,6 +116,8 @@ function PlayerRigHost({
     getCardAnchor,
     onCardAutoClose,
     interactables,
+    extraColliders,
+    friendTargets: friendTargetList,
   });
   getTargetRef.current = rig.getTarget;
 
@@ -174,6 +183,7 @@ function WorldInteractive({
   hudStrings,
   notebookLines,
   cabinetStatusLines,
+  rescuedFriends,
   endingCinematic,
   onEndingCinematicDone,
   hudTopSlot,
@@ -330,6 +340,20 @@ function WorldInteractive({
     });
   }, [availableWorldBox, availableWorldTapes, collectedWorldTokens]);
 
+  // Shown figures are solid; hidden ones never block. Keyed on the three booleans so a fresh flags object with the same values keeps the array.
+  const rescuedMaya = rescuedFriends?.maya === true;
+  const rescuedLeo = rescuedFriends?.leo === true;
+  const rescuedSam = rescuedFriends?.sam === true;
+  const extraColliders = useMemo<readonly Aabb[]>(
+    () => friendColliders({ maya: rescuedMaya, leo: rescuedLeo, sam: rescuedSam }),
+    [rescuedMaya, rescuedLeo, rescuedSam],
+  );
+  // Targeting candidates of the shown figures only, memoized on the same three booleans.
+  const friendTargetList = useMemo<readonly FriendTargetDef[]>(
+    () => friendTargets({ maya: rescuedMaya, leo: rescuedLeo, sam: rescuedSam }),
+    [rescuedMaya, rescuedLeo, rescuedSam],
+  );
+
   const getTarget = useCallback(() => getTargetRef.current(), []);
   const input = useWorldInput({
     wrapperRef,
@@ -390,11 +414,11 @@ function WorldInteractive({
   return (
     <div className="world-wrapper" ref={wrapperRef} tabIndex={0} role="group" aria-label={localizeWorldLabel(language ?? 'en')}>
       <WorldCanvas frameloop={input.mode === 'inspecting' ? 'demand' : 'always'}>
-        <Lighting memoryShifted={memoryShifted} lampsOn={countLampsOn(propState.lampOn, DESK_LAMPS.map((l) => l.id))} />
+        <Lighting memoryShifted={memoryShifted} lampsOn={countLampsOn(propState.lampOn, DESK_LAMPS.map((l) => l.id))} rescuedFriends={rescuedFriends} />
         <Room />
-        <Props lampOn={propState.lampOn} turntablePlaying={audioTrack.playing} turntableTrack={audioTrack.track} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} />
+        <Props lampOn={propState.lampOn} turntablePlaying={audioTrack.playing} turntableTrack={audioTrack.track} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} rescuedFriends={rescuedFriends} reducedDistortion={reducedDistortion} />
         <Stations />
-        <Effects active={input.mode !== 'inspecting'} onAudioTick={onAudioTick} />
+        <Effects active={input.mode !== 'inspecting'} onAudioTick={onAudioTick} rescuedFriends={rescuedFriends} />
         <FrameSamplerHost />
         <PlayerRigHost
           input={input}
@@ -406,6 +430,8 @@ function WorldInteractive({
           onContextLost={handleContextLost}
           onContextRestored={clearTimer}
           interactables={visibleInteractables}
+          extraColliders={extraColliders}
+          friendTargetList={friendTargetList}
         />
         <FirstPersonHand action={handAction ?? 'idle'} nonce={handNonce ?? 0} reducedDistortion={reducedDistortion} />
         {endingCinematic ? <EndingCinematic endingId={endingCinematic} onDone={onEndingCinematicDone!} /> : null}
@@ -449,7 +475,7 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, cabinetStatusLines, endingCinematic, onEndingCinematicDone, hudTopSlot, hudBottomSlot }: WorldSceneProps) {
+export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, cabinetStatusLines, rescuedFriends, endingCinematic, onEndingCinematicDone, hudTopSlot, hudBottomSlot }: WorldSceneProps) {
   const [webgl] = useState(hasWebgl);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -460,7 +486,7 @@ export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, me
   if (!webgl || failed) return fallback;
   return (
     <WorldErrorBoundary fallback={fallback}>
-      <WorldInteractive onInspect={onInspect} onArcadeInspect={onArcadeInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} onFail={fail} getAudio={getAudio} />
+      <WorldInteractive onInspect={onInspect} onArcadeInspect={onArcadeInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} rescuedFriends={rescuedFriends} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} onFail={fail} getAudio={getAudio} />
     </WorldErrorBoundary>
   );
 }

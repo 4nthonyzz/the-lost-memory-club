@@ -40,6 +40,7 @@ import {
   VCR_CHASSIS_COLOR,
   WALL_METRES_U,
   WALL_METRES_V,
+  type AttractTextureId,
   type Ctx2D,
   type TextureFilter,
   type UvRect,
@@ -754,16 +755,29 @@ const surfaces = new WeakMap<CanvasTexture, { ctx: Ctx2D; width: number; height:
  * Reuses the canvas and context each texture was created with: no canvas, texture or material is created here.
  * A no-op for a texture that does not exist (no canvas support, or after disposeSharedResources()).
  */
-export function updateAnimatedAttractTextures(elapsedSec: number): void {
+export function updateAnimatedAttractTextures(elapsedSec: number, frozen?: Readonly<Partial<Record<AttractTextureId, boolean>>>): void {
   for (const id of ATTRACT_TEXTURE_IDS) {
     const tex = cache.get(id)
     const surface = tex ? surfaces.get(tex) : undefined
     if (!tex || !surface) continue
+    // A frozen (rescued) screen is drawn once on the clean frame 0 and then skipped: no redraw and no upload per tick.
+    if (frozen?.[id]) {
+      if (frozenDrawn.has(id)) continue
+      frozenDrawn.add(id)
+      surface.ctx.clearRect(0, 0, surface.width, surface.height)
+      ATTRACT_FRAME_DRAWERS[id](surface.ctx, surface.width, surface.height, 0)
+      tex.needsUpdate = true
+      continue
+    }
+    frozenDrawn.delete(id)
     surface.ctx.clearRect(0, 0, surface.width, surface.height)
     ATTRACT_FRAME_DRAWERS[id](surface.ctx, surface.width, surface.height, elapsedSec)
     tex.needsUpdate = true
   }
 }
+
+/** Attract textures already drawn on their frozen frame 0 (rescued cabinets). Cleared when the textures are disposed. */
+const frozenDrawn = new Set<AttractTextureId>()
 
 function repeatFor(id: TextureId): readonly [number, number] | undefined {
   if (id !== 'floor') return undefined
@@ -896,6 +910,7 @@ export function setCanvasFactory(factory: CanvasFactory | null): void {
 }
 
 function disposeTextures(): void {
+  frozenDrawn.clear()
   for (const b of TEXTURE_BINDINGS) {
     const mat = materials[b.material]
     if (mat.map) {

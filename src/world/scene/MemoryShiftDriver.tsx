@@ -10,7 +10,9 @@ import { Color, Fog, type AmbientLight, type PointLight } from 'three'
 import { useReducedMotion } from '../controller/useReducedMotion'
 import { advanceProgress } from '../logic/palette'
 import { lampLightFactors, type LampLightFactors } from './lampCoupling'
-import { applyShift, arcadeScreenBaseColor, couchBaseColor, crtScreenBaseColor, type ShiftTargets } from './memoryShift'
+import type { RescuedFriends } from '../worldTypes'
+import { cabinetScreenBaseColor } from './cabinetScreen'
+import { applyShift, couchBaseColor, crtScreenBaseColor, type ShiftTargets } from './memoryShift'
 import { ensureSharedTextures, materials, overlayMaterials } from './sharedResources'
 
 export interface MemoryShiftDriverProps {
@@ -21,9 +23,14 @@ export interface MemoryShiftDriverProps {
   pointBases: ReadonlyArray<{ color: string; intensity: number; lampCoupled?: boolean }>
   /** Number of desk lamps ON (0..2). Scales ambient and the lamp-coupled light after the blend. Default 2 (factor 1). */
   lampsOn?: number
+  /** Rescued friends. A rescued cabinet's screen base colour is the steady warm tint (the blend then mixes from it). Absent means nobody. */
+  rescuedFriends?: RescuedFriends
 }
 
-export function MemoryShiftDriver({ memoryShifted, ambientRef, pointRefs, pointBases, lampsOn = 2 }: MemoryShiftDriverProps) {
+export function MemoryShiftDriver({ memoryShifted, ambientRef, pointRefs, pointBases, lampsOn = 2, rescuedFriends }: MemoryShiftDriverProps) {
+  const rMaya = rescuedFriends?.maya === true
+  const rLeo = rescuedFriends?.leo === true
+  const rSam = rescuedFriends?.sam === true
   const scene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
   const reduced = useReducedMotion()
@@ -58,9 +65,9 @@ export function MemoryShiftDriver({ memoryShifted, ambientRef, pointRefs, pointB
       wall: materials.wall,
       screens: [
         { material: materials.crtScreen, baseColor: crtScreenBaseColor(materials.crtScreen.map !== null) },
-        { material: materials.arcadeScreenSnake, baseColor: arcadeScreenBaseColor('snake', materials.arcadeScreenSnake.map !== null) },
-        { material: materials.arcadeScreenMaze, baseColor: arcadeScreenBaseColor('maze', materials.arcadeScreenMaze.map !== null) },
-        { material: materials.arcadeScreenFrequency, baseColor: arcadeScreenBaseColor('frequency', materials.arcadeScreenFrequency.map !== null) },
+        { material: materials.arcadeScreenSnake, baseColor: cabinetScreenBaseColor('snake', materials.arcadeScreenSnake.map !== null, rMaya) },
+        { material: materials.arcadeScreenMaze, baseColor: cabinetScreenBaseColor('maze', materials.arcadeScreenMaze.map !== null, rLeo) },
+        { material: materials.arcadeScreenFrequency, baseColor: cabinetScreenBaseColor('frequency', materials.arcadeScreenFrequency.map !== null, rSam) },
       ],
       overlays: overlayMaterials,
       couch: (['couchBody', 'couchCushion', 'couchPillow', 'armchairBody', 'armchairCushion'] as const).map((key) => ({
@@ -73,7 +80,7 @@ export function MemoryShiftDriver({ memoryShifted, ambientRef, pointRefs, pointB
     return () => {
       targetsRef.current = null
     }
-  }, [scene, ambientRef, pointRefs, pointBases, invalidate])
+  }, [scene, ambientRef, pointRefs, pointBases, invalidate, rMaya, rLeo, rSam])
 
   // A target or reduced-motion change must produce at least one frame in demand mode.
   useLayoutEffect(() => {

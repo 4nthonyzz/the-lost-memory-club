@@ -8,6 +8,7 @@
  * `roomLayout.ts`. They never create or change Colliders.
  */
 import { ROOM } from '../layout/roomLayout'
+import { FRIEND_FIGURE_DRAW_CALLS_ALL, FRIEND_FIGURE_TRIANGLES_ALL } from '../layout/friends'
 import type { Aabb, ArcadeGameKind } from '../worldTypes'
 import { facingFrame } from './assetPlacement'
 import {
@@ -23,7 +24,18 @@ import {
   totalTextureMemoryBytes,
   type UvRect,
 } from './proceduralTextures'
-import { CULLED_FACE_SAVED_TRIANGLES, OPEN_BOTTOM_SAVED_TRIANGLES, backAgainstWall, cullFloorBottoms, cullLocalBack, cullWallFlush, removedFacesKey } from './floorCull'
+import {
+  CAMERA_REACH,
+  CULLED_FACE_SAVED_TRIANGLES,
+  OPEN_BOTTOM_SAVED_TRIANGLES,
+  backAgainstWall,
+  cullBackFacing,
+  cullFloorBottoms,
+  cullLocalBack,
+  cullWallFlush,
+  removedFacesKey,
+  type PartFrame,
+} from './floorCull'
 import { SHELF_IDS, shelfContents, shelfFrameParts } from './shelfModel'
 import type { geometries, materials } from './sharedResources'
 
@@ -99,6 +111,12 @@ export interface Part {
    * point into the wall, so they are never visible. The renderer uses a cached geometry without them (2 triangles less per face).
    */
   culledFaces?: readonly number[]
+  /**
+   * Back-facing box faces (task 1.1 of rescued-friends): BoxGeometry face indices of side faces whose outward normal points away from every
+   * position the camera can take (`CAMERA_REACH`), so the GPU never draws them. Unlike `culledFaces` they need not lie on a wall plane.
+   * Set only by `cullBackFacing`; the renderer builds the same cached geometry without them as for `culledFaces`.
+   */
+  hiddenFaces?: readonly number[]
   /** Hi-Fi table role (task 34.1): lets Props.tsx skip the additive glow disc when the glow texture is missing and tests find each piece. */
   hifiRole?: HifiRole
   /**
@@ -135,7 +153,7 @@ export const isRealSizePart = (p: Part): boolean => Boolean(p.metric || p.metric
 
 /** Draw-call group of a part: geometry + material, plus the board size and the UV mapping for metric parts. */
 export function partGroupKey(p: Part): string {
-  const ob = (p.openBottom ? '|open' : '') + (p.culledFaces && p.culledFaces.length ? `|cf${removedFacesKey(p)}` : '') + (p.colour ? '|ic' : '')
+  const ob = (p.openBottom ? '|open' : '') + ((p.culledFaces && p.culledFaces.length) || (p.hiddenFaces && p.hiddenFaces.length) ? `|cf${removedFacesKey(p)}` : '') + (p.colour ? '|ic' : '')
   if (!isRealSizePart(p)) return `${p.geo}|${p.mat}${ob}`
   const size = p.scale.map((v) => Math.round(v * 1e4)).join(',')
   const aspect = p.metricAspect && p.metricAspect !== 1 ? `|a${p.metricAspect}` : ''
@@ -326,7 +344,8 @@ export function vcrDeckParts(box: Aabb): Part[] {
     { ...bx('vcrDeck', [vcx, y, front - 0.19], [vw, 0.1, 0.38]), metricRepeat: vw, metricAspect: VCR_TILE_ASPECT },
     bx('bezel', [vcx - 0.12, y + 0.005, zf], [0.28, 0.04, 0.006]),
     tape('tapeBlack', [vcx - 0.12, y + 0.005, front - 0.045], [0.19, 0.026, 0.104]),
-    bx('tapeLabel', [vcx - 0.12, y + 0.0185, front - 0.02], [0.1, 0.002, 0.03]),
+    // Task 1.1 (rescued-friends): the label sticker of the inserted cassette (0.1 x 0.002 x 0.03 m, 0.005 m behind the VCR front) lay entirely inside the
+    // opaque VCR housing box, so it is gone: nothing of it was ever visible.
     ...[0, 1, 2, 3].map((i) => bx('metal', [vcx + 0.08 + i * 0.045, y - 0.015, zf + 0.002], [0.035, 0.02, 0.01])),
     // Metallic tape slot: a top rail, a bottom rail and a thin flap in front of the dark slot opening.
     bx('tapeSlotMetal', [vcx - 0.12, y + 0.0275, zf + 0.003], [0.3, 0.006, 0.008]),
@@ -440,7 +459,7 @@ export const FILING_DRAWERS = 4
  * outline, a round-bar pull on two posts, a bright label slot and a paper label with an ink line.
  * `variant` 1 uses a warmer grey, so two cabinets side by side do not look identical.
  */
-export function filingCabinetParts(box: Aabb, height: number, variant = 0, wallBack = false): Part[] {
+export function filingCabinetParts(box: Aabb, height: number, variant = 0, wallBack = false, frame?: PartFrame): Part[] {
   const { cx, cz, w, d } = centre(box)
   const f = box.maxZ
   const body: MaterialKey = variant === 0 ? 'filingGrey' : 'filingGreyB'
@@ -500,7 +519,9 @@ export function filingCabinetParts(box: Aabb, height: number, variant = 0, wallB
     )
   }
   // Task 34.1: with the back on a wall plane (z -4 for both north cabinets) the local back face of the body is never visible.
-  return cullFloorBottoms(wallBack ? cullLocalBack(parts, box.minZ) : parts)
+  // Task 1.1 (rescued-friends): the plinth back (2 cm in) and the top lip back (1 cm into the wall) are back-facing too. `box` is in world coordinates
+  // when `frame` is omitted (reports and tests) and in the prop-local frame placed by `frame` when the renderer passes it; both give the same faces.
+  return cullBackFacing(cullFloorBottoms(wallBack ? cullLocalBack(parts, box.minZ) : parts), CAMERA_REACH, partGroupKey, frame)
 }
 
 /**
@@ -516,14 +537,19 @@ export function bulletinBoardParts(): Part[] {
   const cy = el + h / 2
   const z = p.box.maxZ
   const t = 0.05
-  return [
-    bx('woodDark', [cx, cy, z - 0.02], [w, h, 0.04]),
-    part('plane', 'cork', [cx, cy, z + 0.004], [w - 2 * t, h - 2 * t, 1]),
-    bx('wood', [cx, el + h - t / 2, z + 0.01], [w, t, 0.03]),
-    bx('wood', [cx, el + t / 2, z + 0.01], [w, t, 0.03]),
-    bx('wood', [cx - w / 2 + t / 2, cy, z + 0.01], [t, h - 2 * t, 0.03]),
-    bx('wood', [cx + w / 2 - t / 2, cy, z + 0.01], [t, h - 2 * t, 0.03]),
-  ]
+  // Task 1.1 (rescued-friends): the backing board stands 1 cm off the north wall and the frame boards sit on it; their back faces point at the wall.
+  return cullBackFacing(
+    [
+      bx('woodDark', [cx, cy, z - 0.02], [w, h, 0.04]),
+      part('plane', 'cork', [cx, cy, z + 0.004], [w - 2 * t, h - 2 * t, 1]),
+      bx('wood', [cx, el + h - t / 2, z + 0.01], [w, t, 0.03]),
+      bx('wood', [cx, el + t / 2, z + 0.01], [w, t, 0.03]),
+      bx('wood', [cx - w / 2 + t / 2, cy, z + 0.01], [t, h - 2 * t, 0.03]),
+      bx('wood', [cx + w / 2 - t / 2, cy, z + 0.01], [t, h - 2 * t, 0.03]),
+    ],
+    CAMERA_REACH,
+    partGroupKey,
+  )
 }
 
 export const ARCHIVE_BOX_IDS = ['archive-boxes-nw', 'archive-boxes-ne', 'archive-boxes-sw'] as const
@@ -564,7 +590,8 @@ export function archiveBoxParts(box: Aabb, height: number): Part[] {
   }
   tapeStack(cx - w * 0.18, cz - d * 0.12, bigH + midH, Math.max(1, Math.floor(stackH / 0.024)), 0.25)
   tapeStack(cx + w * 0.26, cz - d * 0.25, 0, 2, 0.4)
-  return cullFloorBottoms(parts)
+  // Task 1.1 (rescued-friends): the corner boxes face the room, so their wall-side faces (north or west edge of the camera reach) are back-facing.
+  return cullBackFacing(cullFloorBottoms(parts), CAMERA_REACH, partGroupKey)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -617,7 +644,8 @@ export function conduitParts(): Part[] {
   for (const z of [-3, -1, 1, 3]) parts.push(bx('metal', [r.minX + 0.045, CONDUIT_Y, z], [0.07, 0.09, 0.04]))
   for (const y of [2.5, 2.15]) parts.push(bx('metal', [CONDUIT_DROP_X, y, r.minZ + 0.045], [0.09, 0.04, 0.07]))
   // Task 34.1: the junction box stands exactly on the north wall plane; its back face points into the wall.
-  return cullWallFlush(parts, ROOM.walls, ROOM.height)
+  // Task 1.1 (rescued-friends): the cover plate sits on the junction box front, so its back face (1 mm inside the box) points at the box and the wall.
+  return cullBackFacing(cullWallFlush(parts, ROOM.walls, ROOM.height), CAMERA_REACH, partGroupKey)
 }
 
 /** Ceiling ventilation grille (louvred box using the grille texture) and a smaller high wall grille on the south wall. */
@@ -887,7 +915,7 @@ const DECK_BUTTON_Z = [0.07, 0.0, 0.07, 0.07, 0.0, 0.07] as const
  * visor, an upper speaker grille bar, a tilted marquee, an angled control deck with two ball-top joysticks and
  * six buttons (each in a dark inset ring), a coin door with two glowing '25c' slots, flanking grilles and a kick plate.
  */
-export function arcadeCabinetParts(box: Aabb, height: number, game: ArcadeGameKind = 'snake'): Part[] {
+export function arcadeCabinetParts(box: Aabb, height: number, game: ArcadeGameKind = 'snake', frame?: PartFrame): Part[] {
   const style = ARCADE_CABINET_STYLES[game]
   const { cx, w, d } = centre(box)
   const lowerH = 0.95
@@ -981,7 +1009,10 @@ export function arcadeCabinetParts(box: Aabb, height: number, game: ArcadeGameKi
     bx('grille', [0.3, 0.5, 0.004], [0.2, 0.3, 0.008]),
     atlasFront('cabinetPanel', [0, 0.075, 0.004], [w * 0.98, 0.13, 0.012], 'kick', 'plainSteel'),
   ]
-  return cullFloorBottoms(offset(local, [cx, 0, box.maxZ]))
+  // Task 1.1 (rescued-friends): with the world `frame` of the cabinet, its back (local -z, world +x) is 0.1 m from the east wall and 0.01 m beyond
+  // the furthest the camera can be, so the back face of the body is back-facing and never drawn.
+  const placed = cullFloorBottoms(offset(local, [cx, 0, box.maxZ]))
+  return frame ? cullBackFacing(placed, CAMERA_REACH, partGroupKey, frame) : placed
 }
 
 
@@ -1674,7 +1705,7 @@ const tinted = (role: HifiRole, pos: Vec3, scale: Vec3, colour: string, rot?: Ve
  * The two-tier console in three groups like `turntableGroups` (`static`, `platter` local to the spindle, `tonearm`), in the prop-local frame. `box` is the local
  * footprint (1.25 x 0.45 m, front at +z). `wallBack` drops the back (-z) faces of the posts and the top slab when the prop's back lies on a wall plane.
  */
-export function hifiTableGroups(box: Aabb, state: HifiState = { playing: false, track: 4 }, wallBack = false) {
+export function hifiTableGroups(box: Aabb, state: HifiState = { playing: false, track: 4 }, wallBack = false, placement?: PartFrame) {
   const { cx, cz, w, d } = centre(box)
   const top = TURNTABLE_CABINET_TOP
   const F = HIFI_FRAME
@@ -1821,11 +1852,11 @@ export function hifiTableGroups(box: Aabb, state: HifiState = { playing: false, 
     hifiRole: 'glow',
   }
 
+  // Task 1.1 (rescued-friends): with the world `placement` of the prop (back on the south wall plane), the shelf boards, the table lamp and the receiver
+  // that stand 3 to 9 cm in front of the wall are back-facing too. Only the static group is touched; the platter and tonearm move.
+  const statics = cullFloorBottoms([...frame, led, ...asm.feet, ...asm.controls, asm.cradle, ...cover, ...stand, jacket, ...cassettes, ...lamp, ...rack, ...rackSleeves, ...stack, ...receiver, ...dial, ...display, ...crateBoards, ...records, ...labels, glow])
   return {
-    static: tag(
-      'static',
-      cullFloorBottoms([...frame, led, ...asm.feet, ...asm.controls, asm.cradle, ...cover, ...stand, jacket, ...cassettes, ...lamp, ...rack, ...rackSleeves, ...stack, ...receiver, ...dial, ...display, ...crateBoards, ...records, ...labels, glow]),
-    ),
+    static: tag('static', placement ? cullBackFacing(statics, CAMERA_REACH, partGroupKey, placement) : statics),
     platter: tag('platter', asm.platter),
     tonearm: tag('tonearm', asm.tonearm),
     spindle: asm.L.spindle,
@@ -1834,8 +1865,8 @@ export function hifiTableGroups(box: Aabb, state: HifiState = { playing: false, 
 }
 
 /** Whole Hi-Fi console in prop-local coordinates (platter at rest, angle 0). */
-export function hifiTableParts(box: Aabb, state: HifiState = { playing: false, track: 4 }, wallBack = false): Part[] {
-  const g = hifiTableGroups(box, state, wallBack)
+export function hifiTableParts(box: Aabb, state: HifiState = { playing: false, track: 4 }, wallBack = false, placement?: PartFrame): Part[] {
+  const g = hifiTableGroups(box, state, wallBack, placement)
   return [...g.static, ...offset(g.platter, g.spindle), ...g.tonearm]
 }
 
@@ -1859,6 +1890,21 @@ export function speakerParts(box: Aabb, height: number, wallBack = false): Part[
     part('disc', 'plastic', [cx, 0.84, cabFront + 0.0106], [0.03, 0.03, 1]),
   ]
   return cullFloorBottoms([...cabinet, ...driver(0.38, 0.2), ...driver(0.68, 0.11), ...tweeter, bx('bezel', [cx, 0.12, cabFront + 0.004], [0.07, 0.07, 0.008])])
+}
+
+/** World placement (footprint centre and yaw) of a prop-local frame, for the back-facing face cull of the builders that take a `PartFrame`. */
+export const partFrameOf = (f: { position: readonly number[]; rotationY: number }): PartFrame => ({ x: f.position[0], z: f.position[2], yaw: f.rotationY })
+
+const placementCache = new Map<string, PartFrame>()
+/** Cached `PartFrame` of a layout prop (stable object identity, so React memo dependencies do not change between renders). */
+export function propPlacement(id: string): PartFrame {
+  let f = placementCache.get(id)
+  if (!f) {
+    const p = layoutProp(id)
+    f = Object.freeze(partFrameOf(facingFrame(p.box, p.facing)))
+    placementCache.set(id, f)
+  }
+  return f
 }
 
 /** Layout placement of the loudspeaker: the world prop, its frame (local footprint, yaw) and whether its back lies on a wall plane. */
@@ -1999,7 +2045,10 @@ export function doorDetailParts(): Part[] {
 
 /** Triangles of one part: its shared geometry, minus the two faces of the culled -Y face of a floor-flush box (33.1). */
 export const partTriangles = (p: Part): number =>
-  GEOMETRY_TRIANGLES[p.geo] - (p.openBottom ? OPEN_BOTTOM_SAVED_TRIANGLES : 0) - (p.culledFaces?.length ?? 0) * CULLED_FACE_SAVED_TRIANGLES
+  GEOMETRY_TRIANGLES[p.geo] -
+  (p.openBottom ? OPEN_BOTTOM_SAVED_TRIANGLES : 0) -
+  (p.culledFaces?.length ?? 0) * CULLED_FACE_SAVED_TRIANGLES -
+  (p.hiddenFaces?.length ?? 0) * CULLED_FACE_SAVED_TRIANGLES
 
 export function countTriangles(parts: readonly Part[]): number {
   return parts.reduce((n, p) => n + partTriangles(p), 0)
@@ -2016,6 +2065,9 @@ export interface SceneDetailReport {
   detailTriangles: number
   baseTriangles: number
   baseDrawCalls: number
+  /** Worst case of the rescued-friend figures (task 2.1 of rescued-friends): all three shown. Included in the totals, not in `detailTriangles`. */
+  friendTriangles: number
+  friendDrawCalls: number
   totalTriangles: number
   totalDrawCalls: number
   /** VHS slipcase instances on the bookcases. */
@@ -2056,7 +2108,8 @@ export function declaredObjects(): Array<{ name: string; parts: Part[]; extraTri
     ...ARCHIVE_BOX_IDS.map((id) => ({ name: id, parts: archiveBoxParts(prop(id).box, prop(id).height) })),
     ...ARCADE_CABINET_IDS.map((id) => {
       const c = prop(id)
-      return { name: id, parts: arcadeCabinetParts(facingFrame(c.box, c.facing).local, c.height, ARCADE_CABINET_GAMES[id]) }
+      const frame = facingFrame(c.box, c.facing)
+      return { name: id, parts: arcadeCabinetParts(frame.local, c.height, ARCADE_CABINET_GAMES[id], partFrameOf(frame)) }
     }),
     { name: 'crt-stack', parts: crtStackParts(facingFrame(stack.box, stack.facing).local, stack.height) },
     { name: 'arcade-sign', parts: arcadeSignParts() },
@@ -2066,7 +2119,7 @@ export function declaredObjects(): Array<{ name: string; parts: Part[]; extraTri
     { name: 'desk', parts: deskParts(prop('reception-desk').box, prop('reception-desk').height) },
     { name: 'armchair', parts: armchairParts(prop('abandoned-chair').box) },
     { name: 'couch', parts: couchParts(prop('couch').box) },
-    { name: 'record-player', parts: hifiTableParts(hifiTablePlacement().local, { playing: false, track: 4 }, hifiTablePlacement().wallBack) },
+    { name: 'record-player', parts: hifiTableParts(hifiTablePlacement().local, { playing: false, track: 4 }, hifiTablePlacement().wallBack, partFrameOf(hifiTablePlacement().frame)) },
     { name: 'loudspeaker', parts: speakerParts(speakerPlacement().local, speakerPlacement().prop.height, speakerPlacement().wallBack) },
     { name: 'crate-a', parts: crateParts(prop('crate-a').box, prop('crate-a').height) },
     { name: 'crate-b', parts: crateParts(prop('crate-b').box, prop('crate-b').height) },
@@ -2108,6 +2161,7 @@ export function baseRoomDrawCalls(): number {
   const { boxes, planes } = baseRoomCounts()
   return boxes + planes
 }
+
 export function sceneDetailReport(): SceneDetailReport {
   const objects = declaredObjects().map((o) => ({
     name: o.name,
@@ -2128,8 +2182,10 @@ export function sceneDetailReport(): SceneDetailReport {
     detailTriangles,
     baseTriangles,
     baseDrawCalls: baseRoomDrawCalls(),
-    totalTriangles: detailTriangles + baseTriangles,
-    totalDrawCalls: baseRoomDrawCalls() + objects.reduce((n, o) => n + o.drawCalls, 0),
+    friendTriangles: FRIEND_FIGURE_TRIANGLES_ALL,
+    friendDrawCalls: FRIEND_FIGURE_DRAW_CALLS_ALL,
+    totalTriangles: detailTriangles + baseTriangles + FRIEND_FIGURE_TRIANGLES_ALL,
+    totalDrawCalls: baseRoomDrawCalls() + objects.reduce((n, o) => n + o.drawCalls, 0) + FRIEND_FIGURE_DRAW_CALLS_ALL,
     tapeCount,
     bookCount,
     leaningCount,

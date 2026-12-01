@@ -37,7 +37,7 @@ export type ModeEvent =
       accepted: boolean;
       hasTarget: boolean;
       /** Kind of the current target. Omitted behaves as 'station' when hasTarget is true. */
-      targetKind?: 'station' | 'prop' | null;
+      targetKind?: 'station' | 'prop' | 'friend' | null;
       /** Id of the targeted prop when 	argetKind is 'prop'. */
       targetPropId?: PropInteractableId | null;
       /** True while an Archive Document Card is open. E with no target then closes it; 1 and 2 switch its page (or select tracks 1 and 2 on the turntable card); 3, 4 and 5 select tracks. Omitted means false. */
@@ -227,6 +227,8 @@ function keyDown(s: ModeState, e: Extract<ModeEvent, { type: 'KEY_DOWN' }>): Mod
 
   if (isE) {
     if (s.eRepeatGuard) return none(s);
+    // A rescued-friend figure is prompt-only: E is inert (no inspect, no prop interaction, no state change, no hand gesture).
+    if (e.hasTarget && e.targetKind === 'friend') return none(s);
     if (e.hasTarget && e.targetKind === 'prop') {
       // A collectible prop (a tape, a token or the FOR J. box) is F-only (task 43): E is inert on it,
       // consuming the press without an effect, never falling through to the capture-overlay gesture below.
