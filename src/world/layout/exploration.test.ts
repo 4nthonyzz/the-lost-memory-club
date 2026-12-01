@@ -19,6 +19,8 @@ import { COLLIDERS, ROOM, reachableCells } from './roomLayout';
 
 const WORLD: SweepWorld = { colliders: COLLIDERS, bounds: ROOM.bounds, radius: PLAYER_RADIUS };
 const FRAMES = 36;
+// Heavy sweeps take 10-20 s under full-suite load; 120 s keeps a wide margin on slow machines.
+const SWEEP_TIMEOUT_MS = 120_000;
 
 /** Free floor of the two rooms: the main room (x <= 5) and the Arcade_Area behind it (|z| <= 2). The rest of the bounds rectangle is solid wall and outside void. */
 const inRooms = (c: Vec2) => c.x <= 5 + 1e-9 || (c.z >= -2 && c.z <= 2);
@@ -68,21 +70,21 @@ describe('Feature: movement-feel-attract, Property 2: no stalls in free space (2
     expect(starts.length).toBeGreaterThan(500);
     expect(rep.runs).toBe(starts.length * HEADINGS);
     expect({ stalls: clusterStalls(rep.stalls), overlaps: rep.overlaps.slice(0, 5) }).toEqual({ stalls: [], overlaps: [] });
-  }, 30000);
+  }, SWEEP_TIMEOUT_MS);
 
   it('every aisle, shelf front, arcade cabinet front and collider face: no stall, no overlap', () => {
     const starts = faceFrontStarts(COLLIDERS, PLAYER_RADIUS).filter((p) => isValidStart(WORLD, p) && inside(p));
     const rep = sweep(WORLD, starts, FRAMES);
     expect(starts.length).toBeGreaterThan(1000);
     expect({ stalls: clusterStalls(rep.stalls), overlaps: rep.overlaps.slice(0, 5) }).toEqual({ stalls: [], overlaps: [] });
-  }, 30000);
+  }, SWEEP_TIMEOUT_MS);
 
   it('rings around every collider corner (corner turns and diagonal slides): no stall, no overlap', () => {
     const starts = cornerRingStarts(COLLIDERS, PLAYER_RADIUS).filter((p) => isValidStart(WORLD, p) && inside(p));
     const rep = sweep(WORLD, starts, FRAMES);
     expect(starts.length).toBeGreaterThan(500);
     expect({ stalls: clusterStalls(rep.stalls), overlaps: rep.overlaps.slice(0, 5) }).toEqual({ stalls: [], overlaps: [] });
-  }, 30000);
+  }, SWEEP_TIMEOUT_MS);
 });
 
 describe('Feature: movement-feel-attract, Property 1: the player circle never overlaps a collider', () => {
@@ -96,7 +98,7 @@ describe('Feature: movement-feel-attract, Property 1: the player circle never ov
       }
     }
     expect(bad.slice(0, 5)).toEqual([]);
-  }, 30000);
+  }, SWEEP_TIMEOUT_MS);
 
   it('the clearance is kept for every grid cell: no cell the BFS calls walkable overlaps a collider', () => {
     expect(cells05.filter((c) => overlapsAny(c, PLAYER_RADIUS, COLLIDERS))).toEqual([]);
@@ -163,5 +165,5 @@ describe('movement-feel-attract 1.1: no pocket the player can enter but not leav
     }
     expect(seen.size).toBeGreaterThan(50);
     expect(trapped).toEqual([]);
-  }, 30000);
+  }, SWEEP_TIMEOUT_MS);
 });

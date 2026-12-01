@@ -32,7 +32,6 @@ export interface FlowStrings {
     'archivists-truth': string;
   };
   hud: {
-    hint: string;
     endings: string;
     credential: string;
     power: string;
@@ -118,7 +117,6 @@ export interface FlowStrings {
   };
   /** The pre-game cabinet menu (`CabinetMenu`). Every cabinet's minigame is implemented, so no prototype text is needed. */
   cabinetMenu: {
-    dialog: (cabinet: string) => string;
     trapped: (friend: string) => string;
     objective: Record<ArcadeKind, string>;
     controls: Record<ArcadeKind, string>;
@@ -198,7 +196,6 @@ const EN: FlowStrings = {
   },
   coverHook: 'Ten years after the fire at Midnight Rentals, someone left an unlabeled tape and a burned token at your door. Your three friends are still trapped in the last shift: 31-09-98.',
   hud: {
-    hint: 'Enter captures the mouse, then WASD moves. E interacts.',
     endings: 'View endings',
     credential: 'Member card',
     power: '[ POWER \u23fb ]',
@@ -208,7 +205,7 @@ const EN: FlowStrings = {
     resetNo: 'Cancel',
     controlsShow: 'Show controls',
     controlsHide: 'Hide controls',
-    controlsLines: ['W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with furniture, notes and the arcade cabinet', 'F: pick up tokens, VHS tapes and the FOR J. box, and use the VCR', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
+    controlsLines: ['Enter: capture the mouse, then move and look', 'W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with furniture, notes and the arcade cabinet', 'F: pick up tokens, VHS tapes and the FOR J. box, and use the VCR', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
     controlsStatus: 'Station messages appear in the status line at the bottom of the screen.',
     audioOn: 'AUDIO: ON [M]',
     audioMuted: 'AUDIO: MUTED [M]',
@@ -322,7 +319,6 @@ const EN: FlowStrings = {
     escape: 'Esc returns to the cabinets.',
   },
   cabinetMenu: {
-    dialog: (cabinet) => `Cabinet menu: ${cabinet}`,
     trapped: (friend) => `Trapped inside: ${friend}`,
     objective: {
       snake: 'Eat five apples without hitting a wall or your own tail.',
@@ -422,7 +418,6 @@ const ES: FlowStrings = {
   },
   coverHook: 'Diez años después del incendio en Midnight Rentals, alguien dejó una cinta sin etiqueta y una ficha quemada frente a tu puerta. Tus tres amigos siguen atrapados en el último turno: 31-09-98.',
   hud: {
-    hint: 'Pulsa Enter para capturar el ratón; después muévete con WASD. E interactúa.',
     endings: 'Ver finales',
     credential: 'Credencial de socio',
     power: '[ POWER \u23fb ]',
@@ -432,7 +427,7 @@ const ES: FlowStrings = {
     resetNo: 'Cancelar',
     controlsShow: 'Mostrar controles',
     controlsHide: 'Ocultar controles',
-    controlsLines: ['W A S D: moverse', 'Flechas: moverse', 'Ratón: mirar (después de pulsar la vista)', 'I J K L: mirar con teclado', 'E: interactuar con muebles, notas y la recreativa', 'F: recoger fichas, cintas VHS y la caja FOR J., y usar el VCR', 'Espacio: saltar', 'Esc: liberar el ratón', 'M: activar/desactivar audio'],
+    controlsLines: ['Enter: capturar el rat\u00f3n, despu\u00e9s moverse y mirar', 'W A S D: moverse', 'Flechas: moverse', 'Ratón: mirar (después de pulsar la vista)', 'I J K L: mirar con teclado', 'E: interactuar con muebles, notas y la recreativa', 'F: recoger fichas, cintas VHS y la caja FOR J., y usar el VCR', 'Espacio: saltar', 'Esc: liberar el ratón', 'M: activar/desactivar audio'],
     controlsStatus: 'Los mensajes de las estaciones aparecen en la línea de estado inferior.',
     audioOn: 'AUDIO: SÍ [M]',
     audioMuted: 'AUDIO: NO [M]',
@@ -542,7 +537,6 @@ const ES: FlowStrings = {
     escape: 'Esc vuelve a las recreativas.',
   },
   cabinetMenu: {
-    dialog: (cabinet) => `Men\u00fa de la recreativa: ${cabinet}`,
     trapped: (friend) => `Atrapad${friend === 'Maya' ? 'a' : 'o'} dentro: ${friend}`,
     objective: {
       snake: 'Come cinco manzanas sin chocar con una pared ni con tu propia cola.',

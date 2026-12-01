@@ -4,7 +4,9 @@
 import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cabinetLabel } from './ui/flowStrings';
 import {
+  DEAD_FREQUENCY_GAME_ID,
   FIRST_CLUE_ID,
   FIRST_TAPE_ID,
   SAVE_KEY,
@@ -100,7 +102,7 @@ function seedLanguage(language: 'en' | 'es'): void {
 }
 
 const savedTokens = (): number => JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}').arcadeTokens;
-const menu = () => screen.queryByRole('dialog', { name: /^(Cabinet menu|Men\u00fa de la recreativa)/ });
+const menu = () => document.querySelector<HTMLElement>('.cabinet-menu[role="dialog"]');
 
 beforeEach(() => {
   installMemoryStorage();
@@ -118,11 +120,10 @@ describe('cabinet menu opening', () => {
   it('opens for an unlocked cabinet and suspends world input and the pointer-lock hint', () => {
     seedRun(ACT1);
     render(createElement(App));
-    expect(document.querySelector('.hud-hint')).not.toBeNull();
+    expect(world.inputEnabled).toBe(true);
     fireEvent.click(screen.getByText('stub-snake'));
     expect(menu()).not.toBeNull();
     expect(world.inputEnabled).toBe(false);
-    expect(document.querySelector('.hud-hint')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'START' }));
   });
 
@@ -144,9 +145,9 @@ describe('cabinet menu opening', () => {
   });
 
   const cases = [
-    { stub: 'stub-snake', seed: ACT1, en: ['SNAKE.EXE', 'Trapped inside: Maya', 'Maya \u2014 Not yet rescued'], es: ['Atrapada dentro: Maya', 'Maya \u2014 A\u00fan sin rescatar'] },
-    { stub: 'stub-maze', seed: ACT2, en: ['LAST EXIT / SHADOW FIGHT', 'Trapped inside: Leo', 'Leo \u2014 Not yet rescued'], es: ['Atrapado dentro: Leo', 'Leo \u2014 A\u00fan sin rescatar'] },
-    { stub: 'stub-frequency', seed: ACT3, en: ['DEAD FREQUENCY', 'Trapped inside: Sam', 'Sam \u2014 Not yet rescued'], es: ['Atrapado dentro: Sam', 'Sam \u2014 A\u00fan sin rescatar'] },
+    { stub: 'stub-snake', gameId: SNAKE_GAME_ID, seed: ACT1, en: ['SNAKE.EXE', 'Trapped inside: Maya', 'Maya \u2014 Not yet rescued'], es: ['Atrapada dentro: Maya', 'Maya \u2014 A\u00fan sin rescatar'] },
+    { stub: 'stub-maze', gameId: SHADOW_FIGHT_GAME_ID, seed: ACT2, en: ['LAST EXIT', 'Trapped inside: Leo', 'Leo \u2014 Not yet rescued'], es: ['Atrapado dentro: Leo', 'Leo \u2014 A\u00fan sin rescatar'] },
+    { stub: 'stub-frequency', gameId: DEAD_FREQUENCY_GAME_ID, seed: ACT3, en: ['DEAD FREQUENCY', 'Trapped inside: Sam', 'Sam \u2014 Not yet rescued'], es: ['Atrapado dentro: Sam', 'Sam \u2014 A\u00fan sin rescatar'] },
   ];
   for (const language of ['en', 'es'] as const) {
     for (const entry of cases) {
@@ -157,6 +158,9 @@ describe('cabinet menu opening', () => {
         fireEvent.click(screen.getByText(entry.stub));
         const text = menu()?.textContent ?? '';
         for (const part of entry[language]) expect(text).toContain(part);
+        // The dialog is named by the localized cabinet title; the visible title is the attract banner only.
+        expect(menu()?.getAttribute('aria-label')).toBe(cabinetLabel(entry.gameId, language));
+        expect(menu()?.querySelector('h1, h2, h3')).toBeNull();
         expect(text).toContain(language === 'es' ? 'Fichas: 2' : 'Tokens: 2');
         expect(screen.getByRole('button', { name: language === 'es' ? 'JUGAR' : 'START' })).toBeTruthy();
         expect(screen.getByRole('button', { name: language === 'es' ? 'SALIR' : 'EXIT' })).toBeTruthy();

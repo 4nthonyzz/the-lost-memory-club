@@ -162,10 +162,9 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
 
   return (
     <div className="modal-backdrop cabinet-menu-backdrop">
-      <div className={className} role="dialog" aria-modal="true" aria-label={strings.dialog(title)} lang={language} translate="no" onKeyDown={onDialogKeyDown}>
+      <div className={className} role="dialog" aria-modal="true" aria-label={title} lang={language} translate="no" onKeyDown={onDialogKeyDown}>
         <AttractPreview kind={kind} animated={!reducedDistortion} hiScoreLabel={strings.hiScore} />
         <p className="cabinet-menu__eyebrow">{strings.trapped(friend)}</p>
-        <h2 className="cabinet-menu__title">{title}</h2>
         <p className="cabinet-menu__status">{statusLabel}</p>
         <p className="cabinet-menu__objective">{strings.objective[kind]}</p>
         <p className="cabinet-menu__controls">{strings.controls[kind]}</p>

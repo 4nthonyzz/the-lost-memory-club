@@ -5,6 +5,8 @@ import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIRST_TAPE_ID, SAVE_KEY } from './core/contracts';
+import { getFlowStrings } from './ui/flowStrings';
+import { PREFERENCES_KEY } from './ui/preferences';
 
 const world = vi.hoisted(() => ({ inputEnabled: undefined as boolean | undefined }));
 
@@ -91,14 +93,35 @@ afterEach(() => {
 });
 
 describe('App HUD stacks', () => {
-  it('renders the objective banner, the App hint and the world pointer-lock hint inside the top stack', () => {
+  it('renders the objective banner and the world pointer-lock chip inside the top stack, with no App-level banner', () => {
     seedRun();
     render(createElement(App));
     const top = stack('top');
     expect(top.classList.contains('hud-stack')).toBe(true);
     expect(top.querySelector('.hud-objective')).not.toBeNull();
-    expect(top.querySelector('.hud-hint')).not.toBeNull();
+    expect(top.querySelector('.hud-hint')).toBeNull();
     expect(top.querySelector('.world-capture')?.textContent).toBe('stub-capture');
+  });
+
+  it.each([
+    ['en', /Enter captures the mouse/i],
+    ['es', /Pulsa Enter para capturar/i],
+  ] as const)('does not render the old pointer-lock banner in %s', (language, banner) => {
+    window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ version: 1, language, languageExplicit: true, reducedDistortion: false, muted: false }));
+    seedRun();
+    render(createElement(App));
+    expect(stack('top').textContent).not.toMatch(banner);
+    expect(document.body.textContent).not.toMatch(banner);
+    // The world chip is still there while the mouse is unlocked.
+    expect(stack('top').querySelector('.world-capture')).not.toBeNull();
+  });
+
+  it('keeps the Enter-to-capture and E-to-interact information in the world controls list', () => {
+    for (const language of ['en', 'es'] as const) {
+      const lines = getFlowStrings(language).hud.controlsLines;
+      expect(lines.some((line) => line.startsWith('Enter:'))).toBe(true);
+      expect(lines.some((line) => line.startsWith('E:'))).toBe(true);
+    }
   });
 
   it('renders the world prompt and the App toast inside the bottom stack, and no toast element without a notice', () => {
@@ -122,22 +145,18 @@ describe('App HUD stacks', () => {
     expect(stack('bottom').closest('.world-viewport')).toBeNull();
   });
 
-  it('hides the pointer-lock hint while a panel is open and shows it again when the panel closes', () => {
+  it('suspends world input while a panel is open and keeps the objective banner in the stack', () => {
     seedRun({ collectedTapes: [FIRST_TAPE_ID] });
     render(createElement(App));
     expect(world.inputEnabled).toBe(true);
-    expect(document.querySelector('.hud-hint')).not.toBeNull();
     fireEvent.click(screen.getByText('stub-vhs'));
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(world.inputEnabled).toBe(false);
-    expect(document.querySelector('.hud-hint')).toBeNull();
-    // The objective banner stays in the stack.
     expect(stack('top').querySelector('.hud-objective')).not.toBeNull();
     act(() => {
       fireEvent.keyDown(window, { key: 'Escape' });
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(world.inputEnabled).toBe(true);
-    expect(document.querySelector('.hud-hint')).not.toBeNull();
   });
 });

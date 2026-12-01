@@ -90,6 +90,9 @@ const INTRO_CUES: Record<IntroPhaseIndex, readonly IntroCue[]> = {
   2: [],
 };
 
+/** How long a transient bottom notice stays visible, in milliseconds. */
+const NOTICE_MS = 3500;
+
 /** Quick wins and the demo panel require an explicit developer query flag. */
 const SHOW_DEV_TOOLS = import.meta.env.DEV && typeof window !== 'undefined' && window.location.search.includes('dev=1');
 
@@ -251,7 +254,8 @@ export function App() {
     setSaveStatus(resolveSaveStatus(JSON.stringify(state), () => window.localStorage.getItem(SAVE_KEY)));
   }, [state]);
 
-  /* ── Notice auto-clear ── */
+  /* ── Notice auto-clear: every notice expires after NOTICE_MS. The timer restarts when the notice or its detail
+        is replaced, and is cleared on replacement and on unmount. ── */
   useEffect(() => {
     if (!notice) {
       setNoticeDetail(null);
@@ -261,9 +265,9 @@ export function App() {
     const timer = window.setTimeout(() => {
       setNotice(null);
       setNoticeDetail(null);
-    }, 4000);
+    }, NOTICE_MS);
     return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [notice, noticeDetail]);
 
   /* ── Space skips the opening ── */
   useEffect(() => {
@@ -680,6 +684,10 @@ export function App() {
   function winArcade(gameId: string, score: number) {
     const firstWin = !state.completedArcades.includes(gameId);
     dispatch({ type: 'ARCADE_WON', gameId, score });
+    // A win clears whatever transient notice is showing (for example "switched on by itself"); the win's own
+    // feedback is the memory card below, so no new notice is raised here.
+    setNotice(null);
+    setNoticeDetail(null);
     if (!firstWin) {
       setPendingArcadeGameId(null);
       setZoomPhase(null);
@@ -691,8 +699,6 @@ export function App() {
       return;
     }
     setMemoryMachine(cabinetLabel(gameId, language));
-    setNotice('arcadeAwakened');
-    setNoticeDetail(arcadeAwakenedNotice(gameId, language));
     setPendingArcadeGameId(null);
     setZoomPhase(null);
     setZoomTarget(null);
@@ -846,8 +852,6 @@ export function App() {
           <div className="hud-objective" role="status" translate="no">
             {objective}
           </div>
-          {/* The same "panel open" signal that suspends world input hides the pointer-lock hint. */}
-          {!panelOpen && <div className="hud-hint">{flow.hud.hint}</div>}
         </div>
       )}
 

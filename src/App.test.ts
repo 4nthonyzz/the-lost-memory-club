@@ -530,7 +530,7 @@ describe('VHS shelf and Archive 09', () => {
     renderApp();
     fireEvent.click(screen.getByText('stub-arcade-snake'));
     // Before Start: the menu is open, no token is spent and the game has not started.
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Cabinet menu: SNAKE.EXE');
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('SNAKE.EXE');
     expect(savedTokens()).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: 'START' }));
     act(() => vi.advanceTimersByTime(650));

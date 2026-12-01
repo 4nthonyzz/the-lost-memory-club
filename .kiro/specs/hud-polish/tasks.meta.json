@@ -1,0 +1,46 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Remove duplicate HUD text, auto-dismiss notices, and add tests": [
+      {
+        "executionId": "a5ae3a96-7596-445b-a5ba-e4eb1a5c7564",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796135147710
+      },
+      {
+        "executionId": "a5ae3a96-7596-445b-a5ba-e4eb1a5c7564",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796135152584
+      },
+      {
+        "executionId": "a5ae3a96-7596-445b-a5ba-e4eb1a5c7564",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796136465339
+      }
+    ],
+    "2. Final verification": [
+      {
+        "executionId": "a5ae3a96-7596-445b-a5ba-e4eb1a5c7564",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796135147778
+      },
+      {
+        "executionId": "a5ae3a96-7596-445b-a5ba-e4eb1a5c7564",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796136470276
+      },
+      {
+        "executionId": "a5ae3a96-7596-445b-a5ba-e4eb1a5c7564",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796136873181
+      }
+    ],
+    "1. HUD polish": [
+      {
+        "executionId": "a5ae3a96-7596-445b-a5ba-e4eb1a5c7564",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796136465509
+      }
+    ]
+  }
+}

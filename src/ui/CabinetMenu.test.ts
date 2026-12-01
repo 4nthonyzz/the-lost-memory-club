@@ -35,7 +35,7 @@ describe('CabinetMenu content', () => {
   it('shows title, friend, status, summary and token count in English', () => {
     renderMenu();
     const dialog = screen.getByRole('dialog');
-    expect(dialog.getAttribute('aria-label')).toBe('Cabinet menu: SNAKE.EXE');
+    expect(dialog.getAttribute('aria-label')).toBe('SNAKE.EXE');
     expect(dialog.textContent).toContain('SNAKE.EXE');
     expect(dialog.textContent).toContain('Trapped inside: Maya');
     expect(dialog.textContent).toContain('Maya \u2014 Not yet rescued');
@@ -44,6 +44,19 @@ describe('CabinetMenu content', () => {
     expect(dialog.textContent).toContain('Tokens: 2');
     expect(startButton()).toBeTruthy();
     expect(exitButton()).toBeTruthy();
+  });
+
+  it.each([
+    ['en', 'SNAKE.EXE'],
+    ['es', 'LAST EXIT / SHADOW FIGHT'],
+  ] as const)('renders the cabinet title once and names the dialog with it in %s', (language, title) => {
+    renderMenu({ language, kind: language === 'en' ? 'snake' : 'shadow', title });
+    const dialog = screen.getByRole('dialog', { name: title });
+    expect(dialog.querySelector('h1, h2, h3')).toBeNull();
+    const occurrences = dialog.textContent!.split(title).length - 1;
+    // The only visible copy is the (aria-hidden) attract banner; the dialog name comes from aria-label.
+    expect(occurrences).toBeLessThanOrEqual(1);
+    expect(dialog.getAttribute('aria-label')).toBe(title);
   });
 
   it('says a token is used only on a win, in English and Spanish', () => {
