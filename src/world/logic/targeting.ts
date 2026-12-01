@@ -132,14 +132,18 @@ export function selectInteractionTargetAll(
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
 
-  const distanceIfEligible = (anchor: Vec2, range: number, own: Aabb | undefined, localConeDeg = coneDeg): number | null => {
+  const distanceIfEligible = (anchor: Vec2, range: number, own: Aabb | undefined, localConeDeg = coneDeg, halfWidth = 0): number | null => {
     const dx = anchor.x - pos.x;
     const dz = anchor.z - pos.z;
     const dist = Math.hypot(dx, dz);
-    if (!(dist <= range + EPS)) return null;
+    // Range is measured to the object's nearest edge (halfWidth is 0 for point targets).
+    if (!(dist - halfWidth <= range + EPS)) return null;
     if (dist > EPS) {
+      // Close to a wide object the anchor is far off-axis even while the object fills the view: widen the cone by
+      // the angle the half-width subtends at this distance. Point targets (halfWidth 0) are unchanged.
+      const widened = halfWidth > 0 ? Math.min(localConeDeg + (Math.atan(halfWidth / dist) * 180) / Math.PI, MAX_WIDENED_CONE_DEG) : localConeDeg;
       const cosAngle = (fx * dx + fz * dz) / dist;
-      if (cosAngle < Math.cos((localConeDeg * Math.PI) / 180) - EPS) return null;
+      if (cosAngle < Math.cos((Math.max(widened, localConeDeg) * Math.PI) / 180) - EPS) return null;
     }
     for (const box of colliders) {
       if (own && sameBox(box, own)) continue;
@@ -161,7 +165,7 @@ export function selectInteractionTargetAll(
   let nearestLampDist = Infinity;
   for (const prop of props) {
     if (prop.kind !== 'lamp') continue;
-    const dl = distanceIfEligible(prop.anchor, prop.range, prop.collider, prop.coneDeg ?? coneDeg);
+    const dl = distanceIfEligible(prop.anchor, prop.range, prop.collider, prop.coneDeg ?? coneDeg, prop.halfWidth);
     if (dl !== null && dl < nearestLampDist) nearestLampDist = dl;
   }
   for (const prop of orderedProps) {
@@ -173,7 +177,7 @@ export function selectInteractionTargetAll(
     // 70 deg cone or 2.2 m range can never reach further than a Station does.
     const effectiveRange = isCollectible ? Math.min(prop.range, COLLECTIBLE_RANGE_M) : prop.range;
     const effectiveCone = isCollectible ? Math.min(prop.coneDeg ?? coneDeg, COLLECTIBLE_CONE_DEG) : (prop.coneDeg ?? coneDeg);
-    const d = distanceIfEligible(prop.anchor, effectiveRange, prop.collider, effectiveCone);
+    const d = distanceIfEligible(prop.anchor, effectiveRange, prop.collider, effectiveCone, prop.halfWidth);
     if (d === null) continue;
     if (isCollectible) {
       // A strictly nearer eligible lamp keeps priority over the collectible (gameplay-polish 3.5); otherwise the
@@ -190,6 +194,9 @@ export function selectInteractionTargetAll(
   }
   return best;
 }
+
+/** Upper bound for a cone widened by an object's angular half-width, in degrees. */
+const MAX_WIDENED_CONE_DEG = 70;
 
 /** Proximity range floor for F on a collectible (a token, a tape or the FOR J. box), in metres. Equals the Station range (gameplay-polish 3.3). */
 export const COLLECTIBLE_RANGE_M = INTERACTION_RANGE;

@@ -15,19 +15,18 @@ h2 { font-size: 19px; margin-bottom: 14px; }
 .game-shell > .world-wrapper { width: 100%; height: 100%; }
 .world-wrapper { width: 100%; height: 100%; position: relative; }
 
-/* HUD. World overlays use: top 14px center, top 72px center, bottom 22% center, bottom-left controls. */
-.hud-progress, .hud-status, .hud-drawer { position: absolute; z-index: 5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+/* HUD. Top-centre and bottom-centre items live in the .hud-stack containers (ui.css), so .hud-status has no offsets of its own. Corners: top-left, top-right, bottom-left controls, bottom-right notes and audio. */
+.hud-progress, .hud-drawer { position: absolute; z-index: 5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .hud-progress { top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; }
 .hud-progress ul { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 6px 10px; list-style: none; background: rgba(9, 16, 30, .92); color: #c9d0e0; border: 1px solid #4a5570; border-radius: 6px; }
 .hud-progress li.done { color: #9cf0d0; font-weight: 700; }
 .hud-tag { background: rgba(9, 16, 30, .92); color: #f2c28b; border: 1px solid #71543b; border-radius: 99px; padding: 3px 9px; font-size: 10px; letter-spacing: .12em; }
-.hud-status { left: 50%; bottom: 12px; transform: translateX(-50%); max-width: min(560px, calc(100% - 440px)); min-width: 160px; text-align: center; padding: 8px 12px; background: rgba(9, 16, 30, .92); color: #f2f5fa; border: 1px solid #4a5570; border-radius: 6px; line-height: 1.4; pointer-events: none; }
+.hud-status { position: relative; z-index: 3; order: 4; max-width: 100%; min-width: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; text-align: center; padding: 8px 12px; background: rgba(9, 16, 30, .92); color: #f2f5fa; border: 1px solid #4a5570; border-radius: 6px; line-height: 1.4; pointer-events: none; }
 .hud-drawer { top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(320px, calc(100% - 24px)); }
 .hud-drawer button { padding: 6px 10px; font-size: 12px; }
 .hud-drawer-body { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: rgba(9, 16, 30, .95); color: #f2f5fa; border: 1px solid #4a5570; border-radius: 6px; line-height: 1.5; }
 .hud-drawer-body[hidden] { display: none; }
 .hud-drawer-body p { margin: 0; }
-@media (max-width: 900px) { .hud-status { bottom: 56px; max-width: calc(100% - 24px); } }
 
 /* Modal layer for station overlays */
 .modal-backdrop { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 6, 12, .72); }

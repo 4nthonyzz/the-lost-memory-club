@@ -47,14 +47,14 @@ describe('cabinet rescue-status line (rescue-status 2.10)', () => {
   const arcade = STATION_DEFS.filter((s) => s.id === 'arcade');
   const lines = {
     [SNAKE_GAME_ID]: 'Memory recovered \u2014 Maya rescued',
-    [SHADOW_FIGHT_GAME_ID]: 'Not yet rescued',
-    [DEAD_FREQUENCY_GAME_ID]: 'Locked by Sam',
+    [SHADOW_FIGHT_GAME_ID]: 'Leo \u2014 Not yet rescued',
+    [DEAD_FREQUENCY_GAME_ID]: 'Sam \u2014 Locked: win LAST EXIT / SHADOW FIGHT first',
   };
   const expectedFor = { snake: lines[SNAKE_GAME_ID], maze: lines[SHADOW_FIGHT_GAME_ID], frequency: lines[DEAD_FREQUENCY_GAME_ID] } as const;
   const esLines = {
     [SNAKE_GAME_ID]: 'Recuerdo recuperado \u2014 Maya rescatada',
-    [SHADOW_FIGHT_GAME_ID]: 'A\u00fan sin rescatar',
-    [DEAD_FREQUENCY_GAME_ID]: 'Bloqueada por Sam',
+    [SHADOW_FIGHT_GAME_ID]: 'Leo \u2014 A\u00fan sin rescatar',
+    [DEAD_FREQUENCY_GAME_ID]: 'Sam \u2014 Bloqueado: gana primero LAST EXIT / SHADOW FIGHT',
   };
 
   it('has three arcade cabinets with a game theme', () => {

@@ -201,7 +201,8 @@ describe('room layout interactables (task 23.2)', () => {
     ]);
     expect(INTERACTABLE_DEFS.filter((d) => d.requiresShift).map((d) => d.id)).toEqual(['poster-shift']);
     for (const d of INTERACTABLE_DEFS) {
-      expect(d.range).toBe(d.kind === 'tape' || d.kind === 'box' ? 1.8 : 2.2);
+      // Cabinet-menu-hud 1.1: tapes now declare the Station range 2.0 (1.8 made a tape untargetable at 1.9 to 2.0 m ahead).
+      expect(d.range).toBe(d.kind === 'tape' ? 2.0 : d.kind === 'box' ? 1.8 : 2.2);
       expect(STATION_DEFS.some((s) => (s.id as string) === d.id)).toBe(false);
     }
   });
@@ -210,7 +211,7 @@ describe('room layout interactables (task 23.2)', () => {
     const target = selectInteractionTargetAll({ x: -3.8, z: 1.4 }, Math.PI / 2, STATION_DEFS, INTERACTABLE_DEFS, COLLIDERS);
     expect(target?.type).toBe('prop');
     expect(target?.type === 'prop' ? target.prop.id : null).toBe('tape-002');
-    expect(INTERACTABLE_DEFS.find((d) => d.id === 'tape-002')?.range).toBe(1.8);
+    expect(INTERACTABLE_DEFS.find((d) => d.id === 'tape-002')?.range).toBe(2.0); // was 1.8 (cabinet-menu-hud 1.1)
   });
   it.each([
     ['manual-snake', 1.4],

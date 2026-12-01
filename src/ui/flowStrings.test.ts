@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEAD_FREQUENCY_GAME_ID, SECOND_TAPE_ID, SNAKE_GAME_ID } from '../core/contracts';
 import { ACT_LINKS } from '../core/progression';
 import type { CabinetRescueState } from '../core/cabinetStatus';
-import { arcadeAwakenedNotice, cabinetName, cabinetStatusLabel, formatSecretRequirement, friendForGame, friendForTape, getFlowStrings, tapeFriendLine } from './flowStrings';
+import { arcadeAwakenedNotice, cabinetLabel, cabinetName, cabinetStatusLabel, formatSecretRequirement, friendForGame, friendForTape, getFlowStrings, tapeFriendLine } from './flowStrings';
 
 describe('readable secret requirements', () => {
   it('names every missing item in both languages without raw ids', () => {
@@ -118,27 +118,77 @@ describe('cabinet status labels (rescue-status Property 8)', () => {
     }
   });
 
-  /** Validates: Requirements 2.7 */
+  /** Validates: Requirements 2.7 (Polaroid, Tape-free proper nouns excluded from the word list) */
   it('contains no English-only words in Spanish', () => {
-    for (const rescue of states.filter((s) => s.status !== 'locked')) {
+    for (const rescue of states) {
       const words = cabinetStatusLabel(rescue, 'es').toLowerCase().split(/[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1]+/).filter(Boolean);
-      for (const word of ENGLISH_ONLY) expect(words).not.toContain(word);
+      for (const word of ENGLISH_ONLY.filter((w) => w !== 'polaroid')) expect(words).not.toContain(word);
     }
   });
 
-  /** Validates: Requirements 2.7 */
-  it('names the right Friend when rescued, and reuses lockedBy when locked', () => {
+  /** Validates: Requirements 2.1, 2.2, 2.3, 2.4 */
+  it('produces the exact strings for all three Friends in both languages', () => {
+    const at = (act: 1 | 2 | 3, status: CabinetRescueState['status'], lockReason?: CabinetRescueState['lockReason']) =>
+      states.find((s) => s.act === act && s.status === status && s.lockReason === lockReason)!;
+    expect(cabinetStatusLabel(at(1, 'locked', 'missing-tape'), 'en')).toBe('Maya \u2014 Locked: find Tape 01');
+    expect(cabinetStatusLabel(at(1, 'locked', 'missing-tape'), 'es')).toBe('Maya \u2014 Bloqueada: encuentra la Cinta 01');
+    expect(cabinetStatusLabel(at(2, 'locked', 'previous-cabinet'), 'en')).toBe('Leo \u2014 Locked: win SNAKE.EXE first');
+    expect(cabinetStatusLabel(at(2, 'locked', 'previous-cabinet'), 'es')).toBe('Leo \u2014 Bloqueado: gana primero SNAKE.EXE');
+    expect(cabinetStatusLabel(at(3, 'locked', 'previous-cabinet'), 'en')).toBe('Sam \u2014 Locked: win LAST EXIT / SHADOW FIGHT first');
+    expect(cabinetStatusLabel(at(3, 'locked', 'missing-clue'), 'es')).toBe('Sam \u2014 Bloqueado: mira la cinta para hallar la pista');
+    expect(cabinetStatusLabel(at(2, 'locked', 'missing-polaroid'), 'en')).toBe('Leo \u2014 Locked: capture the Polaroid');
+    expect(cabinetStatusLabel(at(2, 'locked', 'missing-polaroid'), 'es')).toBe('Leo \u2014 Bloqueado: captura la Polaroid');
+    expect(cabinetStatusLabel(at(1, 'ready'), 'en')).toBe('Maya \u2014 Not yet rescued');
+    expect(cabinetStatusLabel(at(1, 'ready'), 'es')).toBe('Maya \u2014 A\u00fan sin rescatar');
+    expect(cabinetStatusLabel(at(3, 'ready'), 'es')).toBe('Sam \u2014 A\u00fan sin rescatar');
+    expect(cabinetStatusLabel(at(1, 'rescued'), 'en')).toBe('Memory recovered \u2014 Maya rescued');
+    expect(cabinetStatusLabel(at(1, 'rescued'), 'es')).toBe('Recuerdo recuperado \u2014 Maya rescatada');
+    expect(cabinetStatusLabel(at(2, 'rescued'), 'es')).toBe('Recuerdo recuperado \u2014 Leo rescatado');
+    expect(cabinetStatusLabel(at(3, 'rescued'), 'es')).toBe('Recuerdo recuperado \u2014 Sam rescatado');
+  });
+
+  /** Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.5 (Property 3) */
+  it('names the Friend, the state text, the reason and the right Spanish gender for every combination', () => {
     const expected = { 1: 'Maya', 2: 'Leo', 3: 'Sam' } as const;
+    const reasonText = (rescue: CabinetRescueState, language: 'en' | 'es'): string => {
+      const previous = ACT_LINKS.find((l) => l.act === rescue.act - 1);
+      const previousLabel = previous ? cabinetLabel(previous.gameId, language) : '';
+      switch (rescue.lockReason) {
+        case 'missing-tape': return language === 'es' ? `encuentra la Cinta 0${rescue.act}` : `find Tape 0${rescue.act}`;
+        case 'missing-clue': return language === 'es' ? 'mira la cinta para hallar la pista' : 'watch the tape for the clue';
+        case 'missing-polaroid': return language === 'es' ? 'captura la Polaroid' : 'capture the Polaroid';
+        default: return language === 'es' ? `gana primero ${previousLabel}` : `win ${previousLabel} first`;
+      }
+    };
     for (const rescue of states) {
+      const friend = expected[rescue.act];
+      const feminine = friend === 'Maya';
       for (const language of ['en', 'es'] as const) {
         const label = cabinetStatusLabel(rescue, language);
-        if (rescue.status === 'rescued') expect(label).toContain(expected[rescue.act]);
-        if (rescue.status === 'locked') expect(label).toBe(getFlowStrings(language).arcade.lockedBy(rescue.act));
+        expect(label).toContain(friend);
+        if (rescue.status === 'locked') {
+          // Act 1 has no previous cabinet, so its reason falls back to lockedBy.
+          if (rescue.lockReason === 'previous-cabinet' && rescue.act === 1) continue;
+          expect(label.startsWith(friend)).toBe(true);
+          const marker = language === 'es' ? (feminine ? 'Bloqueada:' : 'Bloqueado:') : 'Locked:';
+          expect(label).toContain(marker);
+          if (language === 'es') expect(label).not.toContain(feminine ? 'Bloqueado' : 'Bloqueada');
+          expect(label.endsWith(reasonText(rescue, language))).toBe(true);
+        } else if (rescue.status === 'ready') {
+          expect(label.startsWith(friend)).toBe(true);
+          expect(label.endsWith(language === 'es' ? 'A\u00fan sin rescatar' : 'Not yet rescued')).toBe(true);
+        } else {
+          const tail = language === 'es' ? (feminine ? 'rescatada' : 'rescatado') : 'rescued';
+          expect(label.endsWith(`${friend} ${tail}`)).toBe(true);
+        }
       }
     }
-    const maya = states.find((s) => s.status === 'rescued' && s.act === 1)!;
-    expect(cabinetStatusLabel(maya, 'en')).toBe('Memory recovered \u2014 Maya rescued');
-    expect(cabinetStatusLabel(maya, 'es')).toBe('Recuerdo recuperado \u2014 Maya rescatada');
+  });
+
+  it('falls back to the lockedBy text after the Friend prefix when lockReason is absent', () => {
+    const rescue: CabinetRescueState = { gameId: ACT_LINKS[1]!.gameId, act: 2, tapeId: ACT_LINKS[1]!.tapeId, status: 'locked' };
+    expect(cabinetStatusLabel(rescue, 'en')).toBe(`Leo \u2014 Locked: ${getFlowStrings('en').arcade.lockedBy(2)}`);
+    expect(cabinetStatusLabel(rescue, 'es')).toBe(`Leo \u2014 Bloqueado: ${getFlowStrings('es').arcade.lockedBy(2)}`);
   });
 });
 

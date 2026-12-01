@@ -14,7 +14,7 @@ import {
 } from './core/contracts';
 import { cabinetStatus } from './core/cabinetStatus';
 import { photoIdForTape } from './core/progression';
-import { cabinetStatusLabel, getFlowStrings } from './ui/flowStrings';
+import { cabinetStatusLabel } from './ui/flowStrings';
 import { PREFERENCES_KEY } from './ui/preferences';
 
 /**
@@ -125,12 +125,15 @@ describe('arcade lock notice and cabinet list agree', () => {
       fireEvent.click(screen.getByText('stub-arcade'));
       const statusTexts = Array.from(document.querySelectorAll('.arcade-cabinet__status')).map((node) => node.textContent);
 
-      const lockedBy = getFlowStrings(language).arcade.lockedBy;
-      expect(previousCabinetNotice).toBe(lockedBy(2));
-      expect(missingTapeNotice).toBe(lockedBy(3));
+      expect(previousCabinetNotice).toBe(
+        language === 'es' ? 'Leo \u2014 Bloqueado: gana primero SNAKE.EXE' : 'Leo \u2014 Locked: win SNAKE.EXE first',
+      );
+      expect(missingTapeNotice).toBe(
+        language === 'es' ? 'Sam \u2014 Bloqueado: encuentra la Cinta 03' : 'Sam \u2014 Locked: find Tape 03',
+      );
       expect(statusTexts[1]).toBe(previousCabinetNotice);
       expect(statusTexts[2]).toBe(missingTapeNotice);
-      expect(statusTexts[0]).toBe(language === 'es' ? 'A\u00fan sin rescatar' : 'Not yet rescued');
+      expect(statusTexts[0]).toBe(language === 'es' ? 'Maya \u2014 A\u00fan sin rescatar' : 'Maya \u2014 Not yet rescued');
     });
   }
 });
@@ -146,7 +149,9 @@ describe('world cabinet status lines passed by the App', () => {
       for (const id of [SNAKE_GAME_ID, SHADOW_FIGHT_GAME_ID, DEAD_FREQUENCY_GAME_ID]) {
         expect(seeded.worldLines![id]).toBe(cabinetStatusLabel(cabinetStatus(state, id)!, language));
       }
-      expect(seeded.worldLines![SHADOW_FIGHT_GAME_ID]).toBe(getFlowStrings(language).arcade.lockedBy(2));
+      expect(seeded.worldLines![SHADOW_FIGHT_GAME_ID]).toBe(
+        language === 'es' ? 'Leo \u2014 Bloqueado: gana primero SNAKE.EXE' : 'Leo \u2014 Locked: win SNAKE.EXE first',
+      );
     });
   }
 });

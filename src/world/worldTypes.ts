@@ -72,6 +72,12 @@ export interface InteractableDef {
   range: number;
   /** Optional wider targeting cone for a salient physical object. */
   coneDeg?: number;
+  /**
+   * Lateral half-extent of the object around its anchor, in metres. Targeting widens the view cone by
+   * atan(halfWidth / distance) (capped) and measures range to the object's nearest edge, so a wide object
+   * stays targetable when the player stands close to it. Optional: omitted means a point target.
+   */
+  halfWidth?: number;
   /** Height of the interaction point above the floor, in metres. Informational. */
   height?: number;
   /**

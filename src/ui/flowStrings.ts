@@ -116,6 +116,19 @@ export interface FlowStrings {
     failureLines: Record<ArcadeKind, readonly string[]>;
     escape: string;
   };
+  /** The pre-game cabinet menu (`CabinetMenu`). Every cabinet's minigame is implemented, so no prototype text is needed. */
+  cabinetMenu: {
+    dialog: (cabinet: string) => string;
+    trapped: (friend: string) => string;
+    objective: Record<ArcadeKind, string>;
+    controls: Record<ArcadeKind, string>;
+    /** Says what Start does: it plays the coin cut and opens the game. The reducer spends the token on a win or a loss, not on start. */
+    startNote: string;
+    tokens: (count: number) => string;
+    start: string;
+    back: string;
+    keys: string;
+  };
   action: {
     insertTape: string;
     tapeLabel: (tapeId: string) => string;
@@ -301,6 +314,25 @@ const EN: FlowStrings = {
       dead: ['Can you hear me, Julian? The counter line went dead...', 'The smoke is coming through the back door. Get out!', 'There is no one on the other side of the tape, Julian.'],
     },
     escape: 'Esc returns to the cabinets.',
+  },
+  cabinetMenu: {
+    dialog: (cabinet) => `Cabinet menu: ${cabinet}`,
+    trapped: (friend) => `Trapped inside: ${friend}`,
+    objective: {
+      snake: 'Eat five apples without hitting a wall or your own tail.',
+      shadow: 'Repeat the shadow\u2019s stance for three rounds. A wrong key resets the round.',
+      dead: 'Tune the dial into the band, then hold the signal until it locks.',
+    },
+    controls: {
+      snake: 'Arrows or WASD turn the snake.',
+      shadow: 'Arrows or WASD match the stance.',
+      dead: '\u2190 \u2192 or A D tune. Hold Space to lock.',
+    },
+    startNote: 'Start inserts the coin and opens the game. A token is used when the run ends. Back to Room spends nothing.',
+    tokens: (count) => `Tokens: ${count}`,
+    start: 'Start Game',
+    back: 'Back to Room',
+    keys: 'Enter selects. Esc goes back.',
   },
   action: {
     insertTape: 'INSERTING TAPE',
@@ -500,6 +532,25 @@ const ES: FlowStrings = {
     },
     escape: 'Esc vuelve a las recreativas.',
   },
+  cabinetMenu: {
+    dialog: (cabinet) => `Men\u00fa de la recreativa: ${cabinet}`,
+    trapped: (friend) => `Atrapad${friend === 'Maya' ? 'a' : 'o'} dentro: ${friend}`,
+    objective: {
+      snake: 'Come cinco manzanas sin chocar con una pared ni con tu propia cola.',
+      shadow: 'Repite la postura de la sombra durante tres rondas. Una tecla err\u00f3nea reinicia la ronda.',
+      dead: 'Sintoniza el dial dentro de la banda y mant\u00e9n la se\u00f1al hasta que enganche.',
+    },
+    controls: {
+      snake: 'Las flechas o WASD giran la serpiente.',
+      shadow: 'Las flechas o WASD igualan la postura.',
+      dead: '\u2190 \u2192 o A D sintonizan. Mant\u00e9n Espacio para enganchar.',
+    },
+    startNote: 'Jugar inserta la moneda y abre el juego. Se usa una ficha al terminar la partida. Volver no gasta nada.',
+    tokens: (count) => `Fichas: ${count}`,
+    start: 'Jugar',
+    back: 'Volver',
+    keys: 'Enter selecciona. Esc vuelve.',
+  },
   action: {
     insertTape: 'INSERTANDO CINTA',
     tapeLabel: (tapeId) => tapeId === 'archive-09' ? 'ARCHIVO 09' : `CINTA ${tapeId.slice(-1).padStart(2, '0')}`,
@@ -620,16 +671,44 @@ export function tapeFriendLine(tapeId: string, language: Language): string {
     : `${friend} \u2014 trapped in ${machine}`;
 }
 
+/** Short, lower-case reason a cabinet is locked, or null when the reason is absent or has no text. */
+function lockReasonText(rescue: CabinetRescueState, language: Language): string | null {
+  const es = language === 'es';
+  switch (rescue.lockReason) {
+    case 'missing-tape':
+      return es ? `encuentra la Cinta 0${rescue.act}` : `find Tape 0${rescue.act}`;
+    case 'missing-clue':
+      return es ? 'mira la cinta para hallar la pista' : 'watch the tape for the clue';
+    case 'missing-polaroid':
+      return es ? 'captura la Polaroid' : 'capture the Polaroid';
+    case 'previous-cabinet': {
+      const previous = ACT_LINKS.find((link) => link.act === rescue.act - 1);
+      if (!previous) return null;
+      const label = cabinetLabel(previous.gameId, language);
+      return es ? `gana primero ${label}` : `win ${label} first`;
+    }
+    default:
+      return null;
+  }
+}
+
 /**
- * Localized label for one cabinet's rescue state. 'locked' reuses the existing act-indexed
- * `arcade.lockedBy` copy unchanged; `lockReason` is intentionally not used for text.
+ * Localized label for one cabinet's rescue state. Every state names the trapped friend.
+ * Spanish gender agrees with the friend, the same rule as `tapeFriendLine`: Maya is feminine
+ * (bloqueada, rescatada), Leo and Sam are masculine (bloqueado, rescatado).
+ * A locked cabinet with no usable `lockReason` falls back to the `arcade.lockedBy` text.
  */
 export function cabinetStatusLabel(rescue: CabinetRescueState, language: Language): string {
-  if (rescue.status === 'locked') return getFlowStrings(language).arcade.lockedBy(rescue.act);
-  if (rescue.status === 'ready') return language === 'es' ? 'A\u00fan sin rescatar' : 'Not yet rescued';
   const friend = FRIEND_BY_ACT[rescue.act];
-  return language === 'es'
-    ? `Recuerdo recuperado \u2014 ${friend} rescatad${friend === 'Maya' ? 'a' : 'o'}`
+  const es = language === 'es';
+  const feminine = friend === 'Maya';
+  if (rescue.status === 'locked') {
+    const reason = lockReasonText(rescue, language) ?? getFlowStrings(language).arcade.lockedBy(rescue.act);
+    return es ? `${friend} \u2014 Bloquead${feminine ? 'a' : 'o'}: ${reason}` : `${friend} \u2014 Locked: ${reason}`;
+  }
+  if (rescue.status === 'ready') return es ? `${friend} \u2014 A\u00fan sin rescatar` : `${friend} \u2014 Not yet rescued`;
+  return es
+    ? `Recuerdo recuperado \u2014 ${friend} rescatad${feminine ? 'a' : 'o'}`
     : `Memory recovered \u2014 ${friend} rescued`;
 }
 

@@ -111,3 +111,13 @@ Example: `Memory recovered — Maya rescued` / `Recuerdo recuperado — Maya res
 - The `ready` label (`Not yet rescued`) says only that the cabinet is playable and unbeaten. It does not describe a game in progress.
 - `cabinetStatus` returns `null` for an id that is not in `ACT_LINKS`. Callers must handle that case.
 - The API reports state only. It does not start games, award tokens or emit events.
+
+### Cabinet menu handoff
+
+Pressing E on an unlocked cabinet that the player has a token for opens a pre-game menu before any game starts.
+
+- **Where it lives:** `src/ui/CabinetMenu.tsx`, in the UI layer. It is presentational. `src/arcade/` does not import it and it does not import `src/arcade/`.
+- **Who opens the game:** `src/App.tsx`. The menu's Start button calls `startFromMenu`, which runs the same `startArcade(gameId)` flow as before: `ARCADE_STARTED` is dispatched once (the reducer spends the token later, on `ARCADE_WON` or `ARCADE_FAILED`, exactly as before), the coin cut plays, then `ArcadeCabinets` mounts the game. Back and Escape spend nothing.
+- **Props the menu takes (all from the App):** `language`, `kind` (`'snake' | 'shadow' | 'dead'`), `title` (`cabinetLabel`), `friend` (`friendForGame`), `statusLabel` (`cabinetStatusLabel`), `tokens`, `reducedDistortion`, `onStart`, `onBack`.
+- **What Anahi's minigames plug into:** nothing new. The game components keep the existing `onWin(score)` and `onLose()` callbacks, and `ARCADE_WON` is unchanged. A new or replaced minigame only needs a `GameKind` entry in `ArcadeCabinets` plus its objective and controls lines in `cabinetMenu.objective` and `cabinetMenu.controls` in `src/ui/flowStrings.ts` (EN and ES). If a minigame is not playable yet, say so plainly in those two lines, because the menu shows them as written.
+- **Zero tokens:** no menu opens. The App shows the existing no-token notice instead.

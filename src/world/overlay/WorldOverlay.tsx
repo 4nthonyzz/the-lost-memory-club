@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { StationId } from '../../core/contracts';
 import { CaptureOverlay } from './CaptureOverlay';
 import { AudioBadge } from './AudioBadge';
@@ -80,23 +82,41 @@ export interface WorldOverlayProps {
   cabinetStatusLines?: Readonly<Record<string, string>>;
   hudStrings?: WorldHudStrings;
   handAction?: 'idle' | 'search' | 'tape-pickup' | 'token-pickup' | 'vcr' | 'vcr-eject' | 'coin';
+  /**
+   * Optional top-centre stack container owned by the host (the App shell). When given, the overlay portals its top
+   * items (panel notice, pointer-lock hint, keyboard-look hint) into it. Absent: they render in the overlay's own stack.
+   */
+  topSlot?: HTMLElement | null;
+  /** Optional bottom-centre stack container owned by the host. Same rule for the prompt, the prop message and the coin cue. */
+  bottomSlot?: HTMLElement | null;
 }
 
-/** Rendered inside the World_Wrapper; never covers the App status line. */
-export function WorldOverlay({ mode, target = null, lampOn, message = null, card = null, cardPage = 1, onCardPage, track = 0, playingTrack = null, onTrack, notesRead, canResume = true, keyboardLookHint = false, audioMuted = false, onToggleAudio, language = 'en', notebookLines = [], cabinetStatusLines, hudStrings = { ...DEFAULT_WORLD_HUD, language }, handAction = 'idle' }: WorldOverlayProps) {
+/** Renders `children` inside the host's stack container, or inside the overlay's own stack when there is none. */
+function HudStack({ position, slot, children }: { position: 'top' | 'bottom'; slot?: HTMLElement | null; children: ReactNode }) {
+  if (slot) return createPortal(children, slot);
+  return <div className={`world-stack world-stack--${position}`}>{children}</div>;
+}
+
+/** Rendered inside the World_Wrapper. The top and bottom centre items sit in two flex stacks, so they never overlap. */
+export function WorldOverlay({ mode, target = null, lampOn, message = null, card = null, cardPage = 1, onCardPage, track = 0, playingTrack = null, onTrack, notesRead, canResume = true, keyboardLookHint = false, audioMuted = false, onToggleAudio, language = 'en', notebookLines = [], cabinetStatusLines, hudStrings = { ...DEFAULT_WORLD_HUD, language }, handAction = 'idle', topSlot = null, bottomSlot = null }: WorldOverlayProps) {
   const inspecting = mode === 'inspecting';
   return (
     <div className="world-overlay">
-      <WorldMessage message={inspecting ? null : message} language={language} lampOn={lampOn} />
+      <HudStack position="top" slot={topSlot}>
+        {/* The pointer-lock hint exists only while the world waits for capture; any open panel puts the mode in 'inspecting'. */}
+        {mode === 'capturePending' ? <CaptureOverlay language={language} /> : null}
+        {inspecting ? <PanelOpenNotice canResume={canResume} strings={hudStrings} /> : null}
+        {keyboardLookHint && !inspecting ? <KeyboardLookHint strings={hudStrings} /> : null}
+      </HudStack>
+      <HudStack position="bottom" slot={bottomSlot}>
+        {handAction === 'coin' ? <div className="world-hand-cue" role="status" translate="no">{localizeInsertCoin(language)}</div> : null}
+        <WorldMessage message={inspecting ? null : message} language={language} lampOn={lampOn} />
+        <InteractionPrompt target={inspecting ? null : target} lampOn={lampOn} playingTrack={playingTrack} language={language} cabinetStatusLines={cabinetStatusLines} />
+      </HudStack>
       <WorldInspectorCard id={inspecting ? null : card} page={cardPage} onPage={onCardPage} track={track} playingTrack={playingTrack} onTrack={onTrack} notebookLines={notebookLines} language={language} />
-      <InteractionPrompt target={inspecting ? null : target} lampOn={lampOn} playingTrack={playingTrack} language={language} cabinetStatusLines={cabinetStatusLines} />
       {inspecting ? null : <Crosshair />}
-      {mode === 'capturePending' ? <CaptureOverlay language={language} /> : null}
-      {inspecting ? <PanelOpenNotice canResume={canResume} strings={hudStrings} /> : null}
-      {keyboardLookHint && !inspecting ? <KeyboardLookHint strings={hudStrings} /> : null}
       {notesRead !== undefined && !inspecting ? <NotesCounter read={notesRead} strings={hudStrings} /> : null}
       {onToggleAudio ? <AudioBadge muted={audioMuted} onToggle={onToggleAudio} strings={hudStrings} /> : null}
-      {handAction === 'coin' ? <div className="world-hand-cue" role="status" translate="no">{localizeInsertCoin(language)}</div> : null}
       <ControlsHint strings={hudStrings} />
     </div>
   );

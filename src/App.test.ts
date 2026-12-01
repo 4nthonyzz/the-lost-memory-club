@@ -129,6 +129,10 @@ function savedState(): { introCompleted: boolean; chosenEnding: string | null; c
   return JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}');
 }
 
+function savedTokens(): number {
+  return JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}').arcadeTokens;
+}
+
 function renderApp() {
   return render(createElement(App));
 }
@@ -326,6 +330,8 @@ describe('VHS shelf and Archive 09', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     }
     function winOpenCabinet(nameMatch: RegExp): void {
+      // E now opens the cabinet menu first; Start runs the launch flow.
+      fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
       act(() => vi.advanceTimersByTime(650));
       expect(screen.getByRole('dialog').getAttribute('aria-label')).toMatch(nameMatch);
       fireEvent.click(screen.getByRole('button', { name: /Dev/ }));
@@ -466,6 +472,7 @@ describe('VHS shelf and Archive 09', () => {
     // 4. A different station (an arcade cabinet) opens immediately: nothing from the token or the shelf
     // visit left E, the hand gesture, the zoom phase or the active station stuck.
     expect(() => fireEvent.click(screen.getByText('stub-arcade-snake'))).not.toThrow();
+    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     act(() => vi.advanceTimersByTime(650));
     const arcadeDialog = screen.getByRole('dialog');
     expect(arcadeDialog.getAttribute('aria-label')).toBe('SNAKE.EXE');
@@ -488,11 +495,15 @@ describe('VHS shelf and Archive 09', () => {
     expect(document.activeElement).toBe(document.querySelector('.world-wrapper'));
   });
 
-  it('pressing E on one unlocked cabinet with a token inserts the coin and opens that game directly, with no picker menu', () => {
+  it('pressing E on one unlocked cabinet with a token opens the cabinet menu, and Start inserts the coin and opens that game directly, with no picker menu', () => {
     vi.useFakeTimers();
     seedRun({ collectedTapes: [FIRST_TAPE_ID], discoveredClues: [FIRST_CLUE_ID], capturedPhotos: [`${FIRST_TAPE_ID}:${FIRST_TAPE_ID}-memory`], arcadeTokens: 1 });
     renderApp();
     fireEvent.click(screen.getByText('stub-arcade-snake'));
+    // Before Start: the menu is open, no token is spent and the game has not started.
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Cabinet menu: SNAKE.EXE');
+    expect(savedTokens()).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     act(() => vi.advanceTimersByTime(650));
     const dialog = screen.getByRole('dialog');
     expect(dialog.getAttribute('aria-label')).toBe('SNAKE.EXE');
@@ -507,7 +518,7 @@ describe('VHS shelf and Archive 09', () => {
     fireEvent.click(screen.getByText('stub-arcade-snake'));
     expect(screen.queryByRole('dialog')).toBeNull();
     // The notice now explains why (same text as the cabinet list), instead of the generic "ARCADE LOCKED".
-    expect(document.querySelector('.hud-status')?.textContent).toMatch(/Cabinet locked/);
+    expect(document.querySelector('.hud-status')?.textContent).toBe('Maya \u2014 Locked: find Tape 01');
   });
 
   it('pressing E on an unlocked cabinet with no tokens shows the no-tokens notice', () => {

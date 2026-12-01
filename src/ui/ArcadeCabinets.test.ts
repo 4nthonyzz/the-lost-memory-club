@@ -7,7 +7,6 @@ import type { CabinetRescueState } from '../core/cabinetStatus';
 import { ACT_LINKS } from '../core/progression';
 import { DEMO_ARCADE_SCORE } from '../memories/session';
 import { ArcadeCabinets } from './ArcadeCabinets';
-import { getFlowStrings } from './flowStrings';
 
 /** Rescue states matching an `unlocked`/`completed` pair, so tests keep describing cabinets the old way. */
 function statusesFor(unlocked: readonly string[], completed: readonly string[]): CabinetRescueState[] {
@@ -47,8 +46,8 @@ describe('arcade cabinets', () => {
   it('lists the three cabinets and explains why the locked ones are closed', () => {
     renderCabinets();
     expect(screen.getByText('SNAKE.EXE')).toBeTruthy();
-    expect(screen.getByText(/Cabinet locked — complete SNAKE\.EXE and collect Tape 02 first/)).toBeTruthy();
-    expect(screen.getByText(/Cabinet locked — complete SHADOW FIGHT and collect Tape 03 first/)).toBeTruthy();
+    expect(screen.getByText('Leo \u2014 Locked: find Tape 02')).toBeTruthy();
+    expect(screen.getByText('Sam \u2014 Locked: find Tape 03')).toBeTruthy();
     const playButtons = screen.getAllByRole('button', { name: 'Play' });
     expect((playButtons[0] as HTMLButtonElement).disabled).toBe(false);
     expect((playButtons[1] as HTMLButtonElement).disabled).toBe(true);
@@ -62,8 +61,8 @@ describe('arcade cabinets', () => {
       const statuses = Array.from(document.querySelectorAll('.arcade-cabinet__status')).map((node) => node.textContent);
       expect(statuses).toEqual([
         language === 'es' ? 'Recuerdo recuperado \u2014 Maya rescatada' : 'Memory recovered \u2014 Maya rescued',
-        language === 'es' ? 'A\u00fan sin rescatar' : 'Not yet rescued',
-        getFlowStrings(language).arcade.lockedBy(3),
+        language === 'es' ? 'Leo \u2014 A\u00fan sin rescatar' : 'Leo \u2014 Not yet rescued',
+        language === 'es' ? 'Sam \u2014 Bloqueado: encuentra la Cinta 03' : 'Sam \u2014 Locked: find Tape 03',
       ]);
       // Machine-readable modifiers stay unchanged.
       const items = document.querySelectorAll('.arcade-cabinet');

@@ -243,7 +243,12 @@ describe('Peripheral rejection: props only prompt when the crosshair is near the
     for (const c of cells) {
       for (const yaw of YAWS) {
         const t = pick(c, yaw);
-        if (t !== null && offAxisDeg(c, yaw, anchorOf(t)) > INTERACTION_CONE_DEG + 1e-6) violations.push(`${c.x},${c.z} ${label(t)}`);
+        if (t === null) continue;
+        // Cabinet-menu-hud 1.1: a wide target (halfWidth) may exceed the cone by the angle its half-width subtends.
+        const hw = t.type === 'prop' ? (t.prop.halfWidth ?? 0) : 0;
+        const dist = Math.hypot(anchorOf(t).x - c.x, anchorOf(t).z - c.z);
+        const allowed = INTERACTION_CONE_DEG + (hw > 0 && dist > 1e-9 ? (Math.atan(hw / dist) * 180) / Math.PI : 0);
+        if (offAxisDeg(c, yaw, anchorOf(t)) > allowed + 1e-6) violations.push(`${c.x},${c.z} ${label(t)}`);
       }
     }
     expect(violations).toEqual([]);

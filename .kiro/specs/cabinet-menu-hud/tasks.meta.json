@@ -1,0 +1,118 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Verify the cause, fix targeting and add tests": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093372798
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093377007
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093754065
+      }
+    ],
+    "2.1 Add friend names and reasons to `cabinetStatusLabel`": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093372920
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093759529
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093952876
+      }
+    ],
+    "3.1 Group HUD elements into Top_Stack and Bottom_Stack": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093373134
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093957047
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796094365887
+      }
+    ],
+    "4.1 Add `CabinetMenu` and wire it in App": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093373262
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796094369996
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796094717678
+      }
+    ],
+    "5. Final verification": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093373368
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796094721793
+      },
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796094885920
+      }
+    ],
+    "1. Close-range targeting": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093754152
+      }
+    ],
+    "2. Friend name labels": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796093952989
+      }
+    ],
+    "3. HUD stacks": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796094365987
+      }
+    ],
+    "4. Cabinet menu": [
+      {
+        "executionId": "000d2003-e2f3-4375-be56-dc347403e6b3",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796094717785
+      }
+    ]
+  }
+}

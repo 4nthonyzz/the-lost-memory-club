@@ -847,9 +847,13 @@
 @keyframes intro-wake { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 
 /* -- Story HUD: objective, hint, top-right actions, reset confirmation ---------------------- */
-.hud-top-center { position: absolute; z-index: 6; top: 14px; left: 50%; display: grid; gap: 8px; width: max(260px, min(540px, calc(100vw - 620px))); max-width: max(260px, min(540px, calc(100vw - 620px))); transform: translateX(-50%); justify-items: center; }
-.hud-objective { position: static; max-width: 100%; padding: 7px 14px; border: 1px solid rgba(145, 219, 212, .42); border-radius: 999px; background: rgba(5, 10, 18, .78); color: #e8edf5; font: 700 12px/1.35 ui-monospace, monospace; text-align: center; pointer-events: none; }
-.hud-hint { position: static; max-width: 100%; padding: 6px 10px; border-radius: 6px; background: rgba(5, 10, 18, .7); color: #cfd8e6; font: 12px/1.35 ui-monospace, monospace; text-align: center; pointer-events: none; }
+/* HUD stacks (cabinet-menu-hud 3.1): the App renders both containers, and the world overlay portals its items into them. Items are static flex children ordered with `order`; see the matching rules in world.css. */
+.hud-stack { position: absolute; z-index: 6; left: 50%; display: flex; flex-direction: column; align-items: center; gap: 8px; transform: translateX(-50%); pointer-events: none; }
+.hud-stack--top { top: 14px; width: max(260px, min(700px, calc(100vw - 620px))); }
+.hud-stack--bottom { bottom: 12px; width: max(240px, min(560px, calc(100% - 700px))); }
+@media (max-width: 900px) { .hud-stack--bottom { bottom: 96px; width: calc(100% - 24px); } }
+.hud-objective { order: 1; max-width: 100%; padding: 7px 14px; border: 1px solid rgba(145, 219, 212, .42); border-radius: 999px; background: rgba(5, 10, 18, .78); color: #e8edf5; font: 700 12px/1.35 ui-monospace, monospace; text-align: center; pointer-events: none; }
+.hud-hint { order: 3; max-width: 100%; padding: 6px 10px; border-radius: 6px; background: rgba(5, 10, 18, .7); color: #cfd8e6; font: 12px/1.35 ui-monospace, monospace; text-align: center; pointer-events: none; }
 .run-actions { position: absolute; z-index: 7; top: 14px; right: 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: min(460px, calc(100% - 28px)); }
 .run-actions button { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 6px; background: rgba(9, 16, 30, .88); color: #f2f5fa; font: 12px ui-monospace, monospace; cursor: pointer; }
 .run-actions button:focus-visible { outline: 2px solid #ffd97a; outline-offset: 2px; }
@@ -969,7 +973,6 @@
 .inventory-strip__tokens { color: #88e9d2; }
 
 /* -- High-contrast world HUD -------------------------------------------------------------- */
-.hud-top-center { width: max(260px, min(700px, calc(100vw - 620px))); max-width: max(260px, min(700px, calc(100vw - 620px))); gap: 9px; }
 .hud-objective, .hud-hint { border: 1px solid #526573; background: rgba(9, 13, 22, .92); color: #edf7f5; font-size: 15px; line-height: 1.35; box-shadow: 0 3px 18px rgba(0, 0, 0, .28); }
 .hud-objective { padding: 9px 16px; }
 .hud-hint { padding: 8px 12px; }
@@ -1066,3 +1069,23 @@
 /* -- Automatic diegetic physical actions --------------------------------------------------- */
 
 
+/* -- Cabinet menu: compact retro CRT panel shown before an arcade game starts ---------------- */
+.cabinet-menu-backdrop { z-index: 25; }
+.cabinet-menu { position: relative; display: grid; gap: 8px; width: min(420px, 92vw); max-width: 100%; box-sizing: border-box; padding: 20px 22px; overflow: hidden; border: 2px solid #526573; border-radius: 14px; background: radial-gradient(ellipse at 50% 40%, #0f2a2c, #070d14 78%); color: #bff7e6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; box-shadow: 0 0 26px rgba(145, 219, 212, .22), inset 0 0 34px rgba(0, 0, 0, .75); }
+.cabinet-menu::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px); }
+.cabinet-menu > * { position: relative; margin: 0; }
+.cabinet-menu__eyebrow { color: #d8a84b; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.cabinet-menu__title { font-size: 20px; letter-spacing: .06em; text-shadow: 0 0 10px rgba(145, 219, 212, .6); }
+.cabinet-menu__status { color: #f2c376; font-size: 12px; }
+.cabinet-menu__objective { color: #edf7f5; font-size: 13px; line-height: 1.45; }
+.cabinet-menu__controls { color: #bff7e6; font-size: 12px; line-height: 1.45; }
+.cabinet-menu__note, .cabinet-menu__keys { color: #9fb0b8; font-size: 11px; line-height: 1.4; }
+.cabinet-menu__tokens { color: #91dbd4; font-size: 13px; font-weight: 700; }
+.cabinet-menu__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.cabinet-menu--animated::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(145, 219, 212, .1), transparent); animation: cabinet-menu-scan 4.5s linear infinite; }
+.cabinet-menu--animated .cabinet-menu__title { animation: cabinet-menu-flicker 6s steps(1) infinite; }
+@keyframes cabinet-menu-scan { from { transform: translateY(-100%); } to { transform: translateY(520%); } }
+@keyframes cabinet-menu-flicker { 0%, 94%, 100% { opacity: 1; } 95% { opacity: .72; } 97% { opacity: .95; } }
+@media (prefers-reduced-motion: reduce) {
+  .cabinet-menu--animated::after, .cabinet-menu--animated .cabinet-menu__title { animation: none !important; }
+}

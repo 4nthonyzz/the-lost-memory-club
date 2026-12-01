@@ -19,24 +19,67 @@
   line-height: 1.4;
 }
 
-.world-prompt-region {
+/*
+ * HUD stacks (cabinet-menu-hud 3.1). The top-centre and bottom-centre HUD is two vertical flex containers, so the
+ * items in each one can never overlap. The App shell renders the containers (.hud-stack--top / .hud-stack--bottom in
+ * ui.css) and passes them to the world as slots; the overlay portals its own items into them. When no slot is given
+ * (the world running alone, or before the App's containers mount) the overlay renders the .world-stack containers
+ * below, which have the same rules. Items are static flex children: they carry no top/bottom/left offsets of their own
+ * and are ordered with `order` (top stack: objective 1, panel notice 2, hint and capture 3, keyboard look 4; bottom
+ * stack: coin cue 1, prop message 2, prompt 3, App toast 4) and layered with z-index (toast above prompt above message).
+ */
+.world-stack {
   position: absolute;
   left: 50%;
-  bottom: 22%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.world-stack--top {
+  top: 14px;
+  width: min(700px, calc(100% - 32px));
+}
+
+.world-stack--bottom {
+  bottom: 12px;
+  width: max(240px, min(560px, calc(100% - 700px)));
+}
+
+@media (max-width: 900px) {
+  .world-stack--bottom {
+    bottom: 96px;
+    width: calc(100% - 24px);
+  }
+}
+
+.world-prompt-region {
+  position: relative;
+  z-index: 2;
+  order: 3;
+  max-width: 100%;
   text-align: center;
   pointer-events: none;
 }
 
-/* Prop messages sit above the prompt (bottom 22%) and clear of the App status line at the bottom. */
+/* Prop messages are the top line of the bottom stack, above the prompt. */
 .world-message-region {
-  position: absolute;
-  left: 50%;
-  bottom: calc(22% + 56px);
-  transform: translateX(-50%);
-  width: min(560px, calc(100% - 32px));
+  position: relative;
+  z-index: 1;
+  order: 2;
+  width: min(560px, 100%);
   text-align: center;
   pointer-events: none;
+}
+
+/* The live regions stay in the DOM when empty. An empty one has no height, so cancel the flex gap it would add. */
+.world-prompt-region:empty,
+.world-message-region:empty {
+  margin-bottom: -8px;
 }
 
 .world-message {
@@ -74,13 +117,17 @@
 
 .world-capture,
 .world-panel-notice {
-  position: absolute;
-  left: 50%;
-  top: 14px;
-  transform: translateX(-50%);
-  max-width: calc(100% - 32px);
+  max-width: 100%;
   text-align: center;
   pointer-events: none;
+}
+
+.world-panel-notice {
+  order: 2;
+}
+
+.world-capture {
+  order: 3;
 }
 
 .world-controls {
@@ -158,20 +205,17 @@
   gap: 10px;
 }
 .world-keyboard-look {
-  position: absolute;
-  left: 50%;
-  top: 72px;
-  transform: translateX(-50%);
-  max-width: calc(100% - 32px);
+  order: 4;
+  max-width: 100%;
   text-align: center;
   pointer-events: none;
 }
 
 /*
- * Notes counter: bottom-right pill. The App HUD uses top-left (progress), top-right (menu drawer) and bottom-centre
- * (.hud-status, bottom 12px, max-width min(560px, 100% - 440px), so at least 220px stay free on the right above 900px;
- * at 900px and below it moves up to bottom 56px). The pill is about 150px wide and 34px tall at right 12px, bottom 12px.
- * The world's controls hint is bottom-left; the capture and keyboard banners are top-centre.
+ * Notes counter: bottom-right pill. The App HUD uses top-left (progress), top-right (menu drawer) and the two centre
+ * stacks (top: objective and hints; bottom: prompt and toasts, which are kept clear of both bottom corners: narrower
+ * than the free width above 900px, and raised to bottom 96px at 900px and below). The pill is about 150px wide and
+ * 34px tall at right 12px, bottom 12px. The world's controls hint is bottom-left.
  */
 .world-notes {
   position: absolute;
@@ -183,9 +227,9 @@
 /*
  * Audio badge: bottom-right, stacked directly above the notes counter (counter is bottom 12px, about 34px tall, so the
  * badge sits at bottom 54px and is about 30px tall; it stays visible while inspecting, where the counter is hidden).
- * It lies below the card region (which ends at 22% + 112px from the bottom, always above 112px), clear of the prompt
- * (centre, bottom 22%), the message pill, the App status line (centre, always at least 220px free on the right) and the
- * App HUD (top-left progress, top-right menu). Only the button accepts the mouse.
+ * It lies below the card region (which ends 232px above the bottom), clear of the bottom stack (centre, never wider
+ * than the free space between the corners) and the App HUD (top-left progress, top-right menu). Only the button
+ * accepts the mouse.
  */
 .world-audio {
   position: absolute;
@@ -205,16 +249,16 @@
 }
 
 /*
- * Archive Document Card. The region spans the free area above the prompt (bottom 22%) and the message pill
- * (about 56px above it), below the top banners, so the card never covers the App status line, the HUD or the prompt.
+ * Archive Document Card. The region spans the free area between the top stack (up to three rows below top 14px) and
+ * the bottom stack (up to four rows above bottom 12px), so the card never covers the toasts, the HUD or the prompt.
  * The region is non-interactive (pointer-events: none; only the card accepts the mouse) and sits below the App HUD (z-index 5) and modal layer (z-index 20).
  */
 .world-card-region {
   position: absolute;
   left: 0;
   right: 0;
-  top: 112px;
-  bottom: calc(22% + 112px);
+  top: 160px;
+  bottom: 232px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -701,15 +745,14 @@
 .world-controls-body { min-width: min(300px, calc(100vw - 28px)); padding: 10px 12px; }
 .world-controls-body { min-width: min(300px, calc(100vw - 32px)); max-width: 310px; padding: 10px 12px; }
 .world-controls { left: 16px; bottom: 72px; max-width: 310px; font-size: 13px; }
-.world-prompt-region { bottom: 18px; width: min(720px, calc(100% - 32px)); }
-.world-message-region { bottom: 74px; width: min(720px, calc(100% - 32px)); }
+/* Narrow screens: the bottom stack is raised to 96px, so the controls toggle drops to the corner below it. */
+@media (max-width: 900px) { .world-controls { bottom: 12px; } }
 
+/* The "insert coin" cue is the first line of the bottom stack, above the prop message. */
 .world-hand-cue {
-  position: absolute;
-  left: 50%;
-  bottom: 28%;
-  z-index: 8;
-  transform: translateX(-50%);
+  position: relative;
+  z-index: 4;
+  order: 1;
   padding: 7px 12px;
   border: 1px solid #ffd36e;
   border-radius: 999px;
@@ -721,7 +764,8 @@
   animation: world-hand-cue-pulse 1s ease-in-out infinite;
   pointer-events: none;
 }
-@keyframes world-hand-cue-pulse { 50% { filter: brightness(1.45); transform: translateX(-50%) scale(1.04); } }
+@keyframes world-hand-cue-pulse { 50% { filter: brightness(1.45); transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .world-hand-cue { animation: none; } }
 
 /* Rescue-status line under the arcade cabinet prompt (rescue-status task 5.1). */
 .world-prompt-status { display: block; width: fit-content; margin: 6px auto 0; border: 1px solid #526573; background: rgba(9, 13, 22, .92); color: #cfe4e0; font-size: 14px; line-height: 1.35; }

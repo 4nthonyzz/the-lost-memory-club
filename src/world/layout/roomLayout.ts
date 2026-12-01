@@ -508,6 +508,9 @@ function recordPlayerDef(): InteractableDef {
   });
 }
 
+/** Conservative lateral half-extent of a footprint: half its shorter side. */
+const halfSide = (b: Aabb): number => Math.min(b.maxX - b.minX, b.maxZ - b.minZ) / 2;
+
 function searchDef(id: 'filing-cabinet-a' | 'filing-cabinet-b' | 'couch'): InteractableDef {
   const p = propById(id);
   const z = id === 'couch' ? p.box.minZ - 0.08 : p.box.maxZ + 0.08;
@@ -517,6 +520,8 @@ function searchDef(id: 'filing-cabinet-a' | 'filing-cabinet-b' | 'couch'): Inter
     anchor: Object.freeze({ x: (p.box.minX + p.box.maxX) / 2, z }),
     collider: p.box,
     range: PROP_INTERACTION_RANGE,
+    // The cabinets are targeted across their front width; the couch stays a point target (no peripheral prompts).
+    ...(id === 'couch' ? {} : { halfWidth: halfSide(p.box) }),
     height: id === 'couch' ? 0.5 : 1.0,
   });
 }
@@ -541,7 +546,8 @@ function tapeDef(id: WorldTapeId): InteractableDef {
     kind: 'tape' as const,
     anchor: Object.freeze({ x: (pl.box.minX + pl.box.maxX) / 2, z: (pl.box.minZ + pl.box.maxZ) / 2 }),
     collider: propById(pl.surfaceId).box,
-    range: 1.8,
+    // 2.0 m (the Station range): the anchor sits on the shelf plank up to 0.1 m behind its front face.
+    range: 2.0,
     height: pl.topY,
     coneDeg: 70,
   });

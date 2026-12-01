@@ -53,6 +53,10 @@ export interface WorldSceneProps {
   memoryShifted: boolean;
   /** Optional. Absent behaves as before. When supplied, false suspends world input. */
   inputEnabled?: boolean;
+  /** Optional top-centre HUD stack container owned by the host. The overlay portals its top items into it. */
+  hudTopSlot?: HTMLElement | null;
+  /** Optional bottom-centre HUD stack container owned by the host. The overlay portals its prompt and messages into it. */
+  hudBottomSlot?: HTMLElement | null;
 }
 
 /** Delay before a lost WebGL context without restore switches to the fallback. */
@@ -171,6 +175,8 @@ function WorldInteractive({
   cabinetStatusLines,
   endingCinematic,
   onEndingCinematicDone,
+  hudTopSlot,
+  hudBottomSlot,
   onFail,
   getAudio,
 }: WorldSceneProps & { onFail: () => void; getAudio: GetAudio }) {
@@ -404,7 +410,7 @@ function WorldInteractive({
         <FirstPersonHand action={handAction ?? 'idle'} nonce={handNonce ?? 0} reducedDistortion={reducedDistortion} />
         {endingCinematic ? <EndingCinematic endingId={endingCinematic} onDone={onEndingCinematicDone!} /> : null}
       </WorldCanvas>
-      <WorldOverlay mode={input.mode} target={target} lampOn={propState.lampOn} message={propState.message} card={propState.openCard} cardPage={propState.cardPage} onCardPage={onCardPage} track={audioTrack.track} playingTrack={audioTrack.playing ? audioTrack.track : null} onTrack={selectTrack} notesRead={propState.read.size} canResume={inputEnabled === undefined} keyboardLookHint={input.keyboardLookHint} audioMuted={audioMuted} onToggleAudio={onToggleMute} language={language} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} hudStrings={hudStrings} handAction={handAction} />
+      <WorldOverlay mode={input.mode} target={target} lampOn={propState.lampOn} message={propState.message} card={propState.openCard} cardPage={propState.cardPage} onCardPage={onCardPage} track={audioTrack.track} playingTrack={audioTrack.playing ? audioTrack.track : null} onTrack={selectTrack} notesRead={propState.read.size} canResume={inputEnabled === undefined} keyboardLookHint={input.keyboardLookHint} audioMuted={audioMuted} onToggleAudio={onToggleMute} language={language} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} hudStrings={hudStrings} handAction={handAction} topSlot={hudTopSlot} bottomSlot={hudBottomSlot} />
     </div>
   );
 }
@@ -443,7 +449,7 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, cabinetStatusLines, endingCinematic, onEndingCinematicDone }: WorldSceneProps) {
+export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, cabinetStatusLines, endingCinematic, onEndingCinematicDone, hudTopSlot, hudBottomSlot }: WorldSceneProps) {
   const [webgl] = useState(hasWebgl);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -454,7 +460,7 @@ export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, me
   if (!webgl || failed) return fallback;
   return (
     <WorldErrorBoundary fallback={fallback}>
-      <WorldInteractive onInspect={onInspect} onArcadeInspect={onArcadeInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} onFail={fail} getAudio={getAudio} />
+      <WorldInteractive onInspect={onInspect} onArcadeInspect={onArcadeInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} onFail={fail} getAudio={getAudio} />
     </WorldErrorBoundary>
   );
 }

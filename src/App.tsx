@@ -54,9 +54,10 @@ import { captureOutlook } from './memories/captureOutlook';
 import { VhsPlayerBoundary } from './memories/VhsPlayerBoundary';
 import { AccessibilitySettings } from './ui/AccessibilitySettings';
 import { ArcadeCabinets } from './ui/ArcadeCabinets';
+import { CabinetMenu } from './ui/CabinetMenu';
 import { CrtShutdown } from './ui/CrtShutdown';
 import { EndingScreen } from './ui/EndingScreen';
-import { arcadeAwakenedNotice, cabinetLabel, cabinetName, cabinetStatusLabel, formatSecretRequirement, getFlowStrings } from './ui/flowStrings';
+import { arcadeAwakenedNotice, arcadeKindForGame, friendForGame, cabinetLabel, cabinetName, cabinetStatusLabel, formatSecretRequirement, getFlowStrings } from './ui/flowStrings';
 import { IntroSequence, type IntroPhaseIndex } from './ui/IntroSequence';
 import { InventoryStrip } from './ui/InventoryStrip';
 import { MemberCard } from './ui/MemberCard';
@@ -147,6 +148,11 @@ export function App() {
   const [handAction, setHandAction] = useState<WorldHandAction>('idle');
   const [handNonce, setHandNonce] = useState(0);
   const [pendingArcadeGameId, setPendingArcadeGameId] = useState<string | null>(null);
+  /** The unlocked cabinet whose pre-game menu is open. Local UI state only; nothing is saved. */
+  const [menuGameId, setMenuGameId] = useState<string | null>(null);
+  // The two HUD stack containers. The world overlay portals its own items into them (see WorldOverlay).
+  const [hudTopSlot, setHudTopSlot] = useState<HTMLElement | null>(null);
+  const [hudBottomSlot, setHudBottomSlot] = useState<HTMLElement | null>(null);
   const vhsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const arcadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const vhsExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -173,10 +179,14 @@ export function App() {
   const stationOpen = station !== null;
   const introActive = !state.introCompleted && introPhase >= 0 && introPhase < 3;
   const showPlayScreen = introPhase === -1 && !state.introCompleted;
+  /** True while any modal, VHS player, arcade panel, zoom transition or the opening covers the world. Suspends world input and hides the pointer-lock hint. */
+  const unlockedGames = ACT_LINKS.filter((link) => canUnlockArcade(state, link.gameId)).map((link) => link.gameId);
+  /** The cabinet menu only shows for a cabinet that is still unlocked. */
+  const menuOpenGameId = menuGameId !== null && unlockedGames.includes(menuGameId) ? menuGameId : null;
+  const panelOpen = stationOpen || introActive || zoomPhase !== null || menuOpenGameId !== null;
   const archiveRestored = isArchiveRestored(state);
   const rescueStatuses = cabinetStatuses(state);
   const cabinetStatusLines = Object.fromEntries(rescueStatuses.map((rescue) => [rescue.gameId, cabinetStatusLabel(rescue, language)]));
-  const unlockedGames = ACT_LINKS.filter((link) => canUnlockArcade(state, link.gameId)).map((link) => link.gameId);
   const availableWorldTapes = ACT_LINKS.filter((link) => canCollectTape(state, link.tapeId)).map((link) => link.tapeId);
   const availableWorldBox = canCollectSecretBox(state);
   const arcadeDone = state.completedArcades.length > 0;
@@ -496,7 +506,29 @@ export function App() {
       window.setTimeout(focusWorld, 0);
       return;
     }
+    // E on an unlocked cabinet with a token opens the pre-game menu. Nothing is spent until Start.
+    setMenuGameId(gameId);
+  }
+
+  /** Start in the cabinet menu: the same launch flow (and token spend) that E used to run directly. */
+  function startFromMenu(): void {
+    const gameId = menuOpenGameId;
+    setMenuGameId(null);
+    if (gameId === null) return;
+    if (state.arcadeTokens < 1) {
+      setNotice('arcadeLocked');
+      setNoticeDetail(flow.arcade.noTokens);
+      window.setTimeout(focusWorld, 0);
+      return;
+    }
     startArcade(gameId);
+  }
+
+  /** Back or Escape in the cabinet menu: nothing is spent, and the world takes input and focus again. */
+  function closeCabinetMenu(): void {
+    setMenuGameId(null);
+    focusWorld();
+    window.setTimeout(focusWorld, 0);
   }
   function interact(next: StationId) {
     if (next === 'arcade') {
@@ -706,6 +738,7 @@ export function App() {
     setZoomTarget(null);
     setHandAction('idle');
     setPendingArcadeGameId(null);
+    setMenuGameId(null);
     pendingTapeRef.current = null;
     exitStationRef.current = null;
     setNotice('reset');
@@ -733,7 +766,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!stationOpen && !introActive && zoomPhase === null} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} />
+          <WorldScene inputEnabled={!panelOpen} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={{ ...flow.hud, language }} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} />
         </div>
       )}
 
@@ -787,17 +820,22 @@ export function App() {
       )}
 
       {!showPlayScreen && (
-        <div className="hud-top-center">
+        <div className="hud-stack hud-stack--top" data-hud-stack="top" ref={setHudTopSlot}>
           <div className="hud-objective" role="status" translate="no">
             {objective}
           </div>
-          {!stationOpen && !introActive && zoomPhase === null && <div className="hud-hint">{flow.hud.hint}</div>}
+          {/* The same "panel open" signal that suspends world input hides the pointer-lock hint. */}
+          {!panelOpen && <div className="hud-hint">{flow.hud.hint}</div>}
         </div>
       )}
 
-      {notice && (
-        <div className="hud-status" role="status">
-          {noticeDetail ?? shell.notices[notice]}
+      {(!showPlayScreen || notice) && (
+        <div className="hud-stack hud-stack--bottom" data-hud-stack="bottom" ref={setHudBottomSlot}>
+          {notice && (
+            <div className="hud-status" role="status">
+              {noticeDetail ?? shell.notices[notice]}
+            </div>
+          )}
         </div>
       )}
 
@@ -941,6 +979,21 @@ export function App() {
             closePanel();
             setResetArmed(true);
           }}
+        />
+      )}
+
+      {menuOpenGameId !== null && !stationOpen && (
+        <CabinetMenu
+          key={menuOpenGameId}
+          language={language}
+          kind={arcadeKindForGame(menuOpenGameId)}
+          title={cabinetLabel(menuOpenGameId, language)}
+          friend={friendForGame(menuOpenGameId) ?? ''}
+          statusLabel={cabinetStatusLines[menuOpenGameId] ?? ''}
+          tokens={state.arcadeTokens}
+          reducedDistortion={reducedDistortion}
+          onStart={startFromMenu}
+          onBack={closeCabinetMenu}
         />
       )}
 
