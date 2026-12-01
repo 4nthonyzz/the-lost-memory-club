@@ -372,6 +372,17 @@ export const COLLIDERS: readonly Aabb[] = Object.freeze([
   ...PROPS.filter((p) => p.solid).map((p) => p.box),
 ]);
 
+/**
+ * Occlusion-only plane across the arcade partition (x = 5.3, the wall line shared by the east wall segments, the
+ * pillar and the Arcade_Area walls), spanning the whole room depth so no seam between wall segments, door frames
+ * or a target's own excluded collider can let a line of sight through. Used only by targeting; never part of
+ * COLLIDERS, so it cannot block movement through the doorways.
+ */
+export const ARCADE_PARTITION_OCCLUDER: Aabb = box(5.29, 5.31, -4, 4);
+
+/** Line-of-sight blockers for targeting: every Collider plus the partition plane. Every wall is already in COLLIDERS. */
+export const TARGETING_OCCLUDERS: readonly Aabb[] = Object.freeze([...COLLIDERS, ARCADE_PARTITION_OCCLUDER]);
+
 export const STATION_DEFS: readonly StationDef[] = STATIONS;
 
 /** Interaction range of a world-local prop (lamps and manuals), in metres. */

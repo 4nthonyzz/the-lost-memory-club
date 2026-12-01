@@ -45,9 +45,9 @@ const BLOCKED_EPSILON = 1e-6;
 
 /**
  * One frame of look and movement with exponential smoothing.
- * - 'inspecting': frozen. Velocity is 0 and the rendered look snaps to the target.
- * - Snap rule: 'inspecting' and a cleared input (snap flag: blur, CLEAR_INPUT, suspension) zero the velocity and
- *   put the rendered look on the target, so nothing glides or drifts. A normal key release decays velocity.
+ * - 'inspecting': frozen. Velocity is 0, the position and the rendered look stay exactly as they were.
+ * - Snap rule: a cleared input (snap flag: blur, CLEAR_INPUT, suspension) zeroes the velocity and
+ *   puts the rendered look on the target, so nothing glides or drifts. A normal key release decays velocity.
  * - Reduced motion: alpha is 1, identical to the pre-smoothing instantaneous behaviour.
  * - Mouse look applies 1:1 to both the target and the rendered look (no lag).
  * - Otherwise the target look takes keyboard input, the rendered look approaches it
@@ -59,7 +59,9 @@ export function stepPlayer(i: PlayerStepInput): PlayerStepResult {
   const startLook = i.snap ? startTarget : i.look;
   const startVelocity = i.snap ? ZERO : (i.velocity ?? ZERO);
   if (i.mode === 'inspecting') {
-    return { pos: i.pos, look: startTarget, targetLook: startTarget, velocity: ZERO };
+    // Freeze the rendered look where it is (no snap to the target) and hold the target there too,
+    // so resuming never produces a catch-up motion.
+    return { pos: i.pos, look: i.look, targetLook: i.look, velocity: ZERO };
   }
 
   const dt = clampDt(i.dt);

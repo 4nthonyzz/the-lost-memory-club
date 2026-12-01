@@ -2,9 +2,9 @@ import { MEMORY_ID } from '../core/contracts';
 import { TRANSPORT_FPS, type TapeDefinition, type TransportMode } from './restoration/types';
 
 /** Seconds before a clue window in which the Polaroid can already be taken. */
-export const CAPTURE_LEAD = 1;
+export const CAPTURE_LEAD = 1.5;
 /** Seconds after a clue window in which the Polaroid can still be taken. */
-export const CAPTURE_TAIL = 2.5;
+export const CAPTURE_TAIL = 3.5;
 
 /** True while the anomaly window for the tape's Polaroid is open and the photo is not yet captured. */
 export function isCaptureWindowOpen(tape: TapeDefinition, position: number, photoTaken: boolean): boolean {

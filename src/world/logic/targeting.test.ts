@@ -463,12 +463,18 @@ describe('record player on the south-wall Hi-Fi table (tasks 33.1, 34.1)', () =>
     expect(crateEnd.x).toBeLessThan(body.box.maxX);
     expect(crateEnd.z).toBeGreaterThan(body.box.minZ);
     expect(crateEnd.z).toBeLessThan(body.box.maxZ);
-    const pos = { x: -1.7, z: 2.4 };
+    // Gameplay-polish 3.4: with the 20 deg cone the crate end must be within 20 deg of the table-front anchor, so the pose moved
+    // from (-1.7, 2.4) (about 23 deg between the crate end and the anchor) to the reachable cell (-1.2, 2.5) (about 17 deg).
+    const pos = { x: -1.2, z: 2.5 };
     expect(reachable(pos.x, pos.z)).toBe(true);
     expect(label(pick(pos, yawToward(pos, crateEnd), noTokens))).toBe('record-player');
     // The far (east) end of the table as well.
     const eastEnd = { x: -0.95, z: 3.8 };
-    expect(label(pick({ x: -1.2, z: 2.4 }, yawToward({ x: -1.2, z: 2.4 }, eastEnd), noTokens))).toBe('record-player');
+    // Pose moved from (-1.2, 2.4) (about 23 deg between the east end and the anchor) to the west-side cell (-1.7, 2.4), where the
+    // anchor and the east end lie on the same side of the look line (about 17 deg apart). The desk keeps poses at z < 2.28 out of reach.
+    const eastPos = { x: -1.7, z: 2.4 };
+    expect(reachable(eastPos.x, eastPos.z)).toBe(true);
+    expect(label(pick(eastPos, yawToward(eastPos, eastEnd), noTokens))).toBe('record-player');
   });
 
   it('is not selected beyond 2.2 m, when looking away, or from its old north-wall spot', () => {
@@ -589,12 +595,14 @@ describe('floor loudspeaker beside the two-tier console does not disturb targeti
  * a natural distance could still miss it. Tapes and the FOR J. box already honoured their own range/cone;
  * this only raises the floor to COLLECTIBLE_RANGE_M / COLLECTIBLE_CONE_DEG for every collectible kind.
  */
-describe('collectible detection for F: 2.2 m range, 75 deg cone, for every token/tape/box (task 43.1)', () => {
+describe('collectible detection for F: capped at the Station range and cone, for every token/tape/box (task 43.1, gameplay-polish 3.4)', () => {
   const tokenCouch = INTERACTABLE_DEFS.find((d) => d.id === 'token-couch')!;
 
-  it('exports the comfortable range and cone constants used by the collectible branch', () => {
-    expect(COLLECTIBLE_RANGE_M).toBe(2.2);
-    expect(COLLECTIBLE_CONE_DEG).toBe(75);
+  it('exports the collectible range and cone caps, equal to the Station values', () => {
+    expect(COLLECTIBLE_RANGE_M).toBe(INTERACTION_RANGE);
+    expect(COLLECTIBLE_CONE_DEG).toBe(INTERACTION_CONE_DEG);
+    expect(COLLECTIBLE_RANGE_M).toBe(2.0);
+    expect(COLLECTIBLE_CONE_DEG).toBe(20);
   });
 
   it('selects a token from 2 m away, well past the old 0.35 m hard limit, straight ahead in the cone', () => {
@@ -606,23 +614,23 @@ describe('collectible detection for F: 2.2 m range, 75 deg cone, for every token
     expect(result?.type === 'prop' ? result.prop.id : null).toBe('token-couch');
   });
 
-  it('still rejects a token just past 2.2 m', () => {
+  it('rejects a token just past 2.0 m (the cap), even though its own declared range is 2.2 m', () => {
     const anchor = tokenCouch.anchor;
-    const pos = { x: anchor.x, z: anchor.z + 2.25 };
+    const pos = { x: anchor.x, z: anchor.z + 2.05 };
     const result = selectInteractionTargetAll(pos, 0, [], [tokenCouch], []);
     expect(result).toBeNull();
   });
 
-  it('accepts a token up to the 75 deg half-angle off dead-ahead (same convention as every other cone in this module), and rejects it just past that', () => {
+  it('accepts a token up to the 20 deg half-angle off dead-ahead (same convention as every other cone in this module), and rejects it just past that', () => {
     const anchor = tokenCouch.anchor;
     const distance = 2;
     const pos = { x: anchor.x, z: anchor.z + distance };
-    // 74 degrees off dead-ahead is still inside the 75 deg half-angle cone.
-    const insideYaw = (74 * Math.PI) / 180;
+    // 19 degrees off dead-ahead is still inside the 20 deg half-angle cone.
+    const insideYaw = (19 * Math.PI) / 180;
     const inside = selectInteractionTargetAll(pos, insideYaw, [], [tokenCouch], []);
     expect(inside?.type === 'prop' ? inside.prop.id : null).toBe('token-couch');
-    // 76 degrees is just past the 75 deg half-angle cone.
-    const outsideYaw = (76 * Math.PI) / 180;
+    // 21 degrees is just past the 20 deg half-angle cone.
+    const outsideYaw = (21 * Math.PI) / 180;
     const outside = selectInteractionTargetAll(pos, outsideYaw, [], [tokenCouch], []);
     expect(outside).toBeNull();
   });

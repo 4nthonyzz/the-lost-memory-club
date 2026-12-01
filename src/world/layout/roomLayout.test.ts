@@ -165,7 +165,9 @@ describe('roomLayout', () => {
 
   it('selects the nearest eligible cabinet, with ties going to the earlier entry in list order', () => {
     const [snake, maze, frequency] = arcadeStations();
-    const at = (p: Vec2, towards: Vec2) => selectInteractionStation(p, yawToward(p, towards), ROOM.stations, COLLIDERS);
+    // The equidistant poses look sideways at a point between two cabinets, so this tie-order test uses the previous 35 deg cone
+    // explicitly (gameplay-polish 3.4 tightened the default to 20 deg; tie-breaking does not depend on the cone width).
+    const at = (p: Vec2, towards: Vec2) => selectInteractionStation(p, yawToward(p, towards), ROOM.stations, COLLIDERS, INTERACTION_RANGE, 35);
     // Directly in front of each cabinet, 1 m out: that cabinet is the nearest.
     expect(at({ x: 7.4, z: -1.2 }, snake.anchor)).toBe(snake);
     expect(at({ x: 7.4, z: 0 }, maze.anchor)).toBe(maze);
@@ -173,7 +175,7 @@ describe('roomLayout', () => {
     // Equidistant between two neighbours: the first in list order wins, and the id is still 'arcade'.
     expect(at({ x: 7.4, z: -0.6 }, { x: 8.4, z: -0.6 })).toBe(snake);
     expect(at({ x: 7.4, z: 0.6 }, { x: 8.4, z: 0.6 })).toBe(maze);
-    expect(selectInteractionTarget({ x: 7.4, z: -0.6 }, yawToward({ x: 7.4, z: -0.6 }, { x: 8.4, z: -0.6 }), ROOM.stations, COLLIDERS)).toBe('arcade');
+    expect(selectInteractionTarget({ x: 7.4, z: -0.6 }, yawToward({ x: 7.4, z: -0.6 }, { x: 8.4, z: -0.6 }), ROOM.stations, COLLIDERS, INTERACTION_RANGE, 35)).toBe('arcade');
   });
 
   it('estimates well under 20,000 triangles', () => {

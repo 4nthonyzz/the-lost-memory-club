@@ -1,6 +1,7 @@
 import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Group, Mesh } from 'three'
+import type { Group, Mesh, MeshStandardMaterial } from 'three'
+import { TOKEN_EMISSIVE_BASE, tapePulseScale, tokenEmissiveIntensity, tokenPulseScale, tokenSpinDelta } from './pickupPulse'
 import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID, type WorldTapeId } from '../../core/contracts'
 import { AssetModel } from '../assets/AssetModel'
 import { ROOM, type PropDef } from '../layout/roomLayout'
@@ -192,14 +193,18 @@ function Details() {
 /** A coin lying flat on its support surface; it spins about the vertical axis and pulses sideways only, so it never leaves the surface. */
 function ArcadeToken({ position }: { position: [number, number, number] }) {
   const ref = useRef<Group>(null)
+  const matRef = useRef<MeshStandardMaterial>(null)
+  const reduced = useReducedMotion()
   useFrame((_, delta) => {
+    const now = performance.now()
     if (ref.current) {
-      ref.current.rotation.y += delta * 0.8
-      const pulse = 1 + Math.sin(performance.now() / 360) * 0.035
+      ref.current.rotation.y += tokenSpinDelta(delta, reduced)
+      const pulse = tokenPulseScale(now, reduced)
       ref.current.scale.set(pulse, 1, pulse)
     }
+    if (matRef.current) matRef.current.emissiveIntensity = tokenEmissiveIntensity(now, reduced)
   })
-  return <group ref={ref} position={position}><mesh castShadow><cylinderGeometry args={[0.045, 0.045, 0.012, 8]} /><meshStandardMaterial color="#9d762d" metalness={0.78} roughness={0.32} emissive="#6d4d17" emissiveIntensity={0.2} /></mesh></group>
+  return <group ref={ref} position={position}><mesh castShadow><cylinderGeometry args={[0.045, 0.045, 0.012, 8]} /><meshStandardMaterial ref={matRef} color="#b88a2e" metalness={0.78} roughness={0.32} emissive="#ffc23a" emissiveIntensity={TOKEN_EMISSIVE_BASE} /></mesh></group>
 }
 
 const WORLD_TOKEN_IDS = ['token-filing-a', 'token-filing-b', 'token-couch'] as const
@@ -221,9 +226,10 @@ const TAPE_GLOW_MATERIALS: Readonly<Record<WorldTapeId, keyof typeof materials>>
  */
 function PhysicalTape({ id, position, active }: { id: WorldTapeId; position: [number, number, number]; active: boolean }) {
   const groupRef = useRef<Group>(null)
+  const reduced = useReducedMotion()
   useFrame(() => {
     if (groupRef.current && active) {
-      const pulse = 1 + Math.sin(performance.now() / 330) * 0.025
+      const pulse = tapePulseScale(performance.now(), reduced)
       groupRef.current.scale.set(pulse, 1, pulse)
     }
   })

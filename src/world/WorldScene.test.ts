@@ -1170,7 +1170,10 @@ describe('WorldScene procedural audio (task 32.2)', () => {
 
   it('lists the audio key in the controls hint', () => {
     renderWorld();
-    expect(screen.getByText('M: toggle audio')).toBeTruthy();
+    // The hint starts collapsed (gameplay-polish 6.1); expand it first.
+    expect(screen.getByText('M: toggle audio').closest('#world-controls-body')?.hasAttribute('hidden')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Show controls' }));
+    expect(screen.getByText('M: toggle audio').closest('#world-controls-body')?.hasAttribute('hidden')).toBe(false);
   });
 
   it('ducks while a station panel is open and restores on resume', () => {

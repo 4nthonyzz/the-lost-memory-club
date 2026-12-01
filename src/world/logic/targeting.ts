@@ -158,18 +158,27 @@ export function selectInteractionTargetAll(
     }
   }
   const orderedProps = [...props].sort((a, b) => ((a.kind === 'token' || a.kind === 'tape' || a.kind === 'box' ? -1 : 0) - (b.kind === 'token' || b.kind === 'tape' || b.kind === 'box' ? -1 : 0)));
+  let nearestLampDist = Infinity;
+  for (const prop of props) {
+    if (prop.kind !== 'lamp') continue;
+    const dl = distanceIfEligible(prop.anchor, prop.range, prop.collider, prop.coneDeg ?? coneDeg);
+    if (dl !== null && dl < nearestLampDist) nearestLampDist = dl;
+  }
   for (const prop of orderedProps) {
     if (prop.requiresShift && !memoryShifted) continue;
-    // Task 43.1: a collectible (token, tape or FOR J. box) gets comfortable proximity detection, at least
-    // COLLECTIBLE_RANGE_M and a cone at least COLLECTIBLE_CONE_DEG wide, regardless of its own declared
-    // range/cone, so F always reaches it from a natural walk-up distance. This replaced an old 0.35 m hard
-    // limit for tokens only, which made F miss a coin the player was clearly standing in front of.
+    // A collectible (token, tape or FOR J. box) is detected within its own declared range/cone, capped at
+    // COLLECTIBLE_RANGE_M / COLLECTIBLE_CONE_DEG (the Station values).
     const isCollectible = prop.kind === 'token' || prop.kind === 'tape' || prop.kind === 'box';
-    const effectiveRange = isCollectible ? Math.max(prop.range, COLLECTIBLE_RANGE_M) : prop.range;
-    const effectiveCone = isCollectible ? Math.max(prop.coneDeg ?? coneDeg, COLLECTIBLE_CONE_DEG) : (prop.coneDeg ?? coneDeg);
+    // Gameplay-polish 3.3/3.4: the collectible constants are now a CEILING (min), not a floor (max), so a declared
+    // 70 deg cone or 2.2 m range can never reach further than a Station does.
+    const effectiveRange = isCollectible ? Math.min(prop.range, COLLECTIBLE_RANGE_M) : prop.range;
+    const effectiveCone = isCollectible ? Math.min(prop.coneDeg ?? coneDeg, COLLECTIBLE_CONE_DEG) : (prop.coneDeg ?? coneDeg);
     const d = distanceIfEligible(prop.anchor, effectiveRange, prop.collider, effectiveCone);
     if (d === null) continue;
     if (isCollectible) {
+      // A strictly nearer eligible lamp keeps priority over the collectible (gameplay-polish 3.5); otherwise the
+      // collectible wins over everything else, as before.
+      if (d > nearestLampDist) continue;
       bestDist = -1;
       best = { type: 'prop', prop };
       break;
@@ -182,7 +191,7 @@ export function selectInteractionTargetAll(
   return best;
 }
 
-/** Comfortable proximity range for F on a collectible (a token, a tape or the FOR J. box), in metres (task 43.1). */
-export const COLLECTIBLE_RANGE_M = 2.2;
-/** Comfortable view cone for F on a collectible, in degrees (task 43.1). */
-export const COLLECTIBLE_CONE_DEG = 75;
+/** Proximity range floor for F on a collectible (a token, a tape or the FOR J. box), in metres. Equals the Station range (gameplay-polish 3.3). */
+export const COLLECTIBLE_RANGE_M = INTERACTION_RANGE;
+/** View cone floor (half-angle off the look direction) for F on a collectible, in degrees. Equals the Station cone (gameplay-polish 3.4). */
+export const COLLECTIBLE_CONE_DEG = INTERACTION_CONE_DEG;

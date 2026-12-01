@@ -13,7 +13,7 @@ import type { Look } from '../logic/look';
 import { CARD_CLOSE_DISTANCE, shouldCloseCard } from '../logic/propState';
 import { stepPlayer } from '../logic/playerStep';
 import { selectInteractionTargetAll } from '../logic/targeting';
-import { COLLIDERS, INTERACTABLE_DEFS, ROOM, STATION_DEFS } from '../layout/roomLayout';
+import { COLLIDERS, INTERACTABLE_DEFS, ROOM, STATION_DEFS, TARGETING_OCCLUDERS } from '../layout/roomLayout';
 import type { InteractionTarget, InteractableDef, Vec2 } from '../worldTypes';
 import type { MouseDelta } from './usePointerLock';
 
@@ -81,7 +81,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
     const epoch = clearEpochRef?.current ?? 0;
     const snap = epoch !== seenEpochRef.current;
     seenEpochRef.current = epoch;
-    // In 'inspecting' stepPlayer freezes: zero velocity, rendered look snaps to the target, mouse delta is not consumed.
+    // In 'inspecting' stepPlayer freezes: zero velocity, the rendered look and target look freeze at their current values, mouse delta is not consumed.
     const step = stepPlayer({
       pos,
       look: lookRef.current,
@@ -119,7 +119,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
     jumpHeldRef.current = jumpHeld;
 
     if (mode !== 'inspecting') {
-      const target = selectInteractionTargetAll(pos, lookRef.current.yaw, STATION_DEFS, interactables ?? INTERACTABLE_DEFS, COLLIDERS, undefined, memoryShifted === true);
+      const target = selectInteractionTargetAll(pos, lookRef.current.yaw, STATION_DEFS, interactables ?? INTERACTABLE_DEFS, TARGETING_OCCLUDERS, undefined, memoryShifted === true);
       if (!sameTarget(target, targetRef.current)) {
         targetRef.current = target;
         onTargetChange?.(target);

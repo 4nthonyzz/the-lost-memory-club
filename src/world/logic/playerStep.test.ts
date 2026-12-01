@@ -264,7 +264,7 @@ describe('stepPlayer smoothing', () => {
     expect(moved.pos.z).toBeCloseTo(-WALK_SPEED * 0.05, 9);
   });
 
-  it('inspecting freezes immediately with zero velocity and the look on its target', () => {
+  it('inspecting freezes immediately with zero velocity and keeps the rendered look (no snap to the target)', () => {
     const r = stepPlayer(
       input({
         mode: 'inspecting',
@@ -275,7 +275,8 @@ describe('stepPlayer smoothing', () => {
       }),
     );
     expect(r.velocity).toEqual({ x: 0, z: 0 });
-    expect(r.look).toEqual({ yaw: 0.5, pitch: 0.2 });
+    expect(r.look).toEqual({ yaw: 0.1, pitch: 0 });
+    expect(r.targetLook).toEqual({ yaw: 0.1, pitch: 0 });
     expect(r.pos).toEqual({ x: 0, z: 0 });
   });
 

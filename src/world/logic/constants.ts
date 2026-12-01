@@ -10,8 +10,11 @@ export const WALK_SPEED = 2.88;
 export const PLAYER_RADIUS = 0.28;
 /** Maximum Player-to-Station distance for targeting, in world units. */
 export const INTERACTION_RANGE = 2.0;
-/** Maximum angle between camera forward and the direction to a Station, in degrees. */
-export const INTERACTION_CONE_DEG = 35;
+/**
+ * Maximum angle (half-angle) between camera forward and the direction to a target, in degrees. Tightened from 35 to 20
+ * (gameplay-polish 3.4) so peripheral props only prompt when the crosshair is near them. Also the cap for collectibles.
+ */
+export const INTERACTION_CONE_DEG = 20;
 /** Camera pitch is clamped to +/- this many degrees. */
 export const PITCH_LIMIT_DEG = 80;
 /** Keyboard look angular speed, degrees per second. */

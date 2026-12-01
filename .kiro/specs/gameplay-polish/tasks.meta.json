@@ -1,0 +1,387 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Implement the look-freeze fix and update its existing test": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090406700
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090417636
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090598593
+      }
+    ],
+    "1.2 Write property test for interaction never moving the player or changing the rendered look": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090406787
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090605743
+      }
+    ],
+    "1.3 Write property test for push-out on close being overlap-only and minimal": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090406832
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090606756
+      }
+    ],
+    "2.1 Narrow the pillar collider and update its dependent tests": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090406871
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090621589
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090892514
+      }
+    ],
+    "2.2 Write unit test confirming the desk, armchair, and console colliders still contain their visible mesh footprints": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090406920
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090892706
+      }
+    ],
+    "2.3 Write unit test confirming every pickup and Interactable_Prop anchor stays outside every Collider footprint and every pickup remains reachable/targetable": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090406979
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090894303
+      }
+    ],
+    "3.1 Implement the partition occluder and the tightened collectible constants": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407034
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090894608
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091414990
+      }
+    ],
+    "3.2 Write property test for partition occlusion": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407103
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091416205
+      }
+    ],
+    "3.3 Write property test for the tightened Collectible range/cone ceiling": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407173
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091417731
+      }
+    ],
+    "3.4 Write property test re-verifying desk lamps are never stolen by a farther Collectible": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407253
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091418767
+      }
+    ],
+    "3.5 Write unit test re-verifying the VHS Station is targetable from both the CRT and VCR aim points, and that the turntable, both desk lamps, every pickup, and every arcade Station remain targetable from at least one in-range pose": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407327
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091420699
+      }
+    ],
+    "4.1 Implement the widened constants, the corrected capture guard, and the auto-resume effect": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407439
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090418616
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090599334
+      }
+    ],
+    "4.2 Write property test for capture succeeding on every open-window frame regardless of play state": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407551
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090616985
+      }
+    ],
+    "4.3 Write property test for Space never toggling playback in-window and always toggling it out-of-window": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407603
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090617088
+      }
+    ],
+    "4.4 Write unit test for Space capturing immediately after a Replay action and immediately after a timeline scrub into the window, both while playing and while paused, with auto-resume verified for the paused-scrub case": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407669
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090617804
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407748
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091421415
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091475861
+      }
+    ],
+    "6.1 Collapse the controls hint by default": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407800
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090417774
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090599925
+      }
+    ],
+    "6.2 Write unit test for the `WorldCanvas` `dpr` prop value": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407846
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090608199
+      }
+    ],
+    "6.3 Write property test for mouse-look causing no React re-render while active": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090407888
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090609283
+      }
+    ],
+    "6.4 Write unit test for `ControlsHint`'s initial collapsed state and its keyboard-operable toggle": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090408001
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090610218
+      }
+    ],
+    "7.1 Implement the raised intensities, widened pulses, and reduced-motion guards": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090408092
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090417977
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090601028
+      }
+    ],
+    "7.2 Write unit test for the raised emissive intensity/opacity thresholds": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090408172
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090616286
+      }
+    ],
+    "7.3 Write unit test for the reduced-motion static highlight": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090408242
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090616590
+      }
+    ],
+    "7.4 Write unit test (regression) confirming the scene budgets are unchanged": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090408329
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090616783
+      }
+    ],
+    "8. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090408437
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091476592
+      },
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091578302
+      }
+    ],
+    "1. Remove the station/prop interaction snap": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090606822
+      }
+    ],
+    "6. Smooth the initial camera and startup overlay": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090610278
+      }
+    ],
+    "7. Raise tape and token visibility with material-only changes": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090616844
+      }
+    ],
+    "4. Fix VHS Space-to-capture after Replay or scrubbing": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090617852
+      }
+    ],
+    "2. Tighten the arcade-partition pillar collider for a smoother desk-console-arcade route": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796090894377
+      }
+    ],
+    "3. Add line-of-sight occlusion and tighten the aiming cone in targeting": [
+      {
+        "executionId": "e59c6229-d99b-4bec-8420-b42f0fd34bb4",
+        "chatSessionId": "sess_faad51e6-377e-4af3-9390-54cdf621d285",
+        "timestamp": 1796091420784
+      }
+    ]
+  }
+}

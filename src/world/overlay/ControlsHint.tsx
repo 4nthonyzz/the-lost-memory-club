@@ -6,7 +6,7 @@ export interface ControlsHintProps {
 }
 
 export function ControlsHint({ strings }: ControlsHintProps) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   return (
     <div className="world-controls" lang={strings.language}>
       <button

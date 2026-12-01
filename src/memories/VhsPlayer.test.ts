@@ -224,3 +224,194 @@ describe('VhsPlayerContent reduced distortion', () => {
     expect(document.querySelector('.vhs-flash')).not.toBeNull();
   });
 });
+
+/** Deterministic PRNG (mulberry32) so the seeded loops below are reproducible. */
+function rng(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const modeText = () => document.querySelector<HTMLElement>('.vhs-osd__mode')!.textContent ?? '';
+const isPlaying = () => modeText().startsWith('PLAY');
+const mainButton = () => document.querySelector<HTMLButtonElement>('.vhs-controls__main')!;
+const ejectButton = () => document.querySelector<HTMLButtonElement>('.vhs-secondary')!;
+/** Interior window positions (0.1 s margin keeps the range input's 0.04 s step rounding inside the window). */
+const WINDOW_LOW = Math.max(0, WINDOW_START - CAPTURE_LEAD) + 0.1;
+const WINDOW_HIGH = WINDOW_END + CAPTURE_TAIL - 0.1;
+const BEFORE_WINDOW = Math.max(0, WINDOW_START - CAPTURE_LEAD - 1);
+
+/** Fires Space on an element and returns true when the default action (a native button click) was NOT prevented. */
+function pressSpace(target: Element): boolean {
+  return fireEvent.keyDown(target, { key: ' ' });
+}
+
+describe('Capture window geometry (gameplay-polish 4.1)', () => {
+  it('uses the widened lead and tail', () => {
+    expect(CAPTURE_LEAD).toBe(1.5);
+    expect(CAPTURE_TAIL).toBe(3.5);
+  });
+
+  it('keeps an out-of-window position available for the toggle checks', () => {
+    expect(WINDOW_START - CAPTURE_LEAD - 0.5).toBeGreaterThan(0);
+    expect(WINDOW_LOW).toBeLessThan(WINDOW_HIGH);
+  });
+});
+
+describe('Property 6: capture possible on every open-window frame regardless of play state', () => {
+  it('Space captures exactly once from any open-window position, playing or paused', () => {
+    // **Validates: Requirements 4.1, 4.2, 4.5, 4.6**
+    const rand = rng(46);
+    for (let i = 0; i < 24; i += 1) {
+      const position = WINDOW_LOW + rand() * (WINDOW_HIGH - WINDOW_LOW);
+      const pauseInside = i % 2 === 1;
+      const { props, container, unmount } = renderPlayer();
+      seek(position);
+      if (pauseInside) {
+        fireEvent.click(mainButton());
+        expect(isPlaying()).toBe(false);
+      }
+      expect(captureButton()).not.toBeNull();
+      const section = container.querySelector('section')!;
+      pressSpace(section);
+      pressSpace(section);
+      expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+      expect(captureButton()).toBeNull();
+      unmount();
+    }
+  });
+});
+
+describe('Property 7: Space never toggles playback in-window, always toggles out-of-window', () => {
+  const targets: Array<[string, () => Element]> = [
+    ['root', () => document.querySelector('section')!],
+    ['Play/Pause button', mainButton],
+    ['Eject button', ejectButton],
+  ];
+
+  it('in-window Space captures without changing the play mode, whichever element has focus', () => {
+    // **Validates: Requirements 4.2, 4.4**
+    const rand = rng(47);
+    for (let i = 0; i < 24; i += 1) {
+      const [, getTarget] = targets[i % targets.length]!;
+      const { props, unmount } = renderPlayer();
+      seek(WINDOW_LOW + rand() * (WINDOW_HIGH - WINDOW_LOW));
+      const before = isPlaying();
+      const notPrevented = pressSpace(getTarget());
+      expect(notPrevented).toBe(false);
+      expect(isPlaying()).toBe(before);
+      expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+      unmount();
+    }
+  });
+
+  it('a held Space (key repeat) and its keyup never toggle playback after the capture', () => {
+    const { props } = renderPlayer();
+    seek(IN_WINDOW);
+    const button = mainButton();
+    expect(fireEvent.keyDown(button, { key: ' ' })).toBe(false);
+    expect(fireEvent.keyDown(button, { key: ' ', repeat: true })).toBe(false);
+    expect(fireEvent.keyUp(button, { key: ' ' })).toBe(false);
+    expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+    expect(isPlaying()).toBe(true);
+  });
+
+  it('out-of-window Space toggles playback on the player root, never capturing', () => {
+    // **Validates: Requirements 4.4**
+    const rand = rng(48);
+    for (let i = 0; i < 12; i += 1) {
+      const position = rand() < 0.5 ? rand() * BEFORE_WINDOW : AFTER_WINDOW + rand() * 2;
+      const { props, container, unmount } = renderPlayer();
+      seek(Math.min(position, TAPE.duration - 1));
+      if (captureButton()) {
+        unmount();
+        continue;
+      }
+      const section = container.querySelector('section')!;
+      const start = isPlaying();
+      pressSpace(section);
+      expect(isPlaying()).toBe(!start);
+      pressSpace(section);
+      expect(isPlaying()).toBe(start);
+      expect(props.onPhotoCaptured).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it('after the photo is taken Space toggles playback again, even inside the old window', () => {
+    const { props, container } = renderPlayer();
+    seek(IN_WINDOW);
+    pressSpace(container.querySelector('section')!);
+    const start = isPlaying();
+    pressSpace(container.querySelector('section')!);
+    expect(isPlaying()).toBe(!start);
+    expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Space capture after Replay or a timeline scrub (gameplay-polish 4.4)', () => {
+  it('captures on the first press after Replay (focus on the Play button) and a scrub into the window', () => {
+    // **Validates: Requirements 4.3, 4.7**
+    const { props } = renderPlayer();
+    playToEnd(TAPE);
+    fireEvent.click(mainButton());
+    expect(isPlaying()).toBe(true);
+    seek(WINDOW_START - CAPTURE_LEAD + 0.1);
+    pressSpace(mainButton());
+    expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+    expect(isPlaying()).toBe(true);
+  });
+
+  it('captures on the first press right after scrubbing into the window while playing', () => {
+    const { props, container } = renderPlayer();
+    seek(WINDOW_END + CAPTURE_TAIL - 0.1);
+    pressSpace(container.querySelector('section')!);
+    expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+    expect(isPlaying()).toBe(true);
+  });
+
+  it('auto-resumes when a paused tape is scrubbed into the window, then captures on the first press', () => {
+    const { props, container } = renderPlayer();
+    fireEvent.click(mainButton());
+    expect(isPlaying()).toBe(false);
+    seek(IN_WINDOW);
+    expect(isPlaying()).toBe(true);
+    pressSpace(container.querySelector('section')!);
+    expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+    expect(isPlaying()).toBe(true);
+  });
+
+  it('does not fight a deliberate pause inside an already-open window, and still captures while paused', () => {
+    const { props, container } = renderPlayer();
+    seek(IN_WINDOW);
+    fireEvent.click(mainButton());
+    expect(isPlaying()).toBe(false);
+    expect(captureButton()).not.toBeNull();
+    pressSpace(container.querySelector('section')!);
+    expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+    expect(isPlaying()).toBe(false);
+  });
+
+  it('does not auto-resume a paused tape that is scrubbed outside the window', () => {
+    renderPlayer();
+    fireEvent.click(mainButton());
+    seek(AFTER_WINDOW);
+    expect(isPlaying()).toBe(false);
+  });
+
+  it('records no second capture when the window is re-entered after a capture', () => {
+    const { props, container } = renderPlayer();
+    seek(IN_WINDOW);
+    pressSpace(container.querySelector('section')!);
+    playToEnd(TAPE);
+    fireEvent.click(mainButton());
+    seek(IN_WINDOW);
+    expect(captureButton()).toBeNull();
+    pressSpace(container.querySelector('section')!);
+    expect(props.onPhotoCaptured).toHaveBeenCalledTimes(1);
+  });
+});

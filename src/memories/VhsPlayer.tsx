@@ -53,6 +53,9 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const photoTakenRef = useRef(false);
+  const prevCaptureReadyRef = useRef(false);
+  /** True from a Space keydown that was consumed for capture until its keyup, so no native button click or key repeat toggles playback. */
+  const spaceSwallowedRef = useRef(false);
   const stateRef = useRef(state);
   const reducedRef = useRef(reducedDistortion);
   const reportedRef = useRef<Set<string>>(new Set());
@@ -79,6 +82,17 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
   useEffect(() => {
     rootRef.current?.focus();
   }, []);
+
+  // The ref is only a same-tick double-fire guard; it must never outlive the state it mirrors.
+  useEffect(() => {
+    if (!photoTaken) photoTakenRef.current = false;
+  }, [photoTaken]);
+
+  // Scrubbing into an open capture window while paused resumes playback (rising edge only).
+  useEffect(() => {
+    if (captureReady && !prevCaptureReadyRef.current && state.mode === 'paused') dispatch({ type: 'PLAY' });
+    prevCaptureReadyRef.current = captureReady;
+  }, [captureReady, state.mode]);
 
   useEffect(() => {
     const audio = createVhsAudio();
@@ -210,7 +224,7 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
 
   /** Takes the Polaroid without pausing the tape. */
   function capturePhoto(): void {
-    if (!captureReady || photoTakenRef.current) return;
+    if (!captureReady || photoTaken || photoTakenRef.current) return;
     photoTakenRef.current = true;
     try {
       const image = canvasRef.current?.toDataURL('image/png');
@@ -224,6 +238,32 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
     setNotice('photo');
     // The capture button unmounts; keep keyboard focus on the player so other controls keep working.
     rootRef.current?.focus();
+  }
+
+  /**
+   * Runs in the capture phase so Space is claimed before a focused Play/Pause or Eject button can turn it
+   * into a native click. While the window is open Space only captures; after the capture the rest of that
+   * key press (repeats and keyup) is swallowed so it cannot toggle playback either.
+   */
+  function handleSpaceCapture(event: ReactKeyboardEvent<HTMLElement>): void {
+    if (event.key !== ' ' && event.key !== 'Spacebar') return;
+    // A fresh press outside the window means the previous keyup was lost (e.g. focus left the player).
+    if (!event.repeat && !captureReady) spaceSwallowedRef.current = false;
+    if (!captureReady && !spaceSwallowedRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (captureReady && !event.repeat) {
+      spaceSwallowedRef.current = true;
+      capturePhoto();
+    }
+  }
+
+  function handleSpaceKeyUp(event: ReactKeyboardEvent<HTMLElement>): void {
+    if (event.key !== ' ' && event.key !== 'Spacebar') return;
+    if (!spaceSwallowedRef.current) return;
+    spaceSwallowedRef.current = false;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>): void {
@@ -247,7 +287,7 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
   const rootClass = ['vhs-player', 'vhs-player--film', reducedDistortion ? 'vhs-player--reduced' : '', ejecting ? 'vhs-player--ejecting' : ''].filter(Boolean).join(' ');
 
   return (
-    <section ref={rootRef} className={rootClass} aria-label={strings.region} translate="no" tabIndex={-1} onKeyDown={handleKeyDown} onPointerDown={wakeAudio}>
+    <section ref={rootRef} className={rootClass} aria-label={strings.region} translate="no" tabIndex={-1} onKeyDownCapture={handleSpaceCapture} onKeyUpCapture={handleSpaceKeyUp} onKeyDown={handleKeyDown} onPointerDown={wakeAudio}>
       <div className="vhs-tv" translate="no">
         <div className="vhs-screen" role="img" aria-label={strings.screenLabel}>
           <canvas ref={canvasRef} width={SCREEN_WIDTH} height={SCREEN_HEIGHT} />
