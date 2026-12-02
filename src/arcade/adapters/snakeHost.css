@@ -1,0 +1,144 @@
+/*
+ * Host styles for the integrated SNAKE.EXE. Every rule is scoped under `.lmc-snake-host`, the root element
+ * of `SnakeArcade`, so nothing leaks into the rest of the application. The cabinet artwork itself lives in
+ * ../games/snake/snakeCabinet.css (also scoped under the same root).
+ *
+ * This file replaces the few Snake-related rules of the original shared stylesheet (arcade.css): the
+ * CRT wrapper palette, the Snake container focus ring, the finale Skip button and the caption strip.
+ * The original shared stylesheet is NOT imported: it holds global selectors for other games.
+ *
+ * Contrast (WCAG): #33ff66 on #000000 = 15.6:1, #ffd75e on #000000 = 15.1:1 (focus ring and captions).
+ */
+
+/*
+ * Dialog sizing (Snake only). The application's arcade dialog is a 640 px wide box capped at 85vh with its own
+ * padding, title and help lines, which left the custom cabinet a small board and a vertical scrollbar. While the
+ * custom game is inside (`:has(.lmc-snake-host)`), the dialog grows to almost the whole viewport and becomes a
+ * column: the game takes all the height left by a one-line footer, and the board is sized to fill exactly that
+ * height (SnakeView `fillContainerHeight`), so nothing scrolls. Without `:has()` support the old layout stays.
+ * The 40 px keeps the dialog inside the backdrop padding (2 x 16) with a little margin.
+ */
+.modal-dialog:has(.lmc-snake-host) {
+  width: min(1240px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
+  height: calc(100vh - 40px);
+  height: calc(100dvh - 40px);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.arcade-cabinets.arcade-cabinets--snake {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+}
+
+.arcade-cabinets.arcade-cabinets--snake > .arcade-cabinets__snake-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.arcade-cabinets.arcade-cabinets--snake > .arcade-cabinets__snake-footer > .fineprint {
+  margin: 0;
+}
+
+/* The game root fills the space the dialog leaves; its height never depends on the cabinet inside. */
+.arcade-cabinets.arcade-cabinets--snake > .lmc-snake-host {
+  flex: 1 1 0;
+}
+
+.lmc-snake-host {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #33ff66;
+}
+
+/* The view container takes the free height; SnakeView measures it and sizes the square board to fit. */
+.lmc-snake-host > .arcade-snake {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.lmc-snake-host .arcade-snake {
+  outline: none;
+}
+
+/* Visible focus ring around the playfield. */
+.lmc-snake-host .arcade-snake:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: -3px;
+}
+
+/* Finale Skip button. Colors and size are the original ones. */
+.lmc-snake-host .arcade-snake .arcade-snake__skip {
+  display: block;
+  margin: 8px auto 0;
+  padding: 6px 16px;
+  font: bold 14px monospace;
+  color: #33ff66;
+  background: #000000;
+  border: 2px solid #33ff66;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.lmc-snake-host .arcade-snake .arcade-snake__skip:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+}
+
+/* Ambient captions: below the cabinet, never over the board or the HUD. */
+/* Ambient captions: one compact line below the cabinet, never over the board or the HUD. */
+.lmc-snake-host .lmc-snake-captions {
+  flex: 0 0 auto;
+  min-height: 1.3em;
+  margin: 0;
+  padding: 0 8px;
+  box-sizing: border-box;
+  text-align: center;
+  overflow: hidden;
+}
+
+.lmc-snake-host .lmc-snake-captions .lmc-snake-captions__line {
+  display: inline;
+  margin: 0 6px;
+  color: #ffd75e;
+  font: 0.95rem/1.3 monospace;
+}
+
+/* Visually hidden live region for screen readers. */
+.lmc-snake-host .lmc-snake-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import './ui.css';
 import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID } from '../core/contracts';
 import { ACT_LINKS } from '../core/progression';
+import { SnakeArcade } from '../arcade';
 import { ACTS } from '../memories/fragments/memoryCatalog';
 import { DEMO_ARCADE_SCORE } from '../memories/session';
-import { advance, createSnake, snakeScore, steer, SNAKE_COLS, SNAKE_GOAL, SNAKE_ROWS, type SnakeState } from '../memories/minigames/snake';
 import { createShadowFight, press, SHADOW_ROUNDS, shadowScore, type Move, type ShadowFightState } from '../memories/minigames/shadowFight';
 import {
   createDeadFrequency,
@@ -71,9 +71,7 @@ const CABINETS = ACT_LINKS.map((link) => ({
   name: ACTS.find((entry) => entry.gameId === link.gameId)?.gameName ?? link.gameId,
 }));
 
-const SNAKE_SEED = 11;
 const SHADOW_SEED = 7;
-const SNAKE_TICK_MS = 140;
 const DEAD_TICK_MS = 50;
 
 const MOVE_KEYS: Readonly<Record<string, Move>> = {
@@ -104,77 +102,10 @@ interface GameProps {
   onLose: () => void;
 }
 
-/** SNAKE.EXE: eat the apples, avoid the walls and the body. */
-function SnakeGame({ language, onWin, onLose }: GameProps) {
-  const strings = getFlowStrings(language).arcade;
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const reported = useRef(false);
-  const reportedLoss = useRef(false);
-  const [runs, setRuns] = useState(0);
-  const [game, setGame] = useState<SnakeState>(() => createSnake(SNAKE_SEED));
-
-  useEffect(() => {
-    rootRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (game.status !== 'running') return undefined;
-    const id = window.setInterval(() => setGame((current) => advance(current)), SNAKE_TICK_MS);
-    return () => window.clearInterval(id);
-  }, [game.status]);
-
-  useEffect(() => {
-    if (game.status === 'won' && !reported.current) {
-      reported.current = true;
-      onWin(snakeScore(game));
-    }
-  }, [game, onWin]);
-
-  useEffect(() => {
-    if (game.status === 'lost' && !reportedLoss.current) {
-      reportedLoss.current = true;
-      onLose();
-    }
-  }, [game.status, onLose]);
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const move = MOVE_KEYS[event.key];
-    if (move) {
-      event.preventDefault();
-      setGame((current) => steer(current, move));
-      return;
-    }
-    if (event.key === 'Enter' && game.status === 'lost') {
-      event.preventDefault();
-      const next = runs + 1;
-      setRuns(next);
-      setGame(createSnake(SNAKE_SEED + next * 7919));
-    }
-  }
-
-  const cells: ReactElement[] = [];
-  for (let y = 0; y < SNAKE_ROWS; y += 1) {
-    for (let x = 0; x < SNAKE_COLS; x += 1) {
-      const head = game.body[0]!;
-      const isHead = head.x === x && head.y === y;
-      const isBody = !isHead && game.body.some((part) => part.x === x && part.y === y);
-      const isFood = game.food.x === x && game.food.y === y;
-      const type = isHead ? ' snake-cell--head' : isBody ? ' snake-cell--body' : isFood ? ' snake-cell--food' : '';
-      cells.push(<span key={`${x}-${y}`} className={`snake-cell${type}`} />);
-    }
-  }
-
-  return (
-    <div ref={rootRef} tabIndex={-1} className="arcade-game" onKeyDown={onKeyDown}>
-      <div className="snake-board" role="img" aria-label={strings.apples(game.eaten, SNAKE_GOAL)} style={{ gridTemplateColumns: `repeat(${SNAKE_COLS}, 1fr)` }}>
-        {cells}
-      </div>
-      <p className="arcade-game__score">{strings.apples(game.eaten, SNAKE_GOAL)}</p>
-      {game.status === 'lost' && <p role="status">{strings.lost}</p>}
-      {game.status === 'won' && <p role="status">{strings.won}</p>}
-    </div>
-  );
-}
+/*
+ * SNAKE.EXE is the custom game in `src/arcade` (rendered through `SnakeArcade` below). The original basic
+ * Snake engine stays in `src/memories/minigames/snake.ts` as a legacy implementation and is no longer shown.
+ */
 
 /** SHADOW FIGHT: repeat the stance the shadow shows, with the arrow keys or WASD. */
 function ShadowGame({ language, onWin, onLose }: GameProps) {
@@ -310,6 +241,8 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
   const [coinPulse, setCoinPulse] = useState(false);
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Set by the custom SNAKE.EXE while it runs. Returns true when it delivered a pending victory (see `leaveGame`). */
+  const snakeExitGuardRef = useRef<(() => boolean) | null>(null);
   const strings = getFlowStrings(language).arcade;
   const closeLabel = getUiStrings(language).shell.deck.close;
   const rootRef = useRef<HTMLElement | null>(null);
@@ -345,10 +278,20 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
     onRetryRequestedRef.current?.(gameId);
   }
 
+  /**
+   * The player is leaving a running game (Escape or Back). When the custom Snake already won and its finale is
+   * still playing, the victory is delivered now (once) and the application moves on by itself, so the caller
+   * must not also close the game. Returns true in that case. Otherwise nothing happens and the caller leaves.
+   */
+  function victoryTookOver(): boolean {
+    return snakeExitGuardRef.current?.() ?? false;
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
+    if (victoryTookOver()) return;
     if (selected !== null) {
       setSelected(null);
       onClose();
@@ -401,15 +344,38 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
     const kind = KIND_BY_GAME[selected];
     const name = cabinetLabel(selected, language);
     const report = (score: number) => onWin(selected, score);
+    const back = () => { if (!victoryTookOver()) setSelected(null); };
+    if (kind === 'snake') {
+      // The custom SNAKE.EXE fills the dialog: its own marquee names the cabinet and the cabinet menu already showed
+      // the objective, so the title and help lines are not repeated. One compact footer keeps Esc and Back.
+      return (
+        <section ref={rootRef} tabIndex={-1} role="region" className={`arcade-cabinets arcade-cabinets--playing arcade-cabinets--snake${coinPulse ? ' arcade-cabinets--coin-pulse' : ''}`} aria-label={name} lang={language} onKeyDown={onKeyDown}>
+          <SnakeArcade
+            key={selected}
+            language={language}
+            reducedDistortion={reducedDistortion}
+            muted={muted}
+            onWin={report}
+            onLose={() => handleLose(selected)}
+            exitGuardRef={snakeExitGuardRef}
+          />
+          <div className="arcade-cabinets__snake-footer">
+            <p className="fineprint">{strings.escape}</p>
+            <button type="button" className="secondary" onClick={back}>
+              {strings.back}
+            </button>
+          </div>
+        </section>
+      );
+    }
     return (
       <section ref={rootRef} tabIndex={-1} role="region" className={`arcade-cabinets arcade-cabinets--playing${coinPulse ? ' arcade-cabinets--coin-pulse' : ''}`} aria-label={name} lang={language} onKeyDown={onKeyDown}>
         <p className="eyebrow" translate="no">{name}</p>
         <p className="fineprint">{kind ? strings.help[kind] : ''}</p>
-        {kind === 'snake' && <SnakeGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
         {kind === 'shadow' && <ShadowGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
         {kind === 'dead' && <DeadGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
         <p className="fineprint">{strings.escape}</p>
-        <button type="button" className="secondary" onClick={() => setSelected(null)}>
+        <button type="button" className="secondary" onClick={back}>
           {strings.back}
         </button>
       </section>

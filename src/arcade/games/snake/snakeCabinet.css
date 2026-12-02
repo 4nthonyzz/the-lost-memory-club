@@ -1,0 +1,563 @@
+/*
+ * INTEGRATION NOTE: every selector below is prefixed with the host root `.lmc-snake-host` (see
+ * src/arcade/adapters/SnakeArcade.tsx). The prefix keeps this stylesheet from leaking into the rest of the
+ * application and raises its specificity above the application's generic rules for `.arcade-cabinets button`
+ * and `.arcade-cabinets h2`, which would otherwise restyle the cabinet's controls and marquee. The declarations
+ * are the original ones. `.arcade-crt` rules are inert here: the integrated game does not use the shared CRT wrapper.
+ *
+ * SNAKE.EXE arcade cabinet (task 2.18). Snake only: every rule is scoped under `.snake-cabinet`
+ * (or the Snake container `.arcade-snake`), so Dead Frequency and Unknown Opponent are unaffected.
+ * Presentation only. Nothing here changes input, timing or game rules.
+ *
+ * Look: a late-1970s / early-1980s arcade cabinet. Rough, chunky pixels, worn dark painted metal,
+ * a lit amber marquee, a thick bezel. Original CSS only; no third-party branding or design.
+ *
+ * Board size: the square board side is `--snake-board`. The view measures it
+ * (`min(container width - side chrome, (free height - fixed chrome) / (1 + HUD ratio), 800px)`,
+ * see snakePresentation.ts) and sets `--snake-board-px` on `.arcade-snake`. Without that value
+ * (before the first layout effect) the CSS fallback below uses viewport units. The board canvas
+ * is 200 x 200 art pixels (10 per cell) and is only scaled by CSS, with pixelated rendering,
+ * so a cell is always a whole number of art pixels and is never stretched.
+ *
+ * Horizontal chrome (keep CABINET_SIDE_CHROME_PX = 72 in sync): container padding 2 x 4,
+ * cabinet padding 2 x 18, bezel padding 2 x 12, screen border 2 x 2. The cabinet and the screen
+ * widths are set from the board side, so nothing (the control panel) can widen them.
+ * Vertical fixed chrome (CABINET_FIXED_CHROME_PX = 240, keep in sync): container 8, cabinet
+ * padding 2 x 10, marquee 55 (box 49: border 4, padding 8, title 24, subtitle 13; margin 6),
+ * bezel padding 2 x 10, screen border 4, control panel 128 (margin 6, border 4, padding 10,
+ * stick 108), plus 5 of slack. The HUD (14% of the board side) is added separately.
+ *
+ * Colors (WCAG contrast, rounded): marquee #ffd75e on #170c03 -> 14:1; subtitle #ff9d3c on
+ * #170c03 -> 8:1; START label #ffe9c9 on #a01818 -> 6.6:1; key plate #a9b8ab on #171d1a -> 8:1.
+ *
+ * Screen effects: five aria-hidden layers cover only the board (never the HUD canvas), ignore the
+ * pointer, and none of them flashes. Static noise is one cached SVG texture that shifts slowly
+ * (3 steps in 2.4 s, alpha 0.06); it stops with reduced motion and is removed with reduced
+ * distortion. Reduced distortion also lightens scanlines, glow and vignette and removes the
+ * curvature and the glass highlight.
+ */
+
+/* ---------- Container (replaces the 8px padding of the base Snake rule) ---------- */
+
+.lmc-snake-host .arcade-snake[data-run-id] {
+  padding: 4px;
+}
+
+/*
+ * The shared CRT overlay would put its scanlines and vignette over the whole cabinet, including the
+ * marquee and the controls. When the Snake cabinet is inside, the cabinet draws its own layers over
+ * the board only. Browsers without :has() keep the shared layers (harmless double effect).
+ */
+.lmc-snake-host .arcade-crt:has(.snake-cabinet) > .arcade-crt__layer {
+  display: none;
+}
+
+/* ---------- Cabinet frame ---------- */
+
+.lmc-snake-host .snake-cabinet {
+  --snake-board: max(200px, var(--snake-board-px, min(calc(100vw - 120px), calc(100vh - 380px), 800px)));
+  --snake-radius: max(6px, min(16px, calc(var(--snake-board) * 0.03)));
+  position: relative;
+  isolation: isolate;
+  display: block;
+  /*
+   * Exact width: board + cabinet padding 2 x 18 + bezel padding 2 x 12 + screen border 2 x 2.
+   * It was `fit-content`, which let the (wider) control panel stretch the cabinet and the screen
+   * past the square board, leaving an unused black strip on the right of the display.
+   */
+  width: calc(var(--snake-board) + 64px);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 10px 18px;
+  color: #a9b8ab;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Worn dark painted metal: scratches, rubbed paint patches and a base gradient. */
+  background:
+    repeating-linear-gradient(115deg, transparent 0 23px, rgba(255, 255, 255, 0.04) 23px 24px, transparent 24px 61px),
+    repeating-linear-gradient(62deg, transparent 0 37px, rgba(0, 0, 0, 0.28) 37px 38px, transparent 38px 83px),
+    radial-gradient(circle at 12% 18%, rgba(128, 104, 74, 0.38) 0 7px, transparent 8px),
+    radial-gradient(circle at 88% 72%, rgba(128, 104, 74, 0.32) 0 6px, transparent 7px),
+    radial-gradient(circle at 34% 96%, rgba(160, 160, 148, 0.22) 0 5px, transparent 6px),
+    radial-gradient(circle at 94% 8%, rgba(160, 160, 148, 0.2) 0 4px, transparent 5px),
+    linear-gradient(180deg, #2a332e 0%, #1a211d 100%);
+  /* Chipped corners: stepped, pixel-like cuts. */
+  clip-path: polygon(
+    0 12px, 4px 12px, 4px 8px, 8px 8px, 8px 4px, 12px 4px, 12px 0,
+    calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 8px) 4px, calc(100% - 8px) 8px,
+    calc(100% - 4px) 8px, calc(100% - 4px) 12px, 100% 12px,
+    100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
+    12px 100%, 12px calc(100% - 4px), 8px calc(100% - 4px), 8px calc(100% - 8px),
+    4px calc(100% - 8px), 4px calc(100% - 12px), 0 calc(100% - 12px)
+  );
+}
+
+/*
+ * Pixel scratches and chips: tiny squares drawn with box-shadow in the frame margin. They sit at
+ * z-index 0 under the marquee, bezel and panel (z-index 1), so they can never overlap the screen.
+ */
+.lmc-snake-host .snake-cabinet::before,
+.lmc-snake-host .snake-cabinet::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 3px;
+  background: transparent;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lmc-snake-host .snake-cabinet::before {
+  left: 0;
+  box-shadow:
+    6px 44px 0 #58645a, 7px 45px 0 #58645a, 8px 46px 0 #58645a,
+    10px 130px 0 #7d6a4c, 11px 131px 0 #7d6a4c,
+    5px 230px 0 #58645a, 6px 231px 0 #58645a, 7px 232px 0 #58645a, 8px 233px 0 #58645a,
+    9px 330px 0 #7d6a4c, 4px 410px 0 #58645a, 5px 411px 0 #58645a;
+}
+
+.lmc-snake-host .snake-cabinet::after {
+  right: 0;
+  box-shadow:
+    -7px 70px 0 #58645a, -8px 71px 0 #58645a,
+    -6px 160px 0 #7d6a4c, -7px 161px 0 #7d6a4c, -8px 162px 0 #7d6a4c,
+    -10px 270px 0 #58645a, -9px 271px 0 #58645a,
+    -5px 360px 0 #7d6a4c, -6px 361px 0 #7d6a4c, -7px 440px 0 #58645a;
+}
+
+.lmc-snake-host .snake-cabinet__marquee-box,
+.lmc-snake-host .snake-cabinet__bezel,
+.lmc-snake-host .snake-cabinet__panel {
+  position: relative;
+  z-index: 1;
+}
+
+/* Screws sit in the 18px frame padding, outside the bezel. */
+.lmc-snake-host .snake-cabinet .snake-cabinet__screw {
+  position: absolute;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 42%, #15160f 42% 58%, transparent 58%),
+    radial-gradient(circle at 35% 30%, #c4c4b2 0%, #6d6d60 55%, #34342c 100%);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.lmc-snake-host .snake-cabinet__screw--tl { top: 4px; left: 4px; }
+.lmc-snake-host .snake-cabinet__screw--tr { top: 4px; right: 4px; }
+.lmc-snake-host .snake-cabinet__screw--bl { bottom: 4px; left: 4px; transform: rotate(35deg); }
+.lmc-snake-host .snake-cabinet__screw--br { bottom: 4px; right: 4px; transform: rotate(-20deg); }
+
+/* ---------- Marquee ---------- */
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__marquee-box {
+  margin: 0 0 6px;
+  padding: 4px 10px;
+  text-align: center;
+  background: linear-gradient(180deg, #1f1006 0%, #170c03 100%);
+  border: 2px solid #0a0502;
+  box-shadow:
+    inset 0 0 0 2px #4a3414,
+    inset 0 0 18px rgba(255, 170, 40, 0.18),
+    0 2px 0 #0a0d0b;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__marquee {
+  margin: 0;
+  font-size: 22px;
+  line-height: 24px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffd75e;
+  text-shadow: 2px 2px 0 #6b3a00, 0 0 8px rgba(255, 190, 60, 0.55);
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__subtitle {
+  margin: 0;
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: #ff9d3c;
+}
+
+/* ---------- Bezel and screen ---------- */
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__bezel {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #0f1311, #040605);
+  box-shadow:
+    inset 0 0 0 2px #2f3a35,
+    inset 3px 3px 0 #46544d,
+    inset -3px -3px 0 #000000,
+    0 3px 0 rgba(0, 0, 0, 0.65);
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__screen {
+  /* Exactly the board plus its 2px border, centered in the bezel. */
+  width: calc(var(--snake-board) + 4px);
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 2px solid #000000;
+  border-radius: var(--snake-radius);
+  background: #000000;
+  box-shadow: 0 0 0 1px #1a211d;
+}
+
+/*
+ * HUD canvas: above the board, outside every screen effect layer. Its backing store matches the
+ * displayed width in device pixels (set by the view), so it is shown 1:1 and the text stays crisp.
+ * Height is 56 / 400 of the width (HUD_HEIGHT_RATIO). The phosphor glow is a small static filter.
+ */
+.lmc-snake-host .snake-cabinet .snake-cabinet__hud {
+  display: block;
+  width: var(--snake-board);
+  height: calc(var(--snake-board) * 0.14);
+  background: #000000;
+  filter: drop-shadow(0 0 1.5px rgba(51, 255, 102, 0.4));
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__board {
+  position: relative;
+  width: var(--snake-board);
+  height: var(--snake-board);
+  overflow: hidden;
+  background: #000000;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+/*
+ * Overlay text canvas (ready, paused, won, lost and finale text). It sits above every screen
+ * effect layer (z-index 6) so the text is never covered, and ignores the pointer. Its backing
+ * store matches the displayed side in device pixels.
+ */
+.lmc-snake-host .snake-cabinet .snake-cabinet__text {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- Screen effect layers (board only) ---------- */
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Static noise: one cached SVG texture, shifted slowly in three steps. */
+.lmc-snake-host .snake-cabinet .snake-cabinet__fx--noise {
+  z-index: 1;
+  opacity: 0.06;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  image-rendering: pixelated;
+  animation: snake-static-shift 2.4s steps(3) infinite;
+}
+
+@keyframes snake-static-shift {
+  0% { background-position: 0 0; }
+  33% { background-position: -47px 31px; }
+  66% { background-position: 23px -59px; }
+  100% { background-position: 0 0; }
+}
+
+/* Scanlines: one dark half-row for every two art pixels, so they line up with the pixel grid. */
+.lmc-snake-host .snake-cabinet .snake-cabinet__fx--scanlines {
+  z-index: 2;
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.22) 50%);
+  background-size: 100% calc(var(--snake-board) / 100);
+}
+
+/* Phosphor glow: a green rim and a faint green wash toward the center. Static. */
+.lmc-snake-host .snake-cabinet .snake-cabinet__fx--glow {
+  z-index: 3;
+  background: radial-gradient(ellipse at center, rgba(51, 255, 102, 0.07) 0%, rgba(51, 255, 102, 0) 70%);
+  box-shadow: inset 0 0 calc(var(--snake-board) * 0.12) rgba(51, 255, 102, 0.3);
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__fx--vignette {
+  z-index: 4;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+/* Slight curvature: a dark inner rim and a faint glass highlight, subtle on purpose. */
+.lmc-snake-host .snake-cabinet .snake-cabinet__fx--curve {
+  z-index: 5;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 28%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 0 calc(var(--snake-board) * 0.06) calc(var(--snake-board) * 0.01) rgba(0, 0, 0, 0.7);
+}
+
+/* Reduced motion: every layer is static. The noise texture stays but no longer shifts. */
+.lmc-snake-host .snake-cabinet--reduced-motion .snake-cabinet__fx--noise {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lmc-snake-host .snake-cabinet .snake-cabinet__fx--noise {
+    animation: none;
+  }
+}
+
+/* Reduced distortion: lighter scanlines, glow and vignette; no noise, curvature or highlight. */
+.lmc-snake-host .snake-cabinet.snake-cabinet--reduced-distortion {
+  --snake-radius: 0px;
+}
+
+.lmc-snake-host .snake-cabinet--reduced-distortion .snake-cabinet__fx--noise,
+.lmc-snake-host .snake-cabinet--reduced-distortion .snake-cabinet__fx--curve {
+  display: none;
+}
+
+.lmc-snake-host .snake-cabinet--reduced-distortion .snake-cabinet__fx--scanlines {
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.08) 50%);
+}
+
+.lmc-snake-host .snake-cabinet--reduced-distortion .snake-cabinet__fx--glow {
+  background: none;
+  box-shadow: inset 0 0 calc(var(--snake-board) * 0.08) rgba(51, 255, 102, 0.1);
+}
+
+.lmc-snake-host .snake-cabinet--reduced-distortion .snake-cabinet__fx--vignette {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.18) 100%);
+}
+
+.lmc-snake-host .snake-cabinet--reduced-distortion .snake-cabinet__hud {
+  filter: drop-shadow(0 0 1px rgba(51, 255, 102, 0.25));
+}
+
+/* ---------- Control panel ---------- */
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 6px 14px;
+  margin: 6px 0 0;
+  padding: 5px 10px;
+  border: 2px solid #0a0d0b;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(100deg, transparent 0 29px, rgba(255, 255, 255, 0.04) 29px 30px, transparent 30px 71px),
+    linear-gradient(180deg, #232c27, #171d1a);
+  box-shadow:
+    inset 0 2px 0 #3a4640,
+    inset 0 -3px 0 #0a0d0b;
+}
+
+/* Joystick: a 3 x 3 grid with the four direction pads around the ball-top stick. */
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px 56px 26px;
+  grid-template-rows: 26px 56px 26px;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick-base {
+  grid-area: 2 / 2;
+  position: relative;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background: radial-gradient(circle at 35% 30%, #3b443f, #0f1411 72%);
+  box-shadow:
+    inset 0 0 0 3px #060807,
+    0 0 0 2px #4a5650;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick-well {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: #040605;
+  box-shadow: inset 0 2px 3px #000000;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick-lever {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transition: transform 60ms linear;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick-shaft {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1a1d1b;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick-ball {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9a9a 0%, #d01a1a 52%, #6b0808 100%);
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+/* Four tilt positions only. */
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick[data-tilt='up'] .snake-cabinet__stick-lever { transform: translate(0, -9px); }
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick[data-tilt='down'] .snake-cabinet__stick-lever { transform: translate(0, 9px); }
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick[data-tilt='left'] .snake-cabinet__stick-lever { transform: translate(-9px, 0); }
+.lmc-snake-host .snake-cabinet .snake-cabinet__stick[data-tilt='right'] .snake-cabinet__stick-lever { transform: translate(9px, 0); }
+
+/* Reduced motion: no tilt or press animation. The extra class keeps these above the base rules. */
+.lmc-snake-host .snake-cabinet.snake-cabinet--reduced-motion .snake-cabinet__stick-lever,
+.lmc-snake-host .snake-cabinet.snake-cabinet--reduced-motion .snake-cabinet__start {
+  transition: none;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: pointer;
+  background: #10150f;
+  border: 2px solid #3b4640;
+  border-radius: 3px;
+  filter: none;
+  touch-action: none;
+}
+
+/*
+ * The pads are only 26px thick, so each one has an invisible hit extension of 16px on its outer
+ * side (26 + 16 = 42px, about the 44px touch target). It only adds hit area outside the grid.
+ */
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad {
+  position: relative;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad::after {
+  content: '';
+  position: absolute;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--up::after { left: 0; right: 0; top: -16px; height: 16px; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--down::after { left: 0; right: 0; bottom: -16px; height: 16px; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--left::after { top: 0; bottom: 0; left: -16px; width: 16px; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--right::after { top: 0; bottom: 0; right: -16px; width: 16px; }
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--up { grid-area: 1 / 2; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--left { grid-area: 2 / 1; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--right { grid-area: 2 / 3; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--down { grid-area: 3 / 2; }
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad[data-active='true'] {
+  background: #3a0b0b;
+  border-color: #ffd75e;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad-arrow {
+  display: block;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--up .snake-cabinet__pad-arrow { border-bottom: 8px solid #c9d8c0; border-top-width: 0; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--down .snake-cabinet__pad-arrow { border-top: 8px solid #c9d8c0; border-bottom-width: 0; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--left .snake-cabinet__pad-arrow { border-right: 8px solid #c9d8c0; border-left-width: 0; }
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad--right .snake-cabinet__pad-arrow { border-left: 8px solid #c9d8c0; border-right-width: 0; }
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad[data-active='true'] .snake-cabinet__pad-arrow { filter: brightness(1.25); }
+
+/* START button and the key plate. */
+.lmc-snake-host .snake-cabinet .snake-cabinet__start-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 96px;
+  min-height: 44px;
+  padding: 0 8px;
+  cursor: pointer;
+  color: #ffe9c9;
+  background: #a01818;
+  border: 3px solid #2a0505;
+  border-radius: 4px;
+  box-shadow: 0 4px 0 #3a0808, inset 0 2px 0 rgba(255, 190, 170, 0.35);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  filter: none;
+  touch-action: manipulation;
+  transition: transform 40ms linear, box-shadow 40ms linear;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__start[data-pressed='true'] {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #3a0808, inset 0 2px 0 rgba(255, 190, 170, 0.2);
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__start-lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffb347;
+  box-shadow: 0 0 6px rgba(255, 179, 71, 0.8);
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__plate {
+  margin: 0;
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #a9b8ab;
+}
+
+.lmc-snake-host .snake-cabinet .snake-cabinet__pad:focus-visible,
+.lmc-snake-host .snake-cabinet .snake-cabinet__start:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+}

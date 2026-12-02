@@ -1,10 +1,78 @@
-# Haunted arcade — Developer 2
+# Haunted arcade
 
-Current implementation: station UI and `ARCADE_STARTED` event placeholder; **Snake gameplay is not yet implemented**.
+## Status
+
+| Cabinet | Game in the application | Where it lives | Status |
+| --- | --- | --- | --- |
+| `snake-001` SNAKE.EXE | **Custom SNAKE.EXE** (ten fragments, ghost serpent, progressive corruption, procedural cabinet art, synthesized audio, finale) | `src/arcade/` | Integrated. Automated tests cover the lifecycle (see "Tests"). Manual play validation is **not done yet**. |
+| `shadow-fight-001` LAST EXIT / SHADOW FIGHT | Basic stance-matching game | `src/memories/minigames/shadowFight.ts` (shown by `src/ui/ArcadeCabinets.tsx`) | Unchanged. The custom game is **planned**, not integrated. |
+| `dead-frequency-001` DEAD FREQUENCY | Basic dial game | `src/memories/minigames/deadFrequency.ts` | Unchanged. The custom game is **planned**, not integrated. |
+
+The basic Snake engine (`src/memories/minigames/snake.ts`, five apples) is kept intact as a legacy implementation with its own tests. It is no longer shown.
+
+## Custom SNAKE.EXE (integrated)
+
+The game is the original custom Snake of the arcade branch, reused as written: the deterministic seeded engine (`games/snake/engine.ts`, `ghost.ts`, `spawn.ts`, `avoidability.ts`), the ten-fragment objective (score 100 at the win), the progressive difficulty and corruption, the ghost serpent, the pixel renderer, the cabinet artwork and joystick, the procedural audio (`audioCues.ts` plus `shared/audio/`) and the finale. Rules, timings and configuration were not simplified.
+
+### Runtime path
+
+1. E on the world cabinet opens the application's cabinet menu (`src/ui/CabinetMenu.tsx`). START is the player's start input.
+2. `App.startArcade` dispatches `ARCADE_STARTED` once and shows the coin cut. Then `src/ui/ArcadeCabinets.tsx` mounts `SnakeArcade` (`src/arcade/adapters/SnakeArcade.tsx`). The run starts by itself, so there is no second start menu.
+3. `SnakeArcade` wraps the original `SnakeView` and reports to its host through two callbacks only: `onWin(score)` and `onLose()`. `ArcadeCabinets` maps them to the existing `onWin(gameId, score)` and `onLose(gameId)`. The App dispatches `ARCADE_WON` or `ARCADE_FAILED`. Nothing in `src/arcade` dispatches an event, spends a token or writes storage (a test enforces it).
+
+### Terminal result lifecycle (`adapters/snakeRunBridge.ts`)
+
+- The engine's first terminal result is captured once per run. Later results are ignored.
+- **Victory:** the original controller reports the win before its finale starts, and the App leaves the game as soon as it gets the victory. The bridge therefore holds the victory until the controller's explicit `onFinaleComplete` signal (the finale timeline ended, or the player skipped it with Enter, Space or the Skip button). It is not a timer. The victory is then delivered once, with the engine's own score (finite and not negative, never normalized).
+- **Leaving during the finale:** Escape and the Back button ask the bridge first (`exitGuardRef`). A pending victory is delivered once and the application moves on to the memory card, so a won run is never lost. Leaving by any other path that unmounts the game (for example clicking outside the dialog) delivers the pending victory once, synchronously, during the unmount, and never later.
+- **Defeat:** the custom "SIGNAL LOST" overlay (with the collision reason) stays for `SNAKE_DEFEAT_HOLD_MS` (1500 ms), then the loss is reported once and the application's failure screen and retry menu take over. Leaving during that hold drops the loss: nothing was spent and no failure is recorded.
+- After the unmount the bridge is inert: no timer is left and no callback can fire. Every retry mounts a fresh game with a new seed and a fresh bridge.
+
+Escape is handled only by the application (`ArcadeCabinets` and the App). `src/arcade` registers no Escape listener.
+
+### Preferences
+
+Language, global mute and reduced distortion come from the application as props. Reduced motion also follows the system preference (`prefers-reduced-motion`, read once, never stored). Reduced motion and reduced distortion only lighten effects and shorten the finale. Collisions, timing, scoring and the engine are unaffected. The original global settings store is not used and nothing is written to LocalStorage.
+
+### Narrative (target canon)
+
+The player is Julian Reyes at Midnight Rentals, the fragments are edited memories and the ghost serpent is a corrupted memory. Fragment messages (`games/snake/snakeText.ts`, English and Spanish): 3 `THIS MEMORY HAS BEEN EDITED.`, 5 `SOMETHING ELSE WAS RECORDED.`, 7 `YOU CANNOT KEEP ME ON A TAPE.`, 9 `JULIAN... STOP REWINDING.`, 10 `SYSTEM FAILURE. WELCOME BACK.` The finale ends on the impossible date `31-09-98` and `NO ONE LEAVES CLEAN` as atmosphere only. It unlocks nothing, never shows "code unavailable", and reveals nothing about FOR J., ARCHIVE-09, the fire or the friends' fate. All player-facing text lives in `snakeText.ts`.
+
+### Procedural only
+
+Graphics are drawn on canvas and CSS; sound is synthesized with the Web Audio engine (`shared/audio/`). The game requests no file, creates no HTML audio element, uses no speech synthesis and reads no `/arcade-audio-local/` recording. `src/arcade/boundary.test.ts` checks this and the import boundary (no import from `ui`, `memories`, `world`, `core` or the App, and no new dependency).
+
+### Audio lifecycle
+
+`SnakeArcade` owns one engine per mount. It unlocks it in the same effect that disposes it, so under React StrictMode (development), where the mount effects are replayed and the replay's cleanup closes the first context, a fresh context is created right after. The run's start, and any key or pointer press while the context is suspended or missing, unlock it again. A controller that takes over an already started run (the StrictMode replay) resumes the procedural music or the heartbeat. Volume is full scale within the shared gain ceiling; the world already ducks its music to 0.4x while the arcade dialog is open (`WorldScene` `setDucked`, driven by `inputEnabled`), and restores it when the dialog closes.
+
+### Layout
+
+While the game is inside, the arcade dialog grows to the viewport (`.modal-dialog:has(.lmc-snake-host)` in `adapters/snakeHost.css`), the title and help lines are not repeated (the marquee and the cabinet menu already show them) and a single footer keeps the Esc hint and Back. The board is sized to fill the height the host gives the view (`SnakeView` `fillContainerHeight`), square and never stretched. The cabinet START button is hidden because the cabinet menu already started the run.
+
+### Styles
+
+`games/snake/snakeCabinet.css` is the original cabinet stylesheet with every selector prefixed by the host root `.lmc-snake-host`. That keeps it from leaking and raises its specificity above the application's generic `.arcade-cabinets button` and `.arcade-cabinets h2` rules. `adapters/snakeHost.css` holds the few other rules the game needs. The original global `arcade.css` is not imported.
+
+### Reused from the original and what was changed
+
+- Reused as written: the engine, ghost, spawn, avoidability, corruption level, controller, session, presentation model, view, cabinet, control panel and `shared/` clock, input, loop, rng, session, settings types, subtitles, timeline, corruption and audio modules, with their tests.
+- Changed (all inside `src/arcade/`): bilingual text table `snakeText.ts`; a `language` option for the renderer, status text, captions, messages and finale; the explicit finale completion signal `onFinaleComplete`; `autoStart` and `getReservedBottomPx` view props; the reveal text without the "code unavailable" sentence; the end hint "Retry is free" instead of "Press Retry or Esc"; selectors of the cabinet stylesheet.
+- Not migrated on purpose: the original `ArcadePanel`, ready screen, integration adapter, run guard, world lock, exit shortcut, global settings store, development harness, Dead Frequency and Unknown Opponent modules, and every audio recording.
+
+### Tests
+
+`src/arcade/games/snake/*.test.ts` and `src/arcade/shared/**/*.test.ts` are the original tests, migrated (the sections that tested the removed integration layer were dropped; the reveal text, message and settings sections were adapted; finale completion tests were added). New: `adapters/snakeRunBridge.test.ts`, `adapters/SnakeArcade.test.ts`, `boundary.test.ts`, and the application-level `src/App.snakeArcade.test.ts`.
+
+---
+
+## Older notes (kept for the other cabinets)
+
+Original placeholder notes. They are superseded for SNAKE.EXE by the sections above; the rules about events and persistence below still apply to every game.
 
 Contract: import `SNAKE_GAME_ID` and `GameEvent` from `src/core/contracts.ts`. Emit `ARCADE_WON` only after a real deterministic, testable win condition. The App shell handles the event and save state.
 
-Next: pure Snake engine, deterministic updates, Canvas renderer, keyboard handling, victory/lose state, tests and optional original sounds. Never modify world geometry or persist state directly.
+Never modify world geometry or persist state directly. Integrating the other two custom games is planned and has not started.
 
 
 ---

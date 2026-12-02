@@ -39,8 +39,11 @@ describe('CabinetMenu content', () => {
     expect(dialog.textContent).toContain('SNAKE.EXE');
     expect(dialog.textContent).toContain('Trapped inside: Maya');
     expect(dialog.textContent).toContain('Maya \u2014 Not yet rescued');
-    expect(dialog.textContent).toContain('Eat five apples');
-    expect(dialog.textContent).toContain('Arrows or WASD');
+    // The custom SNAKE.EXE replaced the basic five-apple game: the objective and the controls describe it.
+    expect(dialog.textContent).toContain('Recover all 10 tape fragments. Avoid collisions and the shadow serpent.');
+    expect(dialog.textContent).toContain('Arrow keys or the on-screen joystick steer the snake.');
+    expect(dialog.textContent).not.toContain('apples');
+    expect(dialog.textContent).not.toContain('Arrows or WASD turn the snake');
     expect(dialog.textContent).toContain('Tokens: 2');
     expect(startButton()).toBeTruthy();
     expect(exitButton()).toBeTruthy();

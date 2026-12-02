@@ -220,7 +220,9 @@ function loseSnakeRun(): void {
   fireEvent.click(screen.getByRole('button', { name: 'START' }));
   act(() => vi.advanceTimersByTime(650));
   expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('SNAKE.EXE');
-  for (let step = 0; step < 60 && !document.querySelector('.arcade-failure'); step += 1) {
+  // The custom SNAKE.EXE needs a few seconds to reach the wall, then shows its own "SIGNAL LOST" overlay for a
+  // short hold before the failure screen appears. The bound only has to be large enough for both.
+  for (let step = 0; step < 200 && !document.querySelector('.arcade-failure'); step += 1) {
     act(() => vi.advanceTimersByTime(140));
   }
   expect(document.querySelector('.arcade-failure')).not.toBeNull();
@@ -235,7 +237,8 @@ describe('loss and retry flow', () => {
     expect(savedTokens()).toBe(2);
     fireEvent.click(screen.getByRole('button', { name: 'Continue (retry is free)' }));
     expect(menu()).not.toBeNull();
-    expect(document.querySelector('.snake-board')).toBeNull();
+    // The custom game's cabinet (`.snake-cabinet`) replaced the basic board (`.snake-board`).
+    expect(document.querySelector('.snake-cabinet')).toBeNull();
     expect(screen.getByRole('button', { name: 'RETRY' }).getAttribute('aria-current')).toBe('true');
     expect(menu()?.textContent).toContain('Run lost \u2014 retry is free');
     expect(menu()?.textContent).toContain('Tokens: 2');
@@ -263,7 +266,7 @@ describe('loss and retry flow', () => {
     fireEvent.click(screen.getByText('stub-snake'));
     fireEvent.click(screen.getByRole('button', { name: 'JUGAR' }));
     act(() => vi.advanceTimersByTime(650));
-    for (let step = 0; step < 60 && !document.querySelector('.arcade-failure'); step += 1) act(() => vi.advanceTimersByTime(140));
+    for (let step = 0; step < 200 && !document.querySelector('.arcade-failure'); step += 1) act(() => vi.advanceTimersByTime(140));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar (reintentar es gratis)' }));
     expect(menu()?.textContent).toContain('Partida perdida \u2014 reintentar es gratis');
     const retry = screen.getByRole('button', { name: 'REINTENTAR' });
@@ -274,7 +277,7 @@ describe('loss and retry flow', () => {
     act(() => vi.advanceTimersByTime(650));
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('SNAKE.EXE');
-    expect(document.querySelector('.snake-board')).not.toBeNull();
+    expect(document.querySelector('.snake-cabinet')).not.toBeNull();
     expect(savedTokens()).toBe(2);
   });
 

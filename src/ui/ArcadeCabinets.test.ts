@@ -43,9 +43,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Plays SNAKE.EXE with no input: the snake runs into the wall and the run is lost. */
+/**
+ * Plays SNAKE.EXE with no input: the snake runs into the wall and the run is lost. The custom game needs a few
+ * seconds to reach the wall and shows its own "SIGNAL LOST" overlay for a short hold before the failure screen,
+ * so the bound is larger than the one the basic game needed.
+ */
 function loseSnakeRun(): void {
-  for (let step = 0; step < 60 && !document.querySelector('.arcade-failure'); step += 1) {
+  for (let step = 0; step < 200 && !document.querySelector('.arcade-failure'); step += 1) {
     act(() => {
       vi.advanceTimersByTime(140);
     });
@@ -67,8 +71,8 @@ describe('arcade cabinet loss and retry', () => {
     fireEvent.click(button);
     expect(onRetryRequested).toHaveBeenCalledTimes(1);
     expect(onRetryRequested).toHaveBeenCalledWith(SNAKE_GAME_ID);
-    // The game is not replayed from here.
-    expect(document.querySelector('.snake-board')).toBeNull();
+    // The game is not replayed from here (`.snake-cabinet` is the custom game's cabinet).
+    expect(document.querySelector('.snake-cabinet')).toBeNull();
   });
 
   it('labels the Continue button truthfully in Spanish', () => {
@@ -99,7 +103,7 @@ describe('arcade cabinet loss and retry', () => {
     loseSnakeRun();
     fireEvent.click(screen.getByRole('button', { name: 'Continue (retry is free)' }));
     expect(screen.getByText('Arcade cabinets')).toBeTruthy();
-    expect(document.querySelector('.snake-board')).toBeNull();
+    expect(document.querySelector('.snake-cabinet')).toBeNull();
   });
 });
 
@@ -151,11 +155,24 @@ describe('arcade cabinets', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('gives the custom SNAKE.EXE the whole dialog: no repeated title or help line, one compact footer with Esc and Back', () => {
+    renderCabinets({ autoStartGameId: SNAKE_GAME_ID, muted: true });
+    const section = document.querySelector('.arcade-cabinets--snake');
+    expect(section).not.toBeNull();
+    expect(section?.querySelector(':scope > .eyebrow')).toBeNull();
+    expect(section?.textContent).not.toContain('Recover all 10 tape fragments. The arrow keys steer');
+    const footer = section?.querySelector(':scope > .arcade-cabinets__snake-footer');
+    expect(footer?.textContent).toContain('Esc returns to the cabinets.');
+    expect(footer?.querySelector('button')?.textContent).toBe('Back to the cabinets');
+    // The cabinet's own START button is gone: the cabinet menu already started the run.
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+  });
+
   it('opens the playable game of the chosen cabinet and returns to the list with the back button', () => {
     renderCabinets({ unlocked: [SNAKE_GAME_ID, DEAD_FREQUENCY_GAME_ID], completed: [] });
     fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[0]!);
-    expect(screen.getByText('SNAKE.EXE')).toBeTruthy();
-    expect(document.querySelector('.snake-board')).not.toBeNull();
+    expect(screen.getAllByText('SNAKE.EXE').length).toBeGreaterThan(0);
+    expect(document.querySelector('.snake-cabinet')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back to the cabinets' }));
     expect(screen.getByText('Arcade cabinets')).toBeTruthy();
   });

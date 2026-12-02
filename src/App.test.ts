@@ -543,7 +543,8 @@ describe('VHS shelf and Archive 09', () => {
     expect(dialog.getAttribute('aria-label')).toBe('SNAKE.EXE');
     // The cabinet picker list (every cabinet with its own lock status) is never shown.
     expect(screen.queryByText('ARCADE / MÓDULO 02', { exact: false })).toBeNull();
-    expect(screen.getByRole('img', { name: /apples/i })).toBeTruthy();
+    // The custom SNAKE.EXE board canvas (role img) replaced the basic "Apples: 0 of 5" board.
+    expect(screen.getByRole('img', { name: /SNAKE\.EXE game board/i })).toBeTruthy();
   });
 
   it('pressing E on a locked cabinet shows the lock notice instead of opening any game', () => {

@@ -303,7 +303,7 @@ const EN: FlowStrings = {
     ready: 'Ready',
     lockedBy: (act) => act === 1 ? `Cabinet locked \u2014 watch Tape 01 and capture Maya\u2019s Polaroid first.` : act === 2 ? `Cabinet locked \u2014 complete SNAKE.EXE and collect Tape 02 first.` : `Cabinet locked \u2014 complete SHADOW FIGHT and collect Tape 03 first.` ,
     help: {
-      snake: 'Eat five apples. Arrows or WASD turn the snake. Walls and your own body end the run.',
+      snake: 'Recover all 10 tape fragments. The arrow keys steer. Walls, your own tail and the red ghost trail end the run.',
       shadow: 'Repeat the shadow\u2019s stance with the arrows or WASD. A wrong key resets the round.',
       dead: 'Tune with \u2190 \u2192 or A D. Hold Space on the signal until it locks.',
     },
@@ -343,12 +343,12 @@ const EN: FlowStrings = {
   cabinetMenu: {
     trapped: (friend) => `Trapped inside: ${friend}`,
     objective: {
-      snake: 'Eat five apples without hitting a wall or your own tail.',
+      snake: 'Recover all 10 tape fragments. Avoid collisions and the shadow serpent.',
       shadow: 'Repeat the shadow\u2019s stance for three rounds. A wrong key resets the round.',
       dead: 'Tune the dial into the band, then hold the signal until it locks.',
     },
     controls: {
-      snake: 'Arrows or WASD turn the snake.',
+      snake: 'Arrow keys or the on-screen joystick steer the snake.',
       shadow: 'Arrows or WASD match the stance.',
       dead: '\u2190 \u2192 or A D tune. Hold Space to lock.',
     },
@@ -529,7 +529,7 @@ const ES: FlowStrings = {
     ready: 'Disponible',
     lockedBy: (act) => act === 1 ? 'Cabina bloqueada — reproduce la Cinta 01 y captura primero la Polaroid de Maya.' : act === 2 ? 'Cabina bloqueada — completa SNAKE.EXE y recoge primero la Cinta 02.' : 'Cabina bloqueada — completa SHADOW FIGHT y recoge primero la Cinta 03.',
     help: {
-      snake: 'Come cinco manzanas. Las flechas o WASD giran la serpiente. Las paredes y tu propio cuerpo terminan la partida.',
+      snake: 'Recupera los 10 fragmentos de cinta. Las flechas giran la serpiente. Las paredes, tu propia cola y el rastro rojo del fantasma terminan la partida.',
       shadow: 'Repite la postura de la sombra con las flechas o WASD. Una tecla err\u00f3nea reinicia la ronda.',
       dead: 'Sintoniza con \u2190 \u2192 o con A D. Mant\u00e9n Espacio sobre la se\u00f1al hasta que enganche.',
     },
@@ -569,12 +569,12 @@ const ES: FlowStrings = {
   cabinetMenu: {
     trapped: (friend) => `Atrapad${friend === 'Maya' ? 'a' : 'o'} dentro: ${friend}`,
     objective: {
-      snake: 'Come cinco manzanas sin chocar con una pared ni con tu propia cola.',
+      snake: 'Recupera los 10 fragmentos de cinta. Evita las colisiones y la serpiente fantasma.',
       shadow: 'Repite la postura de la sombra durante tres rondas. Una tecla err\u00f3nea reinicia la ronda.',
       dead: 'Sintoniza el dial dentro de la banda y mant\u00e9n la se\u00f1al hasta que enganche.',
     },
     controls: {
-      snake: 'Las flechas o WASD giran la serpiente.',
+      snake: 'Las flechas o la palanca en pantalla giran la serpiente.',
       shadow: 'Las flechas o WASD igualan la postura.',
       dead: '\u2190 \u2192 o A D sintonizan. Mant\u00e9n Espacio para enganchar.',
     },
