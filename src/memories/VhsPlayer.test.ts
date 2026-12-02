@@ -8,6 +8,14 @@ import { ACTS, ARCHIVE_TAPE } from './fragments/memoryCatalog';
 import { getPlayerStrings } from './i18n';
 import { TRANSPORT_FPS, type TapeDefinition } from './restoration/types';
 import { VhsPlayerContent, type VhsPlayerProps } from './VhsPlayer';
+import * as rendererModule from './vhsRenderer';
+import type { RenderInput } from './vhsRenderer';
+
+// The renderer factory is wrapped so a test can observe draw calls; by default it delegates to the real one.
+vi.mock('./vhsRenderer', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./vhsRenderer')>();
+  return { ...actual, createVhsRenderer: vi.fn(actual.createVhsRenderer) };
+});
 
 const strings = getPlayerStrings('en');
 const TAPE: TapeDefinition = ACTS[0]!.tape;
@@ -153,6 +161,16 @@ describe('VhsPlayerContent capture confirmation', () => {
     expect(notice()!.textContent).not.toContain('ARCADE UNLOCKED');
   });
 
+  it('renders a FOR J. pickup hint ending in [F] unchanged and never shows [E] for the pickup', () => {
+    const hint = '5. Pick up the FOR J. box on the counter beside the TV [F]';
+    renderPlayer({ willUnlockArcade: false, nextStepHint: hint });
+    seek(IN_WINDOW);
+    fireEvent.click(captureButton()!);
+    expect(notice()!.textContent).toBe(`POLAROID CAPTURED \u2014 ${hint}`);
+    expect(notice()!.textContent).toContain('[F]');
+    expect(notice()!.textContent).not.toContain('[E]');
+  });
+
   it('defaults to the conservative message when the props are omitted', () => {
     renderPlayer();
     seek(IN_WINDOW);
@@ -222,6 +240,59 @@ describe('VhsPlayerContent reduced distortion', () => {
     seek(IN_WINDOW);
     fireEvent.click(captureButton()!);
     expect(document.querySelector('.vhs-flash')).not.toBeNull();
+  });
+});
+
+describe('VhsPlayerContent renderer inputs (language and calm distortion)', () => {
+  let draws: RenderInput[];
+
+  beforeEach(() => {
+    draws = [];
+    vi.mocked(rendererModule.createVhsRenderer).mockImplementation(() => ({
+      draw: (input: RenderInput) => {
+        draws.push(input);
+      },
+    }));
+  });
+
+  afterEach(() => {
+    vi.mocked(rendererModule.createVhsRenderer).mockReset();
+  });
+
+  it('passes the current language to the renderer on the first draw', () => {
+    renderPlayer({ language: 'es' });
+    tick();
+    expect(draws.length).toBeGreaterThan(0);
+    expect(draws[draws.length - 1]!.language).toBe('es');
+  });
+
+  it('delivers a language change to the next draw call', () => {
+    const { props, rerender } = renderPlayer({ language: 'en' });
+    tick();
+    expect(draws[draws.length - 1]!.language).toBe('en');
+
+    rerender(createElement(VhsPlayerContent, { ...props, language: 'es' }));
+    tick();
+    expect(draws[draws.length - 1]!.language).toBe('es');
+  });
+
+  it('passes reducedDistortion=true to the renderer params with the calm values', () => {
+    renderPlayer({ reducedDistortion: true });
+    tick();
+    const params = draws[draws.length - 1]!.params;
+    expect(params.reducedDistortion).toBe(true);
+    expect(params.jitter).toBe(0);
+    expect(params.flicker).toBe(0);
+  });
+
+  it('delivers a reducedDistortion change to the next draw call', () => {
+    const { props, rerender } = renderPlayer({ reducedDistortion: false });
+    tick();
+    expect(draws[draws.length - 1]!.params.reducedDistortion).toBe(false);
+
+    rerender(createElement(VhsPlayerContent, { ...props, reducedDistortion: true }));
+    tick();
+    expect(draws[draws.length - 1]!.params.reducedDistortion).toBe(true);
   });
 });
 

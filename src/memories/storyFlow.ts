@@ -107,8 +107,8 @@ export function objectiveLine(state: GameState, language: Language): string {
   }
   if (!state.collectedSecrets.includes(SECRET_BOX_ID)) {
     return es
-      ? '5. Recoge la caja FOR J. sobre el mostrador junto al televisor o reproduce ARCHIVE-09 [E]'
-      : '5. Pick up the FOR J. box on the counter beside the TV or replay ARCHIVE-09 [E]';
+      ? '5. Recoge la caja FOR J. sobre el mostrador junto al televisor o reproduce ARCHIVE-09 [F]'
+      : '5. Pick up the FOR J. box on the counter beside the TV or replay ARCHIVE-09 [F]';
   }
   if (state.chosenEnding === null) {
     return es ? '6. Decide c\u00f3mo termina el club' : '6. Decide how the club ends';

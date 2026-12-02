@@ -1,4 +1,10 @@
 import { FIRST_TAPE_ID, MEMORY_ID, SECOND_TAPE_ID, THIRD_TAPE_ID } from '../core/contracts';
+import { archiveBeatAt, tape02BeatAt, tape03BeatAt } from './sceneDirector';
+import { drawArchiveFire, drawArchivePerfect, drawArchiveSecurity, drawArchiveVcr } from './archiveScenes';
+import type { Language } from './i18n';
+import { drawTape02Anomaly, drawTape02Corridor, drawTape02Counter } from './tape02Scenes';
+import type { BeatContext } from './tape02Scenes';
+import { drawTape03Anomaly, drawTape03Bridge, drawTape03Carrier } from './tape03Scenes';
 
 export const SHOT_LENGTH = 4.5;
 const W = 480;
@@ -261,101 +267,65 @@ function tapeOne(ctx: CanvasRenderingContext2D, t: number, calm: boolean): void 
   ctx.restore();
 }
 
-function tapeTwo(ctx: CanvasRenderingContext2D, t: number, calm: boolean): void {
-  const shot = shotIndex(t);
-  const p = shotProgress(t);
-  const storm = shot >= 11;
-  room(ctx, storm ? '#3a4a66' : '#ffc98a', storm ? '#141b2b' : '#b66a5a');
-  ctx.fillStyle = storm ? '#24324a' : '#ffe4b0';
-  ctx.fillRect(310, 50, 140, 120);
-  if (storm) {
-    for (let i = 0; i < (calm ? 20 : 60); i += 1) {
-      const x = 310 + ((i * 37 + t * 300) % 140);
-      const y = 50 + ((i * 53 + t * 500) % 120);
-      ctx.fillStyle = 'rgba(190, 220, 255, 0.7)';
-      ctx.fillRect(x, y, 1, 8);
-    }
-    if (!calm && p > 0.6 && p < 0.66) {
-      ctx.fillStyle = 'rgba(235, 240, 255, 0.85)';
-      ctx.fillRect(0, 0, W, H);
-    }
-  }
-  ctx.fillStyle = '#6b3f2c';
-  ctx.fillRect(40, 210, 400, 70);
-  const maya = FRIENDS[0]!;
-  const julian = FRIENDS[3]!;
-  const reach = shot % 4 === 1 ? p : shot % 4 === 2 ? 1 : 0.3;
-  friend(ctx, 170, 290, maya.color, { armsUp: 0.15 + reach * 0.25, wave: reach * 0.5 });
-  friend(ctx, 310 + (shot % 4 === 3 ? -p * 10 : 0), 290, julian.color, { armsUp: 0.1 });
-  ctx.fillStyle = '#1c1d28';
-  ctx.fillRect(196 + reach * 70, 186, 34, 20);
-  ctx.fillStyle = '#f3ead0';
-  ctx.fillRect(200 + reach * 70, 190, 26, 8);
-  ctx.fillStyle = '#c0392b';
-  ctx.font = 'bold 7px monospace';
-  ctx.fillText('FOR J.', 202 + reach * 70, 197);
-  if (shot === 9) {
-    ctx.fillStyle = 'rgba(255, 110, 150, 0.85)';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText('♥', 300, 150 - p * 20);
-  }
-  if (shot <= 1) lowerThird(ctx, 'OCT 30 1998', 'MAYA & JULIAN', maya.color);
-}
-
-function confession(ctx: CanvasRenderingContext2D, t: number, calm: boolean, archive: boolean): void {
-  const shot = shotIndex(t);
-  const p = shotProgress(t);
-  room(ctx, archive ? '#4a5670' : '#5a4f6e', '#15161f', '#1b1a24');
-  ctx.fillStyle = '#202436';
-  ctx.fillRect(180, 120, 150, 110);
-  ctx.fillStyle = `rgba(150, 200, 255, ${0.55 + Math.sin(t * 9) * 0.15})`;
-  ctx.fillRect(192, 132, 126, 84);
-  const julian = FRIENDS[3]!;
-  const close = shot % 3 === 1;
-  ctx.save();
-  if (close) {
-    ctx.translate(240, 330);
-    ctx.scale(1.6, 1.6);
-    ctx.translate(-240, -330);
-  }
-  friend(ctx, 130, 300, julian.color, { armsUp: 0.1 });
-  ctx.restore();
-  if (close) {
-    ctx.fillStyle = 'rgba(160, 210, 255, 0.9)';
-    ctx.fillRect(122, 158 + ((t * 40) % 40), 3, 9);
-  }
-  if (archive) {
-    const minute = Math.min(58, 40 + Math.floor(t / 3));
-    ctx.fillStyle = '#ff4d4d';
-    ctx.font = 'bold 16px monospace';
-    ctx.fillText(`CAM 09  23:${String(minute).padStart(2, '0')}`, 300, 300);
-    if (!calm && t > 30 && Math.sin(t * 13) > 0.85) {
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      ctx.fillRect(0, (t * 90) % H, W, 18);
-    }
-  }
-  if (shot === 0) lowerThird(ctx, 'JULIAN', archive ? 'ARCHIVE 09 · NOV 1998' : 'OCT 31 1998 · 23:58', julian.color);
-  if (p > 0.95 && !calm) {
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.fillRect(0, 0, W, H);
+function tapeTwo(ctx: CanvasRenderingContext2D, t: number, calm: boolean, language: Language): void {
+  const c: BeatContext = { ctx, t, calm, language };
+  switch (tape02BeatAt(t)) {
+    case 'tape02-counter':
+      drawTape02Counter(c);
+      break;
+    case 'tape02-corridor':
+      drawTape02Corridor(c);
+      break;
+    default:
+      drawTape02Anomaly(c);
   }
 }
 
+function tapeThree(ctx: CanvasRenderingContext2D, t: number, calm: boolean, language: Language): void {
+  const c: BeatContext = { ctx, t, calm, language };
+  switch (tape03BeatAt(t)) {
+    case 'tape03-carrier':
+      drawTape03Carrier(c);
+      break;
+    case 'tape03-bridge':
+      drawTape03Bridge(c);
+      break;
+    default:
+      drawTape03Anomaly(c);
+  }
+}
+
+function archiveNine(ctx: CanvasRenderingContext2D, t: number, calm: boolean, language: Language): void {
+  const c: BeatContext = { ctx, t, calm, language };
+  switch (archiveBeatAt(t)) {
+    case 'archive-security':
+      drawArchiveSecurity(c);
+      break;
+    case 'archive-vcr':
+      drawArchiveVcr(c);
+      break;
+    case 'archive-fire':
+      drawArchiveFire(c);
+      break;
+    default:
+      drawArchivePerfect(c);
+  }
+}
 /** Draws one frame of the tape's film. Returns false for an unknown tape. */
-export function drawStory(ctx: CanvasRenderingContext2D, tapeId: string, t: number, calm: boolean): boolean {
+export function drawStory(ctx: CanvasRenderingContext2D, tapeId: string, t: number, calm: boolean, language: Language = 'en'): boolean {
   ctx.save();
   switch (tapeId) {
     case FIRST_TAPE_ID:
       tapeOne(ctx, t, calm);
       break;
     case SECOND_TAPE_ID:
-      tapeTwo(ctx, t, calm);
+      tapeTwo(ctx, t, calm, language);
       break;
     case THIRD_TAPE_ID:
-      confession(ctx, t, calm, false);
+      tapeThree(ctx, t, calm, language);
       break;
     case MEMORY_ID:
-      confession(ctx, t, calm, true);
+      archiveNine(ctx, t, calm, language);
       break;
     default:
       ctx.restore();

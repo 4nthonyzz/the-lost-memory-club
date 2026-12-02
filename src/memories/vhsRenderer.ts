@@ -1,6 +1,7 @@
 import { FIRST_TAPE_ID, MEMORY_ID } from '../core/contracts';
 import { SECOND_TAPE_ID, THIRD_TAPE_ID } from './fragments/memoryCatalog';
 import { drawStory, isCutMoment } from './vhsStory';
+import type { Language } from './i18n';
 import type { TransportMode } from './restoration/types';
 import type { VisualParams } from './vhsVisuals';
 
@@ -13,6 +14,7 @@ export interface RenderInput {
   position: number;
   mode: TransportMode;
   params: VisualParams;
+  language?: Language;
 }
 
 export interface VhsRenderer {
@@ -286,8 +288,8 @@ function drawTimestamp(ctx: CanvasRenderingContext2D, tapeId: string, position: 
   if (Math.floor(position * 2) % 2 === 0) ctx.fillText(`REC ${String.fromCharCode(0x25cf)}`, 14, 20);
 }
 
-function drawScene(ctx: CanvasRenderingContext2D, tapeId: string, t: number, reveal: number, calm = false): void {
-  if (drawStory(ctx, tapeId, t, calm)) return;
+function drawScene(ctx: CanvasRenderingContext2D, tapeId: string, t: number, reveal: number, calm = false, language: Language = 'en'): void {
+  if (drawStory(ctx, tapeId, t, calm, language)) return;
   switch (tapeId) {
     case FIRST_TAPE_ID:
       return drawArcadeScene(ctx, t, reveal);
@@ -333,7 +335,8 @@ export function createVhsRenderer(canvas: HTMLCanvasElement): VhsRenderer | null
           flicker: Number.isFinite(input.params.flicker) ? Math.max(0, Math.min(1, input.params.flicker)) : 0,
           reveal: Number.isFinite(input.params.reveal) ? Math.max(0, Math.min(1, input.params.reveal)) : 0,
         };
-        drawScene(sceneContext, tapeId, position, params.reveal, params.reducedDistortion);
+        const language: Language = input.language ?? 'en';
+        drawScene(sceneContext, tapeId, position, params.reveal, params.reducedDistortion, language);
         drawTimestamp(sceneContext, tapeId, position);
         if (mode === 'playing' && isCutMoment(position)) {
           for (let band = 0; band < (params.reducedDistortion ? 2 : 6); band += 1) {

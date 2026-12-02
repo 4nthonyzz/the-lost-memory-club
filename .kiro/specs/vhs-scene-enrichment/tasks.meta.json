@@ -1,0 +1,473 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Implement `src/memories/sceneTestUtils.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086126
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178097506
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178178367
+      }
+    ],
+    "1.2 Write unit tests in `src/memories/sceneTestUtils.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086269
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178178938
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178207676
+      }
+    ],
+    "2.1 Create `src/memories/sceneDirector.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086359
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178208391
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178232014
+      }
+    ],
+    "2.2 Write unit tests in `src/memories/sceneDirector.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086445
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178231549
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178266483
+      }
+    ],
+    "3.1 Create `src/memories/sceneStrings.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086535
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178270007
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178301880
+      }
+    ],
+    "3.2 Write unit tests in `src/memories/sceneStrings.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086610
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178302470
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178329450
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086691
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178332639
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178352918
+      }
+    ],
+    "5.1 Create `src/memories/tape02Scenes.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086805
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178353589
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178463069
+      }
+    ],
+    "5.2 Write unit tests in `src/memories/tape02Scenes.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178086916
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178463330
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178501703
+      }
+    ],
+    "6.1 Create `src/memories/tape03Scenes.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087008
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178502538
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178578093
+      }
+    ],
+    "6.2 Write unit tests in `src/memories/tape03Scenes.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087087
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178578997
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178618312
+      }
+    ],
+    "7.1 Create `src/memories/archiveScenes.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087168
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178619091
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178709981
+      }
+    ],
+    "7.2 Write unit tests in `src/memories/archiveScenes.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087252
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178710946
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178761634
+      }
+    ],
+    "8. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087339
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178762226
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178790320
+      }
+    ],
+    "9.1 Replace `tapeTwo()` and `confession()` with dispatchers in `src/memories/vhsStory.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087426
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178791401
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178864359
+      }
+    ],
+    "9.2 Extend `src/memories/vhsStory.test.ts` (or create it if missing)": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087494
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178865209
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178923181
+      }
+    ],
+    "10.1 Edit `src/memories/vhsRenderer.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087577
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178924018
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178976920
+      }
+    ],
+    "10.2 Extend `src/memories/vhsRenderer.test.ts` (or the existing renderer test file)": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087660
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178977885
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179070522
+      }
+    ],
+    "11.1 Edit `src/memories/VhsPlayer.tsx`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087789
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179071220
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179131695
+      }
+    ],
+    "11.2 Extend `src/memories/VhsPlayer.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087899
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179132688
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179183183
+      }
+    ],
+    "12.1 Add a regression test to `src/memories/VhsPlayer.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178087998
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179184094
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179250207
+      }
+    ],
+    "13.1 Create `src/memories/sceneScope.test.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178088097
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179251019
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179273351
+      }
+    ],
+    "14. Final verification": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178088217
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179274079
+      },
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179486681
+      }
+    ],
+    "1. Create the test-only recording canvas helper": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178207771
+      }
+    ],
+    "2. Implement the Scene Director": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178266643
+      }
+    ],
+    "3. Implement the scene string table": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178329545
+      }
+    ],
+    "5. Implement Tape 02 scenes": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178501836
+      }
+    ],
+    "6. Implement Tape 03 scenes": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178618422
+      }
+    ],
+    "7. Implement ARCHIVE-09 scenes": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178761727
+      }
+    ],
+    "9. Wire the scenes into `vhsStory.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796178923511
+      }
+    ],
+    "10. Add the language field to `vhsRenderer.ts`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179070773
+      }
+    ],
+    "11. Pass `language` through `VhsPlayer.tsx`": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179183316
+      }
+    ],
+    "12. Add the `[F]` hint regression test": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179250374
+      }
+    ],
+    "13. Add the scope guard test": [
+      {
+        "executionId": "ef0e8ab0-e0b7-48c0-97e0-700c62e3eda2",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796179273522
+      }
+    ]
+  }
+}

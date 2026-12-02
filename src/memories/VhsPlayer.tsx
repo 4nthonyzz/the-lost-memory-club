@@ -58,6 +58,7 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
   const spaceSwallowedRef = useRef(false);
   const stateRef = useRef(state);
   const reducedRef = useRef(reducedDistortion);
+  const languageRef = useRef(language);
   const reportedRef = useRef<Set<string>>(new Set());
   const previousModeRef = useRef(state.mode);
   const audioRef = useRef<VhsAudio | null>(null);
@@ -77,6 +78,7 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
   useEffect(() => {
     stateRef.current = state;
     reducedRef.current = reducedDistortion;
+    languageRef.current = language;
   });
 
   useEffect(() => {
@@ -186,6 +188,7 @@ export function VhsPlayerContent({ tape, language, reducedDistortion, muted, onC
           position: current.position,
           mode: current.mode,
           params: computeVisualParams(current, reducedRef.current),
+          language: languageRef.current,
         });
       } catch {
         const context = canvas.getContext('2d');
