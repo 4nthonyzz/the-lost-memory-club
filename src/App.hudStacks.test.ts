@@ -3,7 +3,11 @@
 // pointer-lock hint is hidden while a panel is open (the same signal that suspends world input).
 import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { warmLazyWorld } from './App.testUtils';
+
+// App loads the world lazily; settle it once so every render below shows the world synchronously.
+beforeAll(() => warmLazyWorld());
 import { FIRST_TAPE_ID, SAVE_KEY } from './core/contracts';
 import { getFlowStrings } from './ui/flowStrings';
 import { PREFERENCES_KEY } from './ui/preferences';

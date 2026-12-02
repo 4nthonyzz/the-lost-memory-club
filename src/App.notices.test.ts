@@ -2,7 +2,11 @@
 // hud-polish 1.1: transient bottom notices expire after 3.5 s and an ARCADE_WON clears them at once.
 import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { warmLazyWorld } from './App.testUtils';
+
+// App loads the world lazily; settle it once so every render below shows the world synchronously.
+beforeAll(() => warmLazyWorld());
 import { FIRST_CLUE_ID, FIRST_TAPE_ID, SAVE_KEY, SECOND_CLUE_ID, SECOND_TAPE_ID, SNAKE_GAME_ID } from './core/contracts';
 
 const NOTICE_MS = 3500;
@@ -159,6 +163,7 @@ describe('ARCADE_WON clears notices', () => {
     window.history.replaceState({}, '', '/?dev=1');
     vi.resetModules();
     const { App: DevApp } = await import('./App');
+    await warmLazyWorld(DevApp);
     seedRun(CLUE_ONLY);
     awakenSnake(DevApp);
     expect(toast()).toContain('switched on by itself');

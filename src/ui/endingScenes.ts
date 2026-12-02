@@ -3,6 +3,8 @@ import type { EndingSceneId } from './viewModels';
 export const ENDING_WIDTH = 640;
 export const ENDING_HEIGHT = 360;
 export const SCENE_DURATION = 10;
+/** Final 3 (ARCHIVE-10: MAYA) develops from dark to the full picture in this many seconds. It used SCENE_DURATION (10 s) before. */
+export const TRUTH_DEVELOP_SECONDS = 2.2;
 
 const TAU = Math.PI * 2;
 
@@ -16,6 +18,11 @@ function lerp(from: number, to: number, amount: number): number {
 
 export function sceneProgress(elapsed: number, reducedDistortion: boolean): number {
   return reducedDistortion ? 1 : clamp01(elapsed / SCENE_DURATION);
+}
+
+/** Develop progress of the Final 3 picture: 0 to 1 over TRUTH_DEVELOP_SECONDS, instantly 1 with reduced distortion. */
+export function truthProgress(elapsed: number, reducedDistortion: boolean): number {
+  return reducedDistortion ? 1 : clamp01(elapsed / TRUTH_DEVELOP_SECONDS);
 }
 
 export function typewriterText(text: string, elapsed: number, reducedDistortion: boolean, delay = 2, charsPerSecond = 16): string {
@@ -148,7 +155,7 @@ function drawForever(ctx: CanvasRenderingContext2D, elapsed: number, reducedDist
 
 /** Final 3: dawn light; Julian steps out of the dark beside Leo and Sam and shelves the last tape, ARCHIVE-10: MAYA. */
 function drawTruth(ctx: CanvasRenderingContext2D, elapsed: number, reducedDistortion: boolean, caption: string): void {
-  const progress = sceneProgress(elapsed, reducedDistortion);
+  const progress = truthProgress(elapsed, reducedDistortion);
   const light = ctx.createLinearGradient(0, 0, ENDING_WIDTH, ENDING_HEIGHT);
   light.addColorStop(0, mixColor('#0b0a12', '#ffe2a8', progress));
   light.addColorStop(1, mixColor('#050408', '#e58a52', progress));
@@ -179,7 +186,7 @@ function drawTruth(ctx: CanvasRenderingContext2D, elapsed: number, reducedDistor
   ctx.fillStyle = '#f6f0e0';
   ctx.font = 'bold 26px ui-monospace, "Courier New", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(typewriterText(caption, elapsed, reducedDistortion), ENDING_WIDTH / 2, ENDING_HEIGHT - 22);
+  ctx.fillText(typewriterText(caption, elapsed, reducedDistortion, 0.2), ENDING_WIDTH / 2, ENDING_HEIGHT - 22);
 }
 export function drawEnding(ctx: CanvasRenderingContext2D, id: EndingSceneId, elapsed: number, reducedDistortion: boolean, caption: string): void {
   const progress = sceneProgress(elapsed, reducedDistortion);

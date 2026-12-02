@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   FIRST_CLUE_ID,
   FIRST_TAPE_ID,
@@ -63,6 +63,7 @@ import { getActiveTapeId } from './ui/activeTape';
 import { arcadeAwakenedNotice, arcadeKindForGame, friendForGame, cabinetLabel, cabinetName, cabinetStatusLabel, formatSecretRequirement, getFlowStrings } from './ui/flowStrings';
 import { IntroSequence, type IntroPhaseIndex } from './ui/IntroSequence';
 import { InventoryStrip } from './ui/InventoryStrip';
+import { formatObjective } from './ui/objectiveFormat';
 import { MemberCard } from './ui/MemberCard';
 import { MemoryJournal } from './ui/MemoryJournal';
 import { MemoryUnlockedCard } from './ui/MemoryUnlockedCard';
@@ -75,8 +76,14 @@ import { getUiStrings, type SaveStatus, type ShellNotice } from './ui/strings';
 import { usePreferences } from './ui/usePreferences';
 import type { EndingSceneId } from './ui/viewModels';
 import type { ZoomTransitionPhase } from './ui/ZoomTransition';
-import { WorldScene } from './world/WorldScene';
 import { deriveRescuedFlags } from './rescuedFriends';
+
+/**
+ * The world (three.js, react-three-fiber, models) is a separate chunk. It is loaded on demand so the play screen
+ * and the opening never wait for it. Keep this the only value import of `./world/WorldScene` in this file.
+ */
+const loadWorldScene = () => import('./world/WorldScene');
+const WorldScene = lazy(() => loadWorldScene().then((module) => ({ default: module.WorldScene })));
 
 type Panel = StationId | 'ending' | 'memory' | 'member' | null;
 type ViewZoomPhase = ZoomTransitionPhase | 'held' | null;
@@ -228,7 +235,7 @@ export function App() {
   const playSeconds = runSeconds(state);
   const objective = introActive
     ? language === 'es' ? 'Mira el televisor\u2026' : 'Watch the television\u2026'
-    : objectiveLine(state, language);
+    : formatObjective(state, objectiveLine(state, language), language);
   // Memoized like cabinetStatusLines: a fresh array each render would re-render the world overlay.
   // Every input is a field of `state`, `language` or `flow`.
   const notebookLines = useMemo(() => [
@@ -422,6 +429,8 @@ export function App() {
     const audio = introAudioRef.current ?? createIntroAudio();
     introAudioRef.current = audio;
     audio.unlock();
+    // Start downloading the world chunk now; it loads while the opening plays. Failures surface through React.lazy later.
+    void loadWorldScene().catch(() => undefined);
     dispatch({ type: 'RUN_STARTED', at: Date.now() });
     setIntroPhase(0);
   }
@@ -833,7 +842,9 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
+          <Suspense fallback={<div className="world-loading" data-testid="world-loading" aria-busy="true" />}>
           <WorldScene inputEnabled={!panelOpen} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} activeTapeId={activeTapeId} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={worldHudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} rescuedFriends={rescuedFriends} />
+          </Suspense>
         </div>
       )}
 
@@ -843,7 +854,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className="hud-top-left">
-          <InventoryStrip language={language} tapeIds={state.collectedTapes.filter((id) => id !== MEMORY_ID)} arcadeTokens={state.arcadeTokens} />
+          <InventoryStrip language={language} tapeIds={state.collectedTapes.filter((id) => id !== MEMORY_ID)} arcadeTokens={state.arcadeTokens} forJBoxCollected={state.collectedSecrets.includes(SECRET_BOX_ID)} />
           <div className="operator-badge" aria-label={flow.operator.cover}>
             <span>{flow.operator.cover}</span>
             <small>{flow.operator.role}</small>

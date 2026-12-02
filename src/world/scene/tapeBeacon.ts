@@ -38,10 +38,22 @@ export const BEACON_EDGE_MARGIN = 0.005;
 /** Half width of the bay between the books beside a shelf tape (the tape itself is 0.055 half-wide; the gaps are 0.118 and 0.129 m). */
 export const BEACON_BAY_HALF_Z = 0.056;
 
-export const BEACON_POOL_SEGMENTS = 16;
-export const BEACON_SHAFT_SIDES = 12;
-/** Pool fan 16 + open shaft 12 x 2 = 40 triangles, one merged geometry, one draw call. */
-export const BEACON_TRIANGLES = BEACON_POOL_SEGMENTS + BEACON_SHAFT_SIDES * 2;
+export const BEACON_POOL_SEGMENTS = 8;
+/** Pool rings besides the centre: an inner ring at BEACON_POOL_INNER_FRACTION of the radius and the rim. */
+export const BEACON_POOL_INNER_FRACTION = 0.5;
+export const BEACON_SHAFT_SIDES = 4;
+/** Shaft bands: base to mid ring, mid ring to top ring. */
+export const BEACON_SHAFT_BANDS = 2;
+/**
+ * Pool: centre fan 8 + inner-to-rim annulus 8 x 2 = 24. Shaft: 4 sides x 2 bands x 2 = 16. Total 40, one merged geometry, one draw call.
+ */
+export const BEACON_TRIANGLES = BEACON_POOL_SEGMENTS * 3 + BEACON_SHAFT_SIDES * BEACON_SHAFT_BANDS * 2;
+
+/** Quadratic falloff: 1 at the centre / base, 0 at the rim / top, soft in between. `t` is the normalized distance or height in [0, 1]. */
+export function beaconFade(t: number): number {
+  const f = 1 - Math.min(1, Math.max(0, t));
+  return f * f;
+}
 export const BEACON_DRAW_CALLS = 1;
 
 /** Material opacity and the breathing range of the (private) material colour. */
@@ -65,9 +77,15 @@ export interface BeaconGeometryData {
   /** rgb per vertex. */
   colors: Float32Array;
   indices: Uint16Array;
-  /** Vertex 0 is the pool centre, 1..poolRimCount the pool rim, then the shaft base ring, then the shaft top ring. */
+  /**
+   * Vertex 0 is the pool centre, then the pool inner ring (poolRimCount vertices), the pool rim (poolRimCount), the shaft base ring,
+   * the shaft mid ring and the shaft top ring (BEACON_SHAFT_SIDES vertices each).
+   */
   poolRimCount: number;
+  poolInnerStart: number;
+  poolRimStart: number;
   shaftBaseStart: number;
+  shaftMidStart: number;
   shaftTopStart: number;
 }
 
@@ -75,7 +93,7 @@ export interface BeaconGeometryData {
 export function buildBeaconGeometry(spec: BeaconSpec): BeaconGeometryData {
   const n = BEACON_POOL_SEGMENTS;
   const s = BEACON_SHAFT_SIDES;
-  const vertexCount = 1 + n + 2 * s;
+  const vertexCount = 1 + 2 * n + 3 * s;
   const positions = new Float32Array(vertexCount * 3);
   const colors = new Float32Array(vertexCount * 3);
   const indices = new Uint16Array(BEACON_TRIANGLES * 3);
@@ -83,32 +101,60 @@ export function buildBeaconGeometry(spec: BeaconSpec): BeaconGeometryData {
     positions.set([x, y, z], i * 3);
     colors.set([spec.tint[0] * k, spec.tint[1] * k, spec.tint[2] * k], i * 3);
   };
-  // Pool: a fan, warm centre, black rim.
-  put(0, 0, BEACON_POOL_LIFT, 0, 1);
+  // Pool: centre, inner ring and rim. Colour is beaconFade(normalized distance): warm centre, 0.25 at half radius, exactly black rim.
+  put(0, 0, BEACON_POOL_LIFT, 0, beaconFade(0));
+  const innerStart = 1;
+  const rimStart = 1 + n;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    put(1 + i, Math.cos(a) * spec.poolRadiusX, BEACON_POOL_LIFT, Math.sin(a) * spec.poolRadiusZ, 0);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    put(innerStart + i, ca * spec.poolRadiusX * BEACON_POOL_INNER_FRACTION, BEACON_POOL_LIFT, sa * spec.poolRadiusZ * BEACON_POOL_INNER_FRACTION, beaconFade(BEACON_POOL_INNER_FRACTION));
+    put(rimStart + i, ca * spec.poolRadiusX, BEACON_POOL_LIFT, sa * spec.poolRadiusZ, beaconFade(1));
   }
   let t = 0;
   for (let i = 0; i < n; i++) {
-    indices.set([0, 1 + i, 1 + ((i + 1) % n)], t);
-    t += 3;
+    const j = (i + 1) % n;
+    indices.set([0, innerStart + i, innerStart + j], t);
+    indices.set([innerStart + i, rimStart + i, rimStart + j], t + 3);
+    indices.set([innerStart + i, rimStart + j, innerStart + j], t + 6);
+    t += 9;
   }
-  // Shaft: open frustum, wide warm base ring (hidden inside the tape), black top ring.
-  const baseStart = 1 + n;
-  const topStart = baseStart + s;
+  // Shaft: open frustum, three rings (warm base hidden inside the tape, mid, black top), quadratic falloff with height.
+  const baseStart = rimStart + n;
+  const midStart = baseStart + s;
+  const topStart = midStart + s;
+  const midFraction = 0.5;
+  const midRadius = spec.shaftBaseRadius + (spec.shaftTopRadius - spec.shaftBaseRadius) * midFraction;
+  const midY = BEACON_SHAFT_LIFT + (spec.shaftTopY - BEACON_SHAFT_LIFT) * midFraction;
   for (let i = 0; i < s; i++) {
     const a = (i / s) * Math.PI * 2;
-    put(baseStart + i, Math.cos(a) * spec.shaftBaseRadius, BEACON_SHAFT_LIFT, Math.sin(a) * spec.shaftBaseRadius, 1);
-    put(topStart + i, Math.cos(a) * spec.shaftTopRadius, spec.shaftTopY, Math.sin(a) * spec.shaftTopRadius, 0);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    put(baseStart + i, ca * spec.shaftBaseRadius, BEACON_SHAFT_LIFT, sa * spec.shaftBaseRadius, beaconFade(0));
+    put(midStart + i, ca * midRadius, midY, sa * midRadius, beaconFade(midFraction));
+    put(topStart + i, ca * spec.shaftTopRadius, spec.shaftTopY, sa * spec.shaftTopRadius, beaconFade(1));
   }
   for (let i = 0; i < s; i++) {
     const j = (i + 1) % s;
-    indices.set([baseStart + i, baseStart + j, topStart + j], t);
-    indices.set([baseStart + i, topStart + j, topStart + i], t + 3);
-    t += 6;
+    for (const lo of [baseStart, midStart]) {
+      const hi = lo + s;
+      indices.set([lo + i, lo + j, hi + j], t);
+      indices.set([lo + i, hi + j, hi + i], t + 3);
+      t += 6;
+    }
   }
-  return { positions, colors, indices, poolRimCount: n, shaftBaseStart: baseStart, shaftTopStart: topStart };
+  return {
+    positions,
+    colors,
+    indices,
+    poolRimCount: n,
+    poolInnerStart: innerStart,
+    poolRimStart: rimStart,
+    shaftBaseStart: baseStart,
+    shaftMidStart: midStart,
+    shaftTopStart: topStart,
+  };
 }
 
 export interface BeaconPlacement {

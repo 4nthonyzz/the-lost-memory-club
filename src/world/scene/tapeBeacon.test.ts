@@ -66,7 +66,7 @@ describe('beaconTargetId (renders for the active, uncollected tape only)', () =>
 describe('geometry (pure builder)', () => {
   it.each(TAPES)('%s: pool rim and shaft top ring are exactly (0,0,0); the pool centre and shaft base are non-zero and warm', (id) => {
     const data = buildBeaconGeometry(beaconPlacement(id).spec)
-    for (let i = 1; i <= data.poolRimCount; i++) expect(vertex(data, i).c).toEqual([0, 0, 0])
+    for (let i = data.poolRimStart; i < data.poolRimStart + data.poolRimCount; i++) expect(vertex(data, i).c).toEqual([0, 0, 0])
     const vertexCount = data.positions.length / 3
     for (let i = data.shaftTopStart; i < vertexCount; i++) expect(vertex(data, i).c).toEqual([0, 0, 0])
     for (const i of [0, data.shaftBaseStart]) {
@@ -81,7 +81,7 @@ describe('geometry (pure builder)', () => {
   it.each(TAPES)('%s: colour never rises with distance from the pool centre or with height up the shaft', (id) => {
     const spec = beaconPlacement(id).spec
     const data = buildBeaconGeometry(spec)
-    const pool = Array.from({ length: data.poolRimCount + 1 }, (_, i) => vertex(data, i))
+    const pool = Array.from({ length: data.shaftBaseStart }, (_, i) => vertex(data, i))
     const dist = (v: (typeof pool)[number]) => Math.hypot(v.p[0] / spec.poolRadiusX, v.p[2] / spec.poolRadiusZ)
     const byDist = [...pool].sort((a, b) => dist(a) - dist(b))
     for (let i = 1; i < byDist.length; i++) expect(lum(byDist[i].c)).toBeLessThanOrEqual(lum(byDist[i - 1].c) + 1e-9)
@@ -104,19 +104,54 @@ describe('geometry (pure builder)', () => {
     expect(above).toBeCloseTo(BEACON_SHAFT_HEIGHT, 6) // float32 positions
     for (let i = data.shaftTopStart; i < vertexCount; i++) expect(vertex(data, i).p[1]).toBeCloseTo(topY, 6)
     expect(spec.shaftBaseRadius).toBeGreaterThan(spec.shaftTopRadius)
-    for (let i = 0; i <= data.poolRimCount; i++) {
+    for (let i = 0; i < data.shaftBaseStart; i++) {
       expect(vertex(data, i).p[1]).toBeGreaterThanOrEqual(0.001)
       expect(vertex(data, i).p[1]).toBeLessThanOrEqual(0.002)
     }
     expect(BEACON_POOL_LIFT).toBeGreaterThanOrEqual(0.001)
   })
 
-  it('is low-poly and merged: 16 pool + 24 shaft triangles, valid indices, every vertex used', () => {
+  it.each(TAPES)('%s: colour follows (1 - t)^2 of the normalized distance (pool) and height (shaft) at every ring vertex, with intermediate rings', (id) => {
+    const spec = beaconPlacement(id).spec
+    const data = buildBeaconGeometry(spec)
+    const [tr, tg, tb] = spec.tint
+    const expectFade = (i: number, t: number) => {
+      const k = (1 - t) ** 2
+      const c = vertex(data, i).c
+      expect(c[0]).toBeCloseTo(tr * k, 5)
+      expect(c[1]).toBeCloseTo(tg * k, 5)
+      expect(c[2]).toBeCloseTo(tb * k, 5)
+    }
+    // Pool: normalized distance from the centre (elliptical radius).
+    const poolFades = new Set<string>()
+    for (let i = 0; i < data.shaftBaseStart; i++) {
+      const p = vertex(data, i).p
+      const t = Math.hypot(p[0] / spec.poolRadiusX, p[2] / spec.poolRadiusZ)
+      expectFade(i, t)
+      poolFades.add(t.toFixed(3))
+    }
+    expect([...poolFades].filter((t) => t !== '0.000' && t !== '1.000').length).toBeGreaterThanOrEqual(1)
+    // Shaft: normalized height between the base ring and the top ring.
+    const baseY = vertex(data, data.shaftBaseStart).p[1]
+    const topY = vertex(data, data.shaftTopStart).p[1]
+    const shaftFades = new Set<string>()
+    for (let i = data.shaftBaseStart; i < data.positions.length / 3; i++) {
+      const t = (vertex(data, i).p[1] - baseY) / (topY - baseY)
+      expectFade(i, t)
+      shaftFades.add(t.toFixed(3))
+    }
+    expect([...shaftFades].filter((t) => t !== '0.000' && t !== '1.000').length).toBeGreaterThanOrEqual(1)
+    // The mid rings are visibly darker than a linear fade would be.
+    expect(vertex(data, data.shaftMidStart).c[0]).toBeLessThan(tr * 0.5)
+    expect(vertex(data, data.poolInnerStart).c[0]).toBeLessThan(tr * 0.5)
+  })
+
+  it('is low-poly and merged: 24 pool + 16 shaft triangles (8 pool segments, 2 pool rings; 4 shaft sides, 3 shaft rings), valid indices, every vertex used', () => {
     const data = buildBeaconGeometry(beaconPlacement(FIRST_TAPE_ID).spec)
     expect(data.indices.length / 3).toBe(40)
     expect(BEACON_TRIANGLES).toBe(40)
     const vertexCount = data.positions.length / 3
-    expect(vertexCount).toBe(1 + 16 + 24)
+    expect(vertexCount).toBe(1 + 2 * 8 + 3 * 4)
     expect(new Set(data.indices).size).toBe(vertexCount)
     for (const i of data.indices) expect(i).toBeLessThan(vertexCount)
     expect(data.colors.length).toBe(data.positions.length)

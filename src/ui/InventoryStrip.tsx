@@ -7,10 +7,12 @@ export interface InventoryStripProps {
   language: Language;
   tapeIds: readonly string[];
   arcadeTokens: number;
+  /** True once the FOR J. box is collected. Optional so existing callers keep working. */
+  forJBoxCollected?: boolean;
 }
 
 /** A small diegetic pocket inventory: the first tape and the easy arcade tokens are always visible. */
-export function InventoryStrip({ language, tapeIds, arcadeTokens }: InventoryStripProps) {
+export function InventoryStrip({ language, tapeIds, arcadeTokens, forJBoxCollected = false }: InventoryStripProps) {
   const strings = getFlowStrings(language).inventory;
   return (
     <aside className="inventory-strip" aria-label={strings.title} lang={language}>
@@ -28,6 +30,7 @@ export function InventoryStrip({ language, tapeIds, arcadeTokens }: InventoryStr
         )}
       </span>
       <span className="inventory-strip__tokens" title={strings.foundTokens}>◉ {strings.tokens(arcadeTokens)}</span>
+      {forJBoxCollected && <span className="inventory-strip__item inventory-strip__box">{strings.forJBox}</span>}
     </aside>
   );
 }

@@ -56,6 +56,17 @@ export interface FlowStrings {
     tapes: string;
     tokens: (count: number) => string;
     foundTokens: string;
+    /** Shown once the FOR J. box is in the player's pocket. */
+    forJBox: string;
+  };
+  /** Objective banner copy for the third-ending steps (the FOR J. box and ARCHIVE-09 can happen in either order). */
+  objective: {
+    /** Step 4, box and ARCHIVE-09 both still missing. */
+    forJBoth: string;
+    /** Step 4, box already collected: only ARCHIVE-09 remains. */
+    forJArchiveOnly: string;
+    /** Step 5, ARCHIVE-09 already restored: only the box remains. */
+    forJBoxOnly: string;
   };
   world: {
     searchFeedback: Record<string, string>;
@@ -224,6 +235,12 @@ const EN: FlowStrings = {
     tapes: 'Tapes',
     tokens: (count) => `Tokens: ${count}`,
     foundTokens: 'Three arcade tokens are tucked under the VHS shelf.',
+    forJBox: 'FOR J. Box: Collected',
+  },
+  objective: {
+    forJBoth: '4. Play ARCHIVE-09 in the VCR [E] and pick up the FOR J. box on the counter beside the TV [F]. The third ending needs both, in either order',
+    forJArchiveOnly: '4. Play ARCHIVE-09 in the VCR [E] to unlock the third ending',
+    forJBoxOnly: '5. Pick up the FOR J. box on the counter beside the TV [F] to unlock the third ending',
   },
   world: {
     searchFeedback: {
@@ -448,6 +465,12 @@ const ES: FlowStrings = {
     tapes: 'Cintas',
     tokens: (count) => `Fichas: ${count}`,
     foundTokens: 'Hay tres fichas de recreativa bajo el estante de VHS.',
+    forJBox: 'Caja FOR J.: Recogida',
+  },
+  objective: {
+    forJBoth: '4. Reproduce ARCHIVE-09 en la platina [E] y recoge la caja FOR J. sobre el mostrador junto al televisor [F]. El tercer final necesita ambas cosas, en cualquier orden',
+    forJArchiveOnly: '4. Reproduce ARCHIVE-09 en la platina [E] para abrir el tercer final',
+    forJBoxOnly: '5. Recoge la caja FOR J. sobre el mostrador junto al televisor [F] para abrir el tercer final',
   },
   world: {
     searchFeedback: {

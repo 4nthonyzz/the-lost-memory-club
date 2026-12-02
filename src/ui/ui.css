@@ -1167,3 +1167,6 @@ figure.member-card__polaroid--empty .member-card__caption { color: #8a7050; }
   .cabinet-menu .cabinet-menu__preview--animated .cm-snake, .cabinet-menu .cabinet-menu__preview--animated .cm-seg, .cabinet-menu .cabinet-menu__preview--animated .cm-apple, .cabinet-menu .cabinet-menu__preview--animated .cm-sweep, .cabinet-menu .cabinet-menu__preview--animated .cm-blip, .cabinet-menu .cabinet-menu__preview--animated .cm-ring, .cabinet-menu .cabinet-menu__preview--animated .cm-scroll, .cabinet-menu .cabinet-menu__preview--animated .cm-amp { animation: none !important; }
   .cabinet-menu .cabinet-menu__btn, .cabinet-menu .cabinet-menu__keycap { transition: none; }
 }
+
+/* Shown while the lazy world chunk loads: a plain dark panel, no heavy imports. */
+.world-loading { width: 100%; height: 100%; background: #090c14; }

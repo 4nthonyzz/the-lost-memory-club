@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { createElement } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { warmLazyWorld } from './App.testUtils';
+
+// App loads the world lazily; settle it once so every render below shows the world synchronously.
+beforeAll(() => warmLazyWorld());
 import {
   DEAD_FREQUENCY_GAME_ID,
   FIRST_CLUE_ID,

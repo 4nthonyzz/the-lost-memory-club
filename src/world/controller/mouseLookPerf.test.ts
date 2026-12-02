@@ -26,6 +26,12 @@ describe('WorldCanvas dpr cap (task 6.2)', () => {
     render(createElement(WorldCanvas));
     expect(h.canvasProps?.dpr).toEqual([1, 1.5]);
   });
+
+  it('turns shadows off and asks for a high-performance antialiased context (premerge-final 1.1)', () => {
+    render(createElement(WorldCanvas));
+    expect(h.canvasProps?.shadows).toBe(false);
+    expect(h.canvasProps?.gl).toEqual({ antialias: true, powerPreference: 'high-performance' });
+  });
 });
 
 describe('mouse look causes no React re-render while active (task 6.3, Property 8)', () => {

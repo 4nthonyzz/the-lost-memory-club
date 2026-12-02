@@ -3,7 +3,11 @@
 // The box unlocks when the third arcade is won with three Polaroids, not when ARCHIVE-09 plays.
 import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { warmLazyWorld } from './App.testUtils';
+
+// App loads the world lazily; settle it once so every render below shows the world synchronously.
+beforeAll(() => warmLazyWorld());
 import {
   DEAD_FREQUENCY_GAME_ID,
   FIRST_CLUE_ID,
@@ -92,6 +96,7 @@ async function renderDevApp() {
   window.history.replaceState({}, '', '/?dev=1');
   vi.resetModules();
   const { App } = await import('./App');
+  await warmLazyWorld(App);
   render(createElement(App));
 }
 

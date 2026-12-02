@@ -14,6 +14,21 @@ describe('InventoryStrip', () => {
     expect(screen.getByText(/Fichas: 3/)).toBeTruthy();
   });
 
+  it('shows the FOR J. box line only after collection, in EN and ES', () => {
+    const expected = { en: 'FOR J. Box: Collected', es: 'Caja FOR J.: Recogida' } as const;
+    for (const language of ['en', 'es'] as const) {
+      render(createElement(InventoryStrip, { language, tapeIds: [FIRST_TAPE_ID], arcadeTokens: 1 }));
+      expect(screen.queryByText(expected[language])).toBeNull();
+      cleanup();
+      render(createElement(InventoryStrip, { language, tapeIds: [FIRST_TAPE_ID], arcadeTokens: 1, forJBoxCollected: false }));
+      expect(screen.queryByText(expected[language])).toBeNull();
+      cleanup();
+      render(createElement(InventoryStrip, { language, tapeIds: [FIRST_TAPE_ID], arcadeTokens: 1, forJBoxCollected: true }));
+      expect(screen.getByText(expected[language])).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it('keeps collected tapes visible while tokens are spent', () => {
     render(createElement(InventoryStrip, { language: 'en', tapeIds: [FIRST_TAPE_ID, SECOND_TAPE_ID], arcadeTokens: 1 }));
     expect(screen.getByText('Tape 01')).toBeTruthy();
