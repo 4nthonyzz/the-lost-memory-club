@@ -35,21 +35,69 @@ function drawFriend(context: CanvasRenderingContext2D, x: number, y: number, col
   pixelRect(context, x + 26, y + 22 + bounce + (Math.sin(phase * 7 + index + 1) > 0 ? -5 : 0), 8, 7, color);
 }
 
-function drawWarmMemory(context: CanvasRenderingContext2D, elapsed: number): void {
+/** Cabinet names, left to right. Proper nouns: identical in every language. */
+export const CABINET_LABELS: readonly string[] = ['SNAKE.EXE', 'LAST EXIT', 'DEAD FREQUENCY'];
+/** Screen colours matching the CabinetMenu themes: Snake green phosphor, Last Exit crimson, Dead Frequency cyan. */
+const CABINET_SCREEN_COLORS: readonly string[] = ['#2f9e5f', '#b1425d', '#2f8c9e'];
+const CABINET_WIDTH = 112;
+const CABINET_PADDING = 10;
+const CABINET_LABEL_MAX_WIDTH = CABINET_WIDTH - CABINET_PADDING * 2;
+const LABEL_BASE_SIZE = 12;
+const LABEL_MIN_SIZE = 10;
+const LABEL_MIN_SIZE_TWO_LINES = 9;
+
+export interface FittedCabinetLabel {
+  fontSize: number;
+  lines: string[];
+}
+
+/**
+ * Picks a font size and line split so the label fits maxWidth. Tries one line from the base size down to the
+ * minimum, then splits at the first space into two lines. `measure(text, fontSize)` returns the text width in px.
+ */
+export function fitCabinetLabel(text: string, maxWidth: number, measure: (text: string, fontSize: number) => number): FittedCabinetLabel {
+  for (let size = LABEL_BASE_SIZE; size >= LABEL_MIN_SIZE; size -= 1) {
+    if (measure(text, size) <= maxWidth) return { fontSize: size, lines: [text] };
+  }
+  const split = text.indexOf(' ');
+  if (split > 0) {
+    const lines = [text.slice(0, split), text.slice(split + 1)];
+    for (let size = LABEL_MIN_SIZE; size >= LABEL_MIN_SIZE_TWO_LINES; size -= 1) {
+      if (lines.every((line) => measure(line, size) <= maxWidth)) return { fontSize: size, lines };
+    }
+    return { fontSize: LABEL_MIN_SIZE_TWO_LINES, lines };
+  }
+  return { fontSize: LABEL_MIN_SIZE, lines: [text] };
+}
+
+function drawCabinetLabel(context: CanvasRenderingContext2D, text: string, cabinetX: number): void {
+  const measure = (value: string, fontSize: number): number => {
+    context.font = `bold ${fontSize}px monospace`;
+    return context.measureText(value).width;
+  };
+  const fitted = fitCabinetLabel(text, CABINET_LABEL_MAX_WIDTH, measure);
+  context.font = `bold ${fitted.fontSize}px monospace`;
+  context.fillStyle = '#f8d778';
+  const baselines = fitted.lines.length === 1 ? [207] : [201, 213];
+  fitted.lines.forEach((line, row) => {
+    const width = context.measureText(line).width;
+    context.fillText(line, Math.round(cabinetX + (CABINET_WIDTH - width) / 2), baselines[row]!);
+  });
+}
+
+export function drawWarmMemory(context: CanvasRenderingContext2D, elapsed: number): void {
   context.fillStyle = '#211226';
   context.fillRect(0, 0, WIDTH, HEIGHT);
   context.fillStyle = '#b96352';
   context.fillRect(0, 228, WIDTH, 132);
   context.fillStyle = '#5d3153';
   context.fillRect(0, 210, WIDTH, 18);
-  for (let index = 0; index < 3; index += 1) {
+  for (let index = 0; index < CABINET_LABELS.length; index += 1) {
     const x = 75 + index * 190;
-    pixelRect(context, x, 100, 112, 118, '#171b31');
-    pixelRect(context, x + 8, 111, 96, 68, index === 1 ? '#b1425d' : '#2f8c9e');
+    pixelRect(context, x, 100, CABINET_WIDTH, 118, '#171b31');
+    pixelRect(context, x + 8, 111, 96, 68, CABINET_SCREEN_COLORS[index] ?? '#2f8c9e');
     pixelRect(context, x + 15, 185, 82, 7, '#ffd05c');
-    context.fillStyle = '#f8d778';
-    context.font = 'bold 12px monospace';
-    context.fillText(index === 1 ? 'SNAKE.EXE' : 'MIDNIGHT', x + 14, 207);
+    drawCabinetLabel(context, CABINET_LABELS[index] ?? '', x);
   }
   for (let index = 0; index < 4; index += 1) drawFriend(context, 150 + index * 86, 186, FRIEND_COLORS[index]!, elapsed, index);
   context.strokeStyle = '#ffd66b';

@@ -224,13 +224,13 @@ function nearestOpaqueGap(name: string, all: readonly Part[], p: Part, face: num
 describe('task 1.1: back-facing face cull of the rescued-friends triangle reclaim', () => {
   const objects = declaredObjects()
 
-  it('budgets: 19,846 triangles (detail 19,206 + base 242 + friend figures 294 + tape beacon 8 + FOR J. case 96), 415 draw calls, 33 textures, texture memory under 8 MiB, 4 lights, strict runtime count 19,804', () => {
+  it('budgets: 19,878 triangles (detail 19,206 + base 242 + friend figures 294 + tape beacon 40 + FOR J. case 96), 415 draw calls, 33 textures, texture memory under 8 MiB, 4 lights, strict runtime count 19,836', () => {
     const report = sceneDetailReport()
     expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES) // 19,984 before friend-art-upgrade 1.1 (friends 3 x 40, task 2.1 of rescued-friends); 19,788 before friend-art-upgrade 2.1 (friends 3 x 98 now)
-    expect(report.totalTriangles).toBe(19846) // 19,750 before visual-camera-polish 3.1 part B (the FOR J. case), 19,970 before part A
+    expect(report.totalTriangles).toBe(19878) // 19,846 before intro-beacon-polish 2.1 (the beacon grew from 8 to 40 triangles), 19,750 before visual-camera-polish 3.1 part B (the FOR J. case)
     expect(report.totalTriangles).toBeLessThanOrEqual(20000)
     expect(report.totalTriangles).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
-    expect(20000 - report.totalTriangles).toBeGreaterThanOrEqual(150) // visual-camera-polish 3.1 part B: the FOR J. case used 96 of the 250 triangles part A freed, 154 are left
+    expect(20000 - report.totalTriangles).toBeGreaterThanOrEqual(120) // intro-beacon-polish 2.1: the new beacon used 32 of the 154 triangles that were left, 122 remain
     expect(report.totalTriangles).toBeLessThanOrEqual(19950) // the part B target: margin under the cap
     expect(report.detailTriangles).toBe(SCENE_DETAIL_TRIANGLES)
     expect(report.detailTriangles).toBe(19206) // 19,426 before visual-camera-polish 3.1 part A, 19,622 before friend-art-upgrade 1.1

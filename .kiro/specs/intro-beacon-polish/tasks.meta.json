@@ -1,0 +1,70 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Fix and fit cabinet labels in `src/ui/IntroSequence.tsx`": [
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173265739
+      },
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173270704
+      },
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173465473
+      }
+    ],
+    "2.1 Rebuild the beacon in `src/world/scene/tapeBeacon.ts`, `Props.tsx`, `budgetBaseline.ts`": [
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173265789
+      },
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173466325
+      },
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173906551
+      }
+    ],
+    "3. Final verification": [
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173265891
+      },
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173907152
+      },
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796174149142
+      }
+    ],
+    "1. Intro labels": [
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173465615
+      }
+    ],
+    "2. Soft beacon": [
+      {
+        "executionId": "b412a553-fed3-4cb2-82ec-f757a54469cb",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796173906613
+      }
+    ]
+  }
+}

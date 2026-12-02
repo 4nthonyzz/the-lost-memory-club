@@ -10,7 +10,7 @@ import { SECRET_BOX_ID } from '../../core/contracts'
 import { INTERACTABLE_DEFS, PICKUP_PLACEMENT, ROOM, colliderOf } from '../layout/roomLayout'
 import { filterVisibleInteractables } from '../logic/interactableVisibility'
 import { propPromptText } from '../logic/propState'
-import { FOR_J_CASE_DRAW_CALLS, FOR_J_CASE_TRIANGLES } from './budgetBaseline'
+import { BEACON_TRIANGLES, FOR_J_CASE_DRAW_CALLS, FOR_J_CASE_TRIANGLES } from './budgetBaseline'
 import { CAMERA_MIN_Y, isUndersideHidden } from './floorCull'
 import { M3_LIGHT_COUNT } from './Lighting'
 import {
@@ -180,8 +180,10 @@ describe('FOR J. case: parts, materials and exact cost', () => {
 
   it('replaces the old 2-triangle, 1-draw-call glow plane: +94 strict triangles, +6 draw calls over the old 409', () => {
     const OLD_TRIANGLES = GEOMETRY_TRIANGLES.plane
-    const OLD_STRICT = 19710
-    const OLD_COMPUTED = 19750
+    // intro-beacon-polish 2.1: the beacon grew from 8 to 40 triangles after these baselines were taken, so they are shifted by that difference.
+    const BEACON_GROWTH = BEACON_TRIANGLES - 8
+    const OLD_STRICT = 19710 + BEACON_GROWTH
+    const OLD_COMPUTED = 19750 + BEACON_GROWTH
     expect(OLD_TRIANGLES).toBe(2)
     const report = sceneDetailReport()
     expect(report.totalTriangles - OLD_COMPUTED).toBe(96)
@@ -504,14 +506,14 @@ describe('FOR J. case: the label art', () => {
 })
 
 describe('FOR J. case: budgets and wiring', () => {
-  it('keeps triangles at 19,846 (at most 20,000 and at most 19,950), draw calls at 415 (at most 425), 4 lights and 33 textures', () => {
+  it('keeps triangles at 19,878 (at most 20,000 and at most 19,950; 19,846 before the intro-beacon-polish 2.1 beacon), draw calls at 415 (at most 425), 4 lights and 33 textures', () => {
     const report = sceneDetailReport()
-    expect(report.totalTriangles).toBe(19846)
+    expect(report.totalTriangles).toBe(19878)
     expect(report.totalTriangles).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
     expect(report.totalTriangles).toBeLessThanOrEqual(19950)
     expect(report.totalDrawCalls).toBe(415)
     expect(report.totalDrawCalls).toBeLessThanOrEqual(425)
-    expect(strictWorldTriangleCount()).toBe(19804)
+    expect(strictWorldTriangleCount()).toBe(19836)
     expect(strictWorldTriangleCount()).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(report.textureCount).toBe(33)

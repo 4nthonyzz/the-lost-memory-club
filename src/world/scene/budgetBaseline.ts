@@ -7,6 +7,8 @@
  * visual-camera-polish 2.1 adds the active-tape beacon (8 triangles, 1 draw call): 19,970 computed, 19,930 strict, 409 draw calls.
  * visual-camera-polish 3.1 part A removes 110 more invisible faces (220 triangles): 19,750 computed, 19,710 strict, still 409 draw calls.
  * visual-camera-polish 3.1 part B adds the FOR J. evidence case (96 triangles, 6 draw calls): 19,846 computed, 19,804 strict, 415 draw calls.
+ * intro-beacon-polish 2.1 replaces the beacon tube (8 triangles) by a merged glow pool and haze shaft (40 triangles, still 1 draw call):
+ * 19,878 computed, 19,836 strict, 415 draw calls.
  */
 
 /** Faces removed by friend-art-upgrade 1.1: undersides at or below the lowest camera height, faces enclosed in an opaque part and floor-flush skirting bottoms. */
@@ -44,10 +46,10 @@ export const SCENE_TRIANGLES = SCENE_DETAIL_TRIANGLES + SCENE_BASE_TRIANGLES
 export const FRIEND_TRIANGLES = 294
 export const FRIEND_DRAW_CALLS = 6
 /**
- * The active-tape beacon (visual-camera-polish 2.1): one open square tube (the shared `collar`, 8 triangles) in one draw call, only one
- * shown at a time. No hidden faces had to be reclaimed: 19,962 + 8 = 19,970 computed triangles, 408 + 1 = 409 draw calls.
+ * The active-tape beacon (intro-beacon-polish 2.1): one merged geometry, a 16-triangle glow pool fan plus a 24-triangle open haze shaft, in one
+ * draw call, only one shown at a time. It was an 8-triangle tube (visual-camera-polish 2.1): 19,846 + 32 = 19,878 computed triangles, draw calls unchanged at 415.
  */
-export const BEACON_TRIANGLES = 8
+export const BEACON_TRIANGLES = 40
 export const BEACON_DRAW_CALLS = 1
 /**
  * The FOR J. evidence case (visual-camera-polish 3.1 part B), counted in its worst case (visible) like the friends and the beacon. It replaces the

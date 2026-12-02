@@ -274,7 +274,7 @@ describe('friend-art-upgrade 3.1: Rescued_Badge on the frozen frame', () => {
     expect(clears(maze) - base).toBe(3);
   });
 
-  it('adds no texture and keeps the memory budget: 33 textures, 8,208,061 bytes, 4 lights, 19,846 triangles, 415 draw calls', () => {
+  it('adds no texture and keeps the memory budget: 33 textures, 8,208,061 bytes, 4 lights, 19,878 triangles, 415 draw calls', () => {
     expect(TEXTURE_IDS).toHaveLength(33);
     expect(totalTextureMemoryBytes()).toBe(8208061);
     expect(totalTextureMemoryBytes()).toBeLessThanOrEqual(8 * 1024 * 1024);
@@ -305,7 +305,7 @@ describe('wiring and budgets', () => {
     expect(cabinetSource).not.toMatch(/<(pointLight|spotLight|mesh)\b|CanvasTexture|TextureLoader|setTimeout|setInterval|Math\.random|localStorage/);
   });
 
-  it('keeps 19,846 triangles (19,750 before visual-camera-polish 3.1 part B, 19,970 before part A, 19,962 before the active-tape beacon, 19,984 before friend-art-upgrade 1.1 and 2.1), 415 draw calls, 4 lights, 33 textures and 7.828 MiB', () => {
+  it('keeps 19,878 triangles (19,846 before intro-beacon-polish 2.1, 19,750 before visual-camera-polish 3.1 part B, 19,970 before part A, 19,962 before the active-tape beacon, 19,984 before friend-art-upgrade 1.1 and 2.1), 415 draw calls, 4 lights, 33 textures and 7.828 MiB', () => {
     const report = sceneDetailReport();
     expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES);
     expect(strictWorldTriangleCount()).toBe(STRICT_RUNTIME_TRIANGLES);

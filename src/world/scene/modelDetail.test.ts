@@ -233,7 +233,7 @@ describe('scene detail budget', () => {
     // 19,948 was the strict count with the 2-triangle glow plane; the case (glow rim included) is in the report total now, so those 2 are not added twice.
     expect(strictWorldTriangleCount()).toBe(19948 - 2 + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(strictWorldTriangleCount()).toBe(STRICT_RUNTIME_TRIANGLES) // 19,944 before friend-art-upgrade 1.1, 19,824 before task 2.1 of rescued-friends
-    expect(STRICT_RUNTIME_TRIANGLES).toBe(19804) // 19,710 before visual-camera-polish 3.1 part B (+94 net: case 96 minus the old glow plane 2), 19,930 before part A (-220), 19,922 before the active-tape beacon (2.1)
+    expect(STRICT_RUNTIME_TRIANGLES).toBe(19836) // 19,804 before intro-beacon-polish 2.1 (the beacon grew by 32), 19,710 before visual-camera-polish 3.1 part B (+94 net: case 96 minus the old glow plane 2), 19,930 before part A (-220), 19,922 before the active-tape beacon (2.1)
     expect(strictWorldTriangleCount()).toBe(sceneDetailReport().totalTriangles - 42) // total minus the removed JSX decor (54) plus one physical tape (12)
     expect(strictWorldTriangleCount()).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
   })

@@ -1,25 +1,29 @@
 // @vitest-environment node
 /**
- * visual-camera-polish 2.1: the active-tape beacon. Pure placement, pulse, wiring and budget checks (no WebGL).
- * Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7.
+ * intro-beacon-polish 2.1: the soft active-tape beacon (glow pool + haze shaft, one merged vertex-coloured geometry, one private additive
+ * material). Pure geometry, placement, clearance, material, wiring and budget checks (no WebGL).
+ * Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.4, 3.5.
  */
 import { describe, expect, it } from 'vitest'
+import { AdditiveBlending, DoubleSide } from 'three'
 import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID, type WorldTapeId } from '../../core/contracts'
-import { INTERACTABLE_DEFS, PICKUP_PLACEMENT, ROOM } from '../layout/roomLayout'
+import { INTERACTABLE_DEFS, PICKUP_PLACEMENT, ROOM, TAPE_RENDER_HEIGHT } from '../layout/roomLayout'
 import { shelfPlankLevels } from '../layout/shelfPlanks'
-import { BEACON_DRAW_CALLS, BEACON_TRIANGLES as BASELINE_BEACON_TRIANGLES, COMPUTED_DRAW_CALLS, COMPUTED_TRIANGLES } from './budgetBaseline'
+import { BEACON_DRAW_CALLS, BEACON_TRIANGLES as BASELINE_BEACON_TRIANGLES, COMPUTED_DRAW_CALLS, COMPUTED_TRIANGLES, STRICT_RUNTIME_TRIANGLES } from './budgetBaseline'
 import { M3_LIGHT_COUNT } from './Lighting'
-import { GEOMETRY_TRIANGLES, SCENE_TRIANGLE_BUDGET, sceneDetailReport } from './modelDetail'
+import { SCENE_TRIANGLE_BUDGET, sceneDetailReport, strictWorldTriangleCount } from './modelDetail'
 import { TEXTURE_IDS, totalTextureMemoryBytes } from './proceduralTextures'
-import { materials } from './sharedResources'
+import { orientedHalfExtents, shelfContents } from './shelfModel'
 import {
-  BEACON_HEIGHT,
-  BEACON_PULSE_MIN,
+  BEACON_INTENSITY_MIN,
+  BEACON_POOL_LIFT,
+  BEACON_SHAFT_HEIGHT,
   BEACON_TRIANGLES,
-  BEACON_WIDTH,
+  beaconIntensity,
   beaconPlacement,
-  beaconPulseScale,
   beaconTargetId,
+  buildBeaconGeometry,
+  createBeaconMaterial,
 } from './tapeBeacon'
 import beaconSource from './tapeBeacon.ts?raw'
 import layoutSource from '../layout/roomLayout.ts?raw'
@@ -32,7 +36,13 @@ const TIMES = [0, 150, 471, 1000, 2718, 98765]
 /** The TapeBeacon component source, from its declaration to the next component. */
 const beaconComponent = propsSource.slice(propsSource.indexOf('function TapeBeacon'), propsSource.indexOf('Task 41.3'))
 
-describe('beaconTargetId (renders for the active tape only)', () => {
+const vertex = (data: ReturnType<typeof buildBeaconGeometry>, i: number) => ({
+  p: [data.positions[i * 3], data.positions[i * 3 + 1], data.positions[i * 3 + 2]] as const,
+  c: [data.colors[i * 3], data.colors[i * 3 + 1], data.colors[i * 3 + 2]] as const,
+})
+const lum = (c: readonly number[]) => c[0] + c[1] + c[2]
+
+describe('beaconTargetId (renders for the active, uncollected tape only)', () => {
   it('returns the active tape while it is available', () => {
     expect(beaconTargetId(FIRST_TAPE_ID, [FIRST_TAPE_ID])).toBe(FIRST_TAPE_ID)
     expect(beaconTargetId(SECOND_TAPE_ID, [SECOND_TAPE_ID])).toBe(SECOND_TAPE_ID)
@@ -43,110 +53,222 @@ describe('beaconTargetId (renders for the active tape only)', () => {
     expect(beaconTargetId(undefined, [FIRST_TAPE_ID])).toBeNull()
   })
 
-  it('returns null when the tape is hidden (not available), so the beam never points at it', () => {
+  it('returns null once the tape is collected (no longer available)', () => {
     expect(beaconTargetId(SECOND_TAPE_ID, [FIRST_TAPE_ID])).toBeNull()
     expect(beaconTargetId(FIRST_TAPE_ID, [])).toBeNull()
   })
+
+  it('TapeBeacon renders nothing when the id or its geometry is null', () => {
+    expect(beaconComponent).toContain('if (placement === null || geometry === null) return null')
+  })
 })
 
-describe('placement', () => {
-  it.each(TAPES)('%s: the beam rises from just above the tape, 0.6 to 1.0 m tall', (id) => {
+describe('geometry (pure builder)', () => {
+  it.each(TAPES)('%s: pool rim and shaft top ring are exactly (0,0,0); the pool centre and shaft base are non-zero and warm', (id) => {
+    const data = buildBeaconGeometry(beaconPlacement(id).spec)
+    for (let i = 1; i <= data.poolRimCount; i++) expect(vertex(data, i).c).toEqual([0, 0, 0])
+    const vertexCount = data.positions.length / 3
+    for (let i = data.shaftTopStart; i < vertexCount; i++) expect(vertex(data, i).c).toEqual([0, 0, 0])
+    for (const i of [0, data.shaftBaseStart]) {
+      const c = vertex(data, i).c
+      expect(lum(c)).toBeGreaterThan(0)
+      expect(c[0]).toBeGreaterThanOrEqual(c[1]) // warm: red >= green >= blue
+      expect(c[1]).toBeGreaterThanOrEqual(c[2])
+      expect(c[0]).toBeGreaterThan(c[2])
+    }
+  })
+
+  it.each(TAPES)('%s: colour never rises with distance from the pool centre or with height up the shaft', (id) => {
+    const spec = beaconPlacement(id).spec
+    const data = buildBeaconGeometry(spec)
+    const pool = Array.from({ length: data.poolRimCount + 1 }, (_, i) => vertex(data, i))
+    const dist = (v: (typeof pool)[number]) => Math.hypot(v.p[0] / spec.poolRadiusX, v.p[2] / spec.poolRadiusZ)
+    const byDist = [...pool].sort((a, b) => dist(a) - dist(b))
+    for (let i = 1; i < byDist.length; i++) expect(lum(byDist[i].c)).toBeLessThanOrEqual(lum(byDist[i - 1].c) + 1e-9)
+    expect(lum(byDist[0].c)).toBeGreaterThan(lum(byDist[byDist.length - 1].c))
+    const vertexCount = data.positions.length / 3
+    const shaft = Array.from({ length: vertexCount - data.shaftBaseStart }, (_, i) => vertex(data, data.shaftBaseStart + i))
+    const byY = [...shaft].sort((a, b) => a.p[1] - b.p[1])
+    for (let i = 1; i < byY.length; i++) expect(lum(byY[i].c)).toBeLessThanOrEqual(lum(byY[i - 1].c) + 1e-9)
+    expect(lum(byY[0].c)).toBeGreaterThan(0)
+  })
+
+  it.each(TAPES)('%s: the shaft top is 0.28 to 0.35 m above the tape top; the shaft is wider at the base; the pool sits 1 to 2 mm above the surface', (id) => {
+    const spec = beaconPlacement(id).spec
+    const data = buildBeaconGeometry(spec)
+    const vertexCount = data.positions.length / 3
+    const topY = Math.max(...Array.from({ length: vertexCount }, (_, i) => vertex(data, i).p[1]))
+    const above = topY - TAPE_RENDER_HEIGHT
+    expect(above).toBeGreaterThanOrEqual(0.28)
+    expect(above).toBeLessThanOrEqual(0.35)
+    expect(above).toBeCloseTo(BEACON_SHAFT_HEIGHT, 6) // float32 positions
+    for (let i = data.shaftTopStart; i < vertexCount; i++) expect(vertex(data, i).p[1]).toBeCloseTo(topY, 6)
+    expect(spec.shaftBaseRadius).toBeGreaterThan(spec.shaftTopRadius)
+    for (let i = 0; i <= data.poolRimCount; i++) {
+      expect(vertex(data, i).p[1]).toBeGreaterThanOrEqual(0.001)
+      expect(vertex(data, i).p[1]).toBeLessThanOrEqual(0.002)
+    }
+    expect(BEACON_POOL_LIFT).toBeGreaterThanOrEqual(0.001)
+  })
+
+  it('is low-poly and merged: 16 pool + 24 shaft triangles, valid indices, every vertex used', () => {
+    const data = buildBeaconGeometry(beaconPlacement(FIRST_TAPE_ID).spec)
+    expect(data.indices.length / 3).toBe(40)
+    expect(BEACON_TRIANGLES).toBe(40)
+    const vertexCount = data.positions.length / 3
+    expect(vertexCount).toBe(1 + 16 + 24)
+    expect(new Set(data.indices).size).toBe(vertexCount)
+    for (const i of data.indices) expect(i).toBeLessThan(vertexCount)
+    expect(data.colors.length).toBe(data.positions.length)
+  })
+})
+
+describe('placement and clearance (per tape)', () => {
+  /** World AABB of the whole beacon geometry for a tape. */
+  const bounds = (id: WorldTapeId) => {
+    const pl = beaconPlacement(id)
+    const data = buildBeaconGeometry(pl.spec)
+    const b = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity }
+    for (let i = 0; i < data.positions.length / 3; i++) {
+      const [x, y, z] = vertex(data, i).p
+      b.minX = Math.min(b.minX, pl.base[0] + x)
+      b.maxX = Math.max(b.maxX, pl.base[0] + x)
+      b.minY = Math.min(b.minY, pl.base[1] + y)
+      b.maxY = Math.max(b.maxY, pl.base[1] + y)
+      b.minZ = Math.min(b.minZ, pl.base[2] + z)
+      b.maxZ = Math.max(b.maxZ, pl.base[2] + z)
+    }
+    return b
+  }
+  const overlaps = (a: ReturnType<typeof bounds>, o: ReturnType<typeof bounds>) =>
+    a.minX < o.maxX && a.maxX > o.minX && a.minY < o.maxY && a.maxY > o.minY && a.minZ < o.maxZ && a.maxZ > o.minZ
+
+  it.each(TAPES)('%s: stands on the tape centre, on the tape surface, inside the footprint of that surface', (id) => {
     const pl = PICKUP_PLACEMENT[id]
     const b = beaconPlacement(id)
-    expect(b.base[1]).toBeGreaterThan(pl.topY)
-    expect(b.base[1] - pl.topY).toBeLessThanOrEqual(0.05)
-    expect(b.height).toBeGreaterThanOrEqual(0.6)
-    expect(b.height).toBeLessThanOrEqual(1.0)
-    expect(b.height).toBe(BEACON_HEIGHT)
-    expect(b.width).toBe(BEACON_WIDTH)
-    // Same z as the tape centre.
-    expect(b.base[2]).toBeCloseTo((pl.box.minZ + pl.box.maxZ) / 2, 9)
-  })
-
-  it('tape-003 stands directly above the tape on filing-cabinet-b', () => {
-    const pl = PICKUP_PLACEMENT[THIRD_TAPE_ID]
-    const b = beaconPlacement(THIRD_TAPE_ID)
-    expect(b.inFrontOfShelf).toBe(false)
     expect(b.base[0]).toBeCloseTo((pl.box.minX + pl.box.maxX) / 2, 9)
-    expect(b.base[0] - b.width / 2).toBeGreaterThanOrEqual(pl.box.minX)
-    expect(b.base[0] + b.width / 2).toBeLessThanOrEqual(pl.box.maxX)
+    expect(b.base[2]).toBeCloseTo((pl.box.minZ + pl.box.maxZ) / 2, 9)
+    expect(b.base[1]).toBe(pl.bottomY)
+    const surface = ROOM.props.find((p) => p.id === pl.surfaceId)!
+    const w = bounds(id)
+    expect(w.minX).toBeGreaterThanOrEqual(surface.box.minX)
+    expect(w.maxX).toBeLessThanOrEqual(surface.box.maxX)
+    expect(w.minZ).toBeGreaterThanOrEqual(surface.box.minZ)
+    expect(w.maxZ).toBeLessThanOrEqual(surface.box.maxZ)
   })
 
-  it.each([FIRST_TAPE_ID, SECOND_TAPE_ID] as const)('%s: the plank above is too close for a full beam, so it stands in front of the shelf face', (id) => {
+  it.each([FIRST_TAPE_ID, SECOND_TAPE_ID] as const)('%s: the shaft stays inside the bookcase bay, under the plank above, and touches no book or other pickup', (id) => {
     const pl = PICKUP_PLACEMENT[id]
     const shelf = ROOM.props.find((p) => p.id === pl.surfaceId)!
+    expect(beaconPlacement(id).inBay).toBe(true)
     const plank = shelfPlankLevels(shelf.height)[pl.level!]
-    // Room between the tape top and the underside of the plank above: shorter than the beam.
-    expect(plank.ceil - pl.topY).toBeLessThan(BEACON_HEIGHT)
-    const b = beaconPlacement(id)
-    expect(b.inFrontOfShelf).toBe(true)
-    // The beam footprint lies fully outside the bookcase footprint, on the room side (+x), so it cannot pass through any plank, book or cornice.
-    expect(b.base[0] - b.width / 2).toBeGreaterThanOrEqual(shelf.box.maxX)
+    const w = bounds(id)
+    // Clearance to the underside of the plank above: at least 0.1 m.
+    expect(plank.ceil - w.maxY).toBeGreaterThanOrEqual(0.1)
+    // Books and slipcases of this bookcase (the real, seeded contents).
+    for (const book of shelfContents(shelf.id, shelf.box, shelf.height).instances) {
+      const h = orientedHalfExtents(book.size, book.rot)
+      const bb = {
+        minX: book.pos[0] - h[0], maxX: book.pos[0] + h[0], minY: book.pos[1] - h[1], maxY: book.pos[1] + h[1], minZ: book.pos[2] - h[2], maxZ: book.pos[2] + h[2],
+      }
+      expect(overlaps(w, bb), `${id} beacon intersects a ${book.group} book at ${book.pos.map((n) => n.toFixed(3)).join(',')}`).toBe(false)
+    }
+    // Other pickups on the same surface.
+    for (const other of Object.values(PICKUP_PLACEMENT)) {
+      if (other.id === id) continue
+      const ob = { minX: other.box.minX, maxX: other.box.maxX, minY: other.bottomY, maxY: other.topY, minZ: other.box.minZ, maxZ: other.box.maxZ }
+      expect(overlaps(w, ob), `${id} beacon intersects ${other.id}`).toBe(false)
+    }
   })
 
-  it.each(TAPES)('%s: the beam volume intersects no solid prop, wall or the ceiling', (id) => {
-    const b = beaconPlacement(id)
-    const x0 = b.base[0] - b.width / 2
-    const x1 = b.base[0] + b.width / 2
-    const z0 = b.base[2] - b.width / 2
-    const z1 = b.base[2] + b.width / 2
-    const y0 = b.base[1]
-    const y1 = b.base[1] + b.height
-    expect(y1).toBeLessThan(ROOM.height)
+  it('tape-003 stands directly above the tape on filing-cabinet-b with open air above and no neighbour touched', () => {
+    const id = THIRD_TAPE_ID
+    expect(beaconPlacement(id).inBay).toBe(false)
+    const w = bounds(id)
+    expect(w.maxY).toBeLessThan(ROOM.height)
     for (const p of ROOM.props) {
-      if (p.kind === 'tape') continue
-      const py0 = p.elevation ?? 0
-      const py1 = py0 + p.height
-      const overlaps = x0 < p.box.maxX && x1 > p.box.minX && z0 < p.box.maxZ && z1 > p.box.minZ && y0 < py1 && y1 > py0
-      expect(overlaps, `${id} beam intersects ${p.id}`).toBe(false)
+      if (p.kind === 'tape' || p.id === 'filing-cabinet-b') continue
+      const o = { minX: p.box.minX, maxX: p.box.maxX, minY: p.elevation ?? 0, maxY: (p.elevation ?? 0) + p.height, minZ: p.box.minZ, maxZ: p.box.maxZ }
+      expect(overlaps(w, o), `${id} beacon intersects ${p.id}`).toBe(false)
     }
-    for (const w of ROOM.walls) {
-      expect(x0 < w.maxX && x1 > w.minX && z0 < w.maxZ && z1 > w.minZ, `${id} beam intersects a wall`).toBe(false)
+    for (const wall of ROOM.walls) {
+      expect(w.minX < wall.maxX && w.maxX > wall.minX && w.minZ < wall.maxZ && w.maxZ > wall.minZ, 'beacon intersects a wall').toBe(false)
+    }
+    for (const other of Object.values(PICKUP_PLACEMENT)) {
+      if (other.id === id) continue
+      const ob = { minX: other.box.minX, maxX: other.box.maxX, minY: other.bottomY, maxY: other.topY, minZ: other.box.minZ, maxZ: other.box.maxZ }
+      expect(overlaps(w, ob), `${id} beacon intersects ${other.id}`).toBe(false)
     }
   })
 })
 
-describe('pulse', () => {
-  it('is steady at scale 1 under reduced motion at every time', () => {
-    for (const t of TIMES) expect(beaconPulseScale(t, true)).toBe(1)
+describe('material', () => {
+  it('is additive, transparent, depthWrite false, vertexColors true, with no map', () => {
+    const m = createBeaconMaterial()
+    expect(m.type).toBe('MeshBasicMaterial')
+    expect(m.blending).toBe(AdditiveBlending)
+    expect(m.transparent).toBe(true)
+    expect(m.depthWrite).toBe(false)
+    expect(m.vertexColors).toBe(true)
+    expect(m.map).toBeNull()
+    expect(m.side).toBe(DoubleSide)
+    m.dispose()
   })
 
-  it('breathes between the minimum and 1 otherwise', () => {
-    const values = TIMES.map((t) => beaconPulseScale(t, false))
+  it('each call returns a new private instance; the component memoizes it once and disposes it on unmount', () => {
+    const a = createBeaconMaterial()
+    const b = createBeaconMaterial()
+    expect(a).not.toBe(b)
+    a.dispose()
+    b.dispose()
+    expect(beaconComponent).toContain('useMemo(() => createBeaconMaterial(), [])')
+    expect(beaconComponent).toContain('material.dispose()')
+    expect(beaconComponent).toContain('geometry?.dispose()')
+  })
+
+  it('the geometry is built in a memo (once per tape), never inside the frame loop', () => {
+    expect(beaconComponent).toMatch(/useMemo\(\(\) => \{[\s\S]*buildBeaconGeometry\(placement\.spec\)/)
+    const frame = beaconComponent.slice(beaconComponent.indexOf('useFrame'), beaconComponent.indexOf('if (placement === null'))
+    expect(frame).not.toContain('buildBeaconGeometry')
+  })
+
+  it('does not share or touch the shared lampConeTable material or the collar geometry', () => {
+    for (const src of [beaconSource, beaconComponent]) {
+      expect(src).not.toMatch(/lampConeTable|geometries\.collar|materials\./)
+    }
+  })
+})
+
+describe('breathing', () => {
+  it('is steady under reduced motion at every time, and low', () => {
+    const steady = beaconIntensity(0, true)
+    for (const t of TIMES) expect(beaconIntensity(t, true)).toBe(steady)
+    expect(steady).toBeLessThan(1)
+    expect(steady).toBeGreaterThan(0)
+  })
+
+  it('breathes within [0.5, 1] otherwise', () => {
+    const values = TIMES.map((t) => beaconIntensity(t, false))
     for (const v of values) {
-      expect(v).toBeGreaterThanOrEqual(BEACON_PULSE_MIN - 1e-9)
+      expect(v).toBeGreaterThanOrEqual(BEACON_INTENSITY_MIN - 1e-9)
       expect(v).toBeLessThanOrEqual(1 + 1e-9)
     }
     expect(new Set(values.map((v) => v.toFixed(4))).size).toBeGreaterThan(1)
   })
 
-  it('TapeBeacon reads useReducedMotion, pulses by group scale only and allocates nothing per frame', () => {
+  it('TapeBeacon reads useReducedMotion and sets the private material colour per frame without allocating', () => {
     expect(beaconComponent).toContain('useReducedMotion()')
-    expect(beaconComponent).toContain('beaconPulseScale(performance.now(), reduced)')
-    expect(beaconComponent).toContain('scale.setScalar(')
-    const frame = beaconComponent.slice(beaconComponent.indexOf('useFrame'), beaconComponent.indexOf('if (placement === null)'))
+    expect(beaconComponent).toContain('material.color.setScalar(beaconIntensity(performance.now(), reduced))')
+    const frame = beaconComponent.slice(beaconComponent.indexOf('useFrame'), beaconComponent.indexOf('if (placement === null'))
     expect(frame).not.toMatch(/new\s+\w+|\[.*\]|\{.*:/s)
   })
 })
 
-describe('reuse, no new lights or textures', () => {
-  it('reuses the shared lampConeTable material (additive, transparent, no depth write) and the shared collar geometry', () => {
-    expect(beaconComponent).toContain('materials.lampConeTable')
-    expect(beaconComponent).toContain('geometries.collar')
-    const m = materials.lampConeTable
-    expect(m.transparent).toBe(true)
-    expect(m.blending).toBe(2) // AdditiveBlending
-    expect(m.depthWrite).toBe(false)
-  })
-
-  it('never writes the shared material (the pulse is scale only)', () => {
-    expect(beaconComponent).not.toMatch(/opacity|\.color|material\.|new Mesh\w*Material|meshBasicMaterial/i)
-  })
-
-  it('adds no light, texture or material in the beacon code', () => {
+describe('no new lights or textures', () => {
+  it('adds no light, texture or map in the beacon code', () => {
     for (const src of [beaconSource, beaconComponent]) {
       expect(src).not.toMatch(/pointLight|spotLight|directionalLight|ambientLight|hemisphereLight/)
-      expect(src).not.toMatch(/CanvasTexture|TextureLoader|new\s+\w*Texture|\.clone\(\)|new\s+Mesh\w*Material/)
+      expect(src).not.toMatch(/CanvasTexture|TextureLoader|new\s+\w*Texture|\.clone\(\)|map:|\.map\s*=/)
     }
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(TEXTURE_IDS).toHaveLength(33)
@@ -164,27 +286,30 @@ describe('not targetable, not a collider, not an occluder', () => {
     expect(beaconSource).not.toMatch(/import[^;]*(COLLIDERS|INTERACTABLE_DEFS|colliderOf)/)
   })
 
-  it('is a transparent, depth-write-free draw (never writes depth, so it cannot occlude anything)', () => {
-    expect(materials.lampConeTable.depthWrite).toBe(false)
+  it('never writes depth (transparent, depthWrite false), so it cannot occlude anything', () => {
+    const m = createBeaconMaterial()
+    expect(m.depthWrite).toBe(false)
+    m.dispose()
   })
 })
 
 describe('budget', () => {
-  it('costs one 8-triangle tube and one draw call, counted in the report', () => {
-    expect(BEACON_TRIANGLES).toBe(GEOMETRY_TRIANGLES.collar)
-    expect(BEACON_TRIANGLES).toBe(8)
+  it('costs 40 triangles in one merged draw call, counted in the report', () => {
     expect(BASELINE_BEACON_TRIANGLES).toBe(BEACON_TRIANGLES)
+    expect(BEACON_TRIANGLES).toBe(40)
     expect(BEACON_DRAW_CALLS).toBe(1)
     const report = sceneDetailReport()
-    expect(report.beaconTriangles).toBe(8)
+    expect(report.beaconTriangles).toBe(BEACON_TRIANGLES)
     expect(report.beaconDrawCalls).toBe(1)
   })
 
-  it('totals 19,846 triangles (at most 20,000; 19,750 before visual-camera-polish 3.1 part B, the FOR J. case, 19,970 before part A) and 415 draw calls (at most 425)', () => {
+  it('totals 19,878 triangles (at most 20,000; 19,846 with the old 8-triangle tube) and 415 draw calls (at most 425)', () => {
     const report = sceneDetailReport()
-    expect(report.totalTriangles).toBe(19846)
+    expect(report.totalTriangles).toBe(19878)
     expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES)
     expect(report.totalTriangles).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
+    expect(strictWorldTriangleCount()).toBe(19836)
+    expect(strictWorldTriangleCount()).toBe(STRICT_RUNTIME_TRIANGLES)
     expect(report.totalDrawCalls).toBe(415)
     expect(report.totalDrawCalls).toBe(COMPUTED_DRAW_CALLS)
     expect(report.totalDrawCalls).toBeLessThanOrEqual(425)

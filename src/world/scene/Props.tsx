@@ -1,12 +1,12 @@
-import { useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Group, Mesh, MeshStandardMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, type Group, type Mesh, type MeshStandardMaterial } from 'three'
 import { TOKEN_EMISSIVE_BASE, tapePulseScale, tokenEmissiveIntensity, tokenPulseScale, tokenSpinDelta } from './pickupPulse'
 import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID, type WorldTapeId } from '../../core/contracts'
 import { AssetModel } from '../assets/AssetModel'
 import { ROOM, type PropDef } from '../layout/roomLayout'
 import { pickupRenderPosition, tapeRenderScale } from './pickupRender'
-import { beaconPlacement, beaconPulseScale, beaconTargetId } from './tapeBeacon'
+import { beaconIntensity, beaconPlacement, beaconTargetId, buildBeaconGeometry, createBeaconMaterial } from './tapeBeacon'
 import { visibleWorldTokenIds } from '../logic/interactableVisibility'
 import type { Aabb, Facing, RescuedFriends } from '../worldTypes'
 import { FriendFigures } from './FriendFigures'
@@ -263,30 +263,35 @@ function WorldTapes({ available }: { available: readonly string[] }) {
   })}</group>
 }
 /**
- * visual-camera-polish 2.1: a faint vertical light beam above the active tape. One shared `collar` tube (8 triangles, one draw call)
- * in the shared additive `lampConeTable` material (its coneFalloff map, already loaded, fades the beam out toward the top once the
- * tube is flipped). The pulse scales the group only, so the shared material is never mutated; reduced motion holds scale 1.
- * It is a plain decoration: no interactable, collider or raycast target, and it is not rendered once `id` is null.
+ * intro-beacon-polish 2.1: a soft glow pool on the surface plus a tapered haze shaft above the active tape, merged into ONE vertex-coloured
+ * geometry (40 triangles, one draw call) with ONE private additive material (no map, no texture, no light). Every rim vertex is black, so no
+ * hard border shows. The geometry is built once per tape and the material once per mount (both memoized and disposed); the breathing sets the
+ * private material colour per frame without allocation, and reduced motion holds a steady low glow. It is a plain decoration: no
+ * interactable, collider or raycast target, and it is not rendered once `id` is null (no active tape, or the tape was collected).
  */
 function TapeBeacon({ id }: { id: WorldTapeId | null }) {
-  const groupRef = useRef<Group>(null)
   const reduced = useReducedMotion()
+  const material = useMemo(() => createBeaconMaterial(), [])
   const placement = useMemo(() => (id === null ? null : beaconPlacement(id)), [id])
+  const geometry = useMemo(() => {
+    if (placement === null) return null
+    const data = buildBeaconGeometry(placement.spec)
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(data.positions, 3))
+    g.setAttribute('color', new BufferAttribute(data.colors, 3))
+    g.setIndex(new BufferAttribute(data.indices, 1))
+    g.computeBoundingSphere()
+    return g
+  }, [placement])
+  useEffect(() => () => material.dispose(), [material])
+  useEffect(() => () => geometry?.dispose(), [geometry])
   useFrame(() => {
-    groupRef.current?.scale.setScalar(beaconPulseScale(performance.now(), reduced))
+    material.color.setScalar(beaconIntensity(performance.now(), reduced))
   })
-  if (placement === null) return null
+  if (placement === null || geometry === null) return null
   return (
-    <group ref={groupRef} position={[placement.base[0], placement.base[1], placement.base[2]]} name="tape-beacon">
-      <mesh
-        geometry={geometries.collar}
-        material={materials.lampConeTable}
-        position={[0, placement.height / 2, 0]}
-        rotation={[Math.PI, 0, 0]}
-        scale={[placement.width, placement.height, placement.width]}
-        renderOrder={2}
-        raycast={() => null}
-      />
+    <group position={[placement.base[0], placement.base[1], placement.base[2]]} name="tape-beacon">
+      <mesh geometry={geometry} material={material} renderOrder={2} raycast={() => null} />
     </group>
   )
 }
