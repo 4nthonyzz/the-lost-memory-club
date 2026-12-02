@@ -7,8 +7,10 @@
  * Layout stays the single source of truth: parts decorate footprints and anchors from
  * `roomLayout.ts`. They never create or change Colliders.
  */
+import { SECRET_BOX_ID } from '../../core/contracts'
 import { ROOM } from '../layout/roomLayout'
 import { FRIEND_FIGURE_DRAW_CALLS_ALL, FRIEND_FIGURE_TRIANGLES_ALL } from '../layout/friends'
+import { BEACON_DRAW_CALLS, BEACON_TRIANGLES } from './tapeBeacon'
 import type { Aabb, ArcadeGameKind } from '../worldTypes'
 import { facingFrame } from './assetPlacement'
 import {
@@ -18,6 +20,7 @@ import {
   CABINET_PLAIN_V,
   DESK_DETAIL_ASPECT,
   DESK_DETAIL_TILE_M,
+  FOR_J_LABEL_REGIONS,
   TEXTURE_IDS,
   VCR_TILE_ASPECT,
   detailUvRect,
@@ -120,12 +123,17 @@ export interface Part {
   hiddenFaces?: readonly number[]
   /** Hi-Fi table role (task 34.1): lets Props.tsx skip the additive glow disc when the glow texture is missing and tests find each piece. */
   hifiRole?: HifiRole
+  /** FOR J. evidence case role (visual-camera-polish 3.1 part B): lets Props.tsx animate the glow and tests find each piece. */
+  forJRole?: ForJRole
   /**
    * Per-instance colour (task 35.1): a hex colour multiplied with the (white) material of an instanced part. Parts of one group share a single
    * InstancedMesh and each instance gets its own colour (`setColorAt`), so a rack of LP sleeves is one draw call. Deterministic data, no randomness at render time.
    */
   colour?: string
 }
+
+/** Roles of the FOR J. evidence case parts: body, lid seam, lid, four corner straps, clasp plate and latch, the label and its glow rim. */
+export type ForJRole = 'body' | 'seam' | 'lid' | 'strap' | 'clasp' | 'latch' | 'label' | 'glow'
 
 /** Roles of the Hi-Fi console parts (tasks 34.1 and 35.1), so Props.tsx can skip glow discs without a glow texture and tests can find each piece. */
 export type HifiRole =
@@ -526,7 +534,9 @@ export function filingCabinetParts(box: Aabb, height: number, variant = 0, wallB
   // Task 34.1: with the back on a wall plane (z -4 for both north cabinets) the local back face of the body is never visible.
   // Task 1.1 (rescued-friends): the plinth back (2 cm in) and the top lip back (1 cm into the wall) are back-facing too. `box` is in world coordinates
   // when `frame` is omitted (reports and tests) and in the prop-local frame placed by `frame` when the renderer passes it; both give the same faces.
-  return cullBackFacing(cullFloorBottoms(wallBack ? cullLocalBack(parts, box.minZ) : parts), CAMERA_REACH, partGroupKey, frame)
+  // Task 3.1 part A (visual-camera-polish): the drawer parts, pulls, strips and the body stand at or below 1.31 m with undersides at or below 1.25 m,
+  // and the dark drawer faces lie inside their gap outlines, so those faces are never seen either.
+  return cullInvisibleFaces(cullBackFacing(cullFloorBottoms(wallBack ? cullLocalBack(parts, box.minZ) : parts), CAMERA_REACH, partGroupKey, frame), partGroupKey)
 }
 
 /**
@@ -721,15 +731,19 @@ export function cornerPostParts(): Part[] {
   const y1 = ROOM.height - CROWN_H
   const post = 0.1
   // Task 34.1: each post stands in a corner with two faces exactly on the wall planes; those faces point into the walls and are culled.
-  return cullWallFlush(
-    [
-      [r.minX + post / 2, r.minZ + post / 2],
-      [r.maxX - post / 2, r.minZ + post / 2],
-      [r.minX + post / 2, r.maxZ - post / 2],
-      [r.maxX - post / 2, r.maxZ - post / 2],
-    ].map(([x, z]) => bx('trim', [x, (y0 + y1) / 2, z], [post, y1 - y0, post])),
-    ROOM.walls,
-    ROOM.height,
+  // Task 3.1 part A (visual-camera-polish): each post starts at the skirting top (below 1.25 m), so its underside is never seen.
+  return cullInvisibleFaces(
+    cullWallFlush(
+      [
+        [r.minX + post / 2, r.minZ + post / 2],
+        [r.maxX - post / 2, r.minZ + post / 2],
+        [r.minX + post / 2, r.maxZ - post / 2],
+        [r.maxX - post / 2, r.maxZ - post / 2],
+      ].map(([x, z]) => bx('trim', [x, (y0 + y1) / 2, z], [post, y1 - y0, post])),
+      ROOM.walls,
+      ROOM.height,
+    ),
+    partGroupKey,
   )
 }
 
@@ -1259,7 +1273,8 @@ export function armchairParts(box: Aabb): Part[] {
     part('cylinderLow', 'armchairBody', [cx, 0.88, box.maxZ - 0.07], [0.1, w - 0.04, 0.1], [0, 0, HALF_PI]),
     bx('rugLight', [cx + 0.14, 0.5, cz + 0.02], [0.2, 0.16, 0.06], [-0.5, 0.2, 0.1]),
   )
-  return parts
+  // Task 3.1 part A (visual-camera-polish): every underside is below 1.25 m, and the seat cushion sits inside the seat body, so those faces are never seen.
+  return cullInvisibleFaces(parts, partGroupKey)
 }
 
 /** Top of the seat cushions, and the lean of the back cushions about the couch's length (x) axis. */
@@ -1359,7 +1374,8 @@ export function crateParts(box: Aabb, height: number): Part[] {
       parts.push(bx('crateSlat', [px, (height - 0.03) / 2, pz], [post, height - 0.03, post]))
     }
   }
-  return cullFloorBottoms(parts)
+  // Task 3.1 part A (visual-camera-polish): the crates are lower than 1.25 m, so every underside (slat rings, label panel, hand-holds) is never seen.
+  return cullInvisibleFaces(cullFloorBottoms(parts), partGroupKey)
 }
 
 /** Desk clutter heights in metres (task 22.2 part B). */
@@ -1439,6 +1455,91 @@ export function deskParts(box: Aabb, height: number): Part[] {
     deskTape([cx - 0.2, top + 0.045, cz + 0.05], [0.19, 0.03, 0.1]),
     bx('tapeLabel', [cx - 0.2, top + 0.0605, cz + 0.05], [0.1, 0.002, 0.06]),
   ]), partGroupKey)
+}
+
+// ---------------------------------------------------------------------------------------------
+// FOR J. evidence case (visual-camera-polish 3.1 part B)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Dimensions in metres of the FOR J. evidence case that stands on the reception desk top. Footprint 0.30 x 0.20 m, 0.116 m tall without the corner
+ * straps (0.118 with them). The label is 0.168 x 0.108 m (56 x 36 px of the cabinetAndManualDetail atlas at 3 mm per px).
+ */
+export const FOR_J_CASE = Object.freeze({
+  width: 0.3,
+  depth: 0.2,
+  bodyH: 0.068,
+  seamH: 0.008,
+  /** The seam band is wider than the body and the lid by this much on every side, so it reads as a dark gasket line. */
+  seamOutset: 0.002,
+  lidH: 0.04,
+  strapSize: 0.024,
+  strapH: 0.118,
+  /** Each corner strap sticks out of the two outer faces of its corner by this much. */
+  strapOutset: 0.003,
+  clasp: Object.freeze({ w: 0.036, h: 0.052, d: 0.008, y: 0.056, embed: 0.002 }),
+  latch: Object.freeze({ w: 0.02, h: 0.02, d: 0.01, y: 0.036 }),
+  labelW: 0.168,
+  labelD: 0.108,
+  labelH: 0.002,
+  /** The glow rim extends this far past the label on every side. */
+  glowMargin: 0.008,
+  /** The glow plane floats this far above the lid top, under the label. */
+  glowLift: 0.0005,
+})
+
+/**
+ * The FOR J. case (replaces the single flat `forJGlow` plane that hung in front of the desk lip). Cheap boxes only, drawn in six groups:
+ *  - `body` (woodDark, metric grain) and `lid` (wood, metric grain) with a dark `seam` band between them, a hair wider than both;
+ *  - four dark `strap`s on the vertical corner edges, the same `trim` material and cull set as the seam, so the five share one draw call;
+ *  - a brass `clasp` plate across the seam on the front (-z, the player side) and a brass `latch` tab below it, one draw call;
+ *  - the `label`: a 2 mm box on `cabinetPanel` whose top face shows the FOR J. window of cabinetAndManualDetail (rotated half a turn about y
+ *    so the text reads upright from the front, where the player stands); its flat edges sample the cream `plain` swatch;
+ *  - the `glow` rim: one 2-triangle plane in the shared `forJGlow` material under the label, slightly larger, so a thin cream rim frames it.
+ * The case rests on the desk top (bottom at the desk height) inside the desk Collider. Removed faces are only ones no camera can see: the bottoms
+ * (all at or below CAMERA_MIN_Y = 1.25), the body top and the lid bottom (both covered by the wider seam band), and the back of the clasp and latch
+ * (inside or flush with the case front). 96 triangles, 6 draw calls.
+ */
+export function forJCaseParts(): Part[] {
+  const desk = ROOM.props.find((p) => p.id === 'reception-desk')
+  const target = ROOM.props.find((p) => p.id === SECRET_BOX_ID)
+  if (!desk || !target) throw new Error('Missing desk or FOR J. prop')
+  const k = FOR_J_CASE
+  const TOP = 2
+  const BOTTOM = 3
+  const BACK = 4
+  const x = (target.box.minX + target.box.maxX) / 2
+  const y0 = desk.height
+  const front = desk.box.minZ - 0.01
+  const z = front + k.depth / 2
+  const bodyTop = y0 + k.bodyH
+  const lidBottom = bodyTop + k.seamH
+  const lidTop = lidBottom + k.lidH
+  const tag = (role: ForJRole, p: Part, hidden?: readonly number[]): Part => ({ ...p, forJRole: role, ...(hidden ? { hiddenFaces: hidden } : {}) })
+  const parts: Part[] = [
+    tag('body', wd('woodDark', [x, y0 + k.bodyH / 2, z], [k.width, k.bodyH, k.depth]), [TOP, BOTTOM]),
+    tag('seam', bx('trim', [x, bodyTop + k.seamH / 2, z], [k.width + 2 * k.seamOutset, k.seamH, k.depth + 2 * k.seamOutset]), [BOTTOM]),
+    tag('lid', wd('wood', [x, lidBottom + k.lidH / 2, z], [k.width, k.lidH, k.depth]), [BOTTOM]),
+  ]
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const px = x + sx * (k.width / 2 + k.strapOutset - k.strapSize / 2)
+      const pz = z + sz * (k.depth / 2 + k.strapOutset - k.strapSize / 2)
+      parts.push(tag('strap', bx('trim', [px, y0 + k.strapH / 2, pz], [k.strapSize, k.strapH, k.strapSize]), [BOTTOM]))
+    }
+  }
+  const cl = k.clasp
+  const la = k.latch
+  parts.push(
+    tag('clasp', bx('brass', [x, y0 + cl.y + cl.h / 2, front - cl.d / 2 + cl.embed], [cl.w, cl.h, cl.d]), [BOTTOM, BACK]),
+    tag('latch', bx('brass', [x, y0 + la.y + la.h / 2, front - la.d / 2], [la.w, la.h, la.d]), [BOTTOM, BACK]),
+    tag('label', {
+      ...bx('cabinetPanel', [x, lidTop + k.labelH / 2, z], [k.labelW, k.labelH, k.labelD], [0, Math.PI, 0]),
+      atlas: { rect: detailUvRect(FOR_J_LABEL_REGIONS.label), faces: [TOP], plain: detailUvRect(FOR_J_LABEL_REGIONS.plain) },
+    }, [BOTTOM]),
+    tag('glow', part('plane', 'forJGlow', [x, lidTop + k.glowLift, z], [k.labelW + 2 * k.glowMargin, k.labelD + 2 * k.glowMargin, 1], [-HALF_PI, 0, 0])),
+  )
+  return parts
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2077,6 +2178,12 @@ export interface SceneDetailReport {
   /** Worst case of the rescued-friend figures (task 2.1 of rescued-friends): all three shown. Included in the totals, not in `detailTriangles`. */
   friendTriangles: number
   friendDrawCalls: number
+  /** The active-tape beacon (visual-camera-polish 2.1): one tube is shown at a time, so the worst case is one. Included in the totals, not in `detailTriangles`. */
+  beaconTriangles: number
+  beaconDrawCalls: number
+  /** The FOR J. evidence case (visual-camera-polish 3.1 part B), counted in its worst case (visible). Included in the totals, not in `detailTriangles`. */
+  forJCaseTriangles: number
+  forJCaseDrawCalls: number
   totalTriangles: number
   totalDrawCalls: number
   /** VHS slipcase instances on the bookcases. */
@@ -2186,6 +2293,9 @@ export function sceneDetailReport(): SceneDetailReport {
   const tapeCount = all.filter((b) => b.kind === 'slipcase').length
   const bookCount = all.length - tapeCount
   const leaningCount = all.filter((b) => b.group === 'lean').length
+  const forJCase = forJCaseParts()
+  const forJCaseTriangles = countTriangles(forJCase)
+  const forJCaseDrawCalls = countDrawCalls(forJCase)
   return {
     objects,
     detailTriangles,
@@ -2193,8 +2303,12 @@ export function sceneDetailReport(): SceneDetailReport {
     baseDrawCalls: baseRoomDrawCalls(),
     friendTriangles: FRIEND_FIGURE_TRIANGLES_ALL,
     friendDrawCalls: FRIEND_FIGURE_DRAW_CALLS_ALL,
-    totalTriangles: detailTriangles + baseTriangles + FRIEND_FIGURE_TRIANGLES_ALL,
-    totalDrawCalls: baseRoomDrawCalls() + objects.reduce((n, o) => n + o.drawCalls, 0) + FRIEND_FIGURE_DRAW_CALLS_ALL,
+    beaconTriangles: BEACON_TRIANGLES,
+    beaconDrawCalls: BEACON_DRAW_CALLS,
+    forJCaseTriangles,
+    forJCaseDrawCalls,
+    totalTriangles: detailTriangles + baseTriangles + FRIEND_FIGURE_TRIANGLES_ALL + BEACON_TRIANGLES + forJCaseTriangles,
+    totalDrawCalls: baseRoomDrawCalls() + objects.reduce((n, o) => n + o.drawCalls, 0) + FRIEND_FIGURE_DRAW_CALLS_ALL + BEACON_DRAW_CALLS + forJCaseDrawCalls,
     tapeCount,
     bookCount,
     leaningCount,
@@ -2204,7 +2318,12 @@ export function sceneDetailReport(): SceneDetailReport {
 }
 
 export const PHYSICAL_TAPE_TRIANGLES = GEOMETRY_TRIANGLES.box
-export const PHYSICAL_FOR_J_BOX_TRIANGLES = GEOMETRY_TRIANGLES.plane
+/**
+ * Extra triangles of the physical FOR J. box on top of the report total. It was the single 2-triangle `forJGlow` plane, a JSX-only mesh the report
+ * did not count. Since visual-camera-polish 3.1 part B the evidence case (glow rim included) is part of the report total
+ * (`forJCaseTriangles`), so nothing is added here any more and the strict count does not count the case twice.
+ */
+export const PHYSICAL_FOR_J_BOX_TRIANGLES = 0
 /** The JSX world removes the old three-box tape stack, cable block and three arcade glow decals. */
 export const REMOVED_SECONDARY_DECOR_TRIANGLES = 3 * GEOMETRY_TRIANGLES.box + GEOMETRY_TRIANGLES.box + 3 * GEOMETRY_TRIANGLES.plane
 /** Strict runtime budget: declared legacy detail minus removed JSX decor plus visible physical tape/box meshes. */

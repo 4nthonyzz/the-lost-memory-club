@@ -1,6 +1,6 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
-import type { EndingId, StationId } from '../core/contracts';
+import type { EndingId, StationId, WorldTapeId } from '../core/contracts';
 import { createWorldAudio } from './audio/engineFactory';
 import { SILENT_TRACK, type WorldAudioEngine } from './audio/worldAudio';
 import { FrameSamplerHost } from './controller/useFrameSampler';
@@ -43,6 +43,8 @@ export interface WorldSceneProps {
   collectedWorldTokens?: readonly string[];
   availableWorldTapes?: readonly string[];
   availableWorldBox?: boolean;
+  /** The tape the beacon points at (first collectable tape in act order), or null for none. Derived by the App. Absent behaves as null. */
+  activeTapeId?: WorldTapeId | null;
   handAction?: HandAction;
   handNonce?: number;
   reducedDistortion?: boolean;
@@ -177,6 +179,7 @@ function WorldInteractive({
   collectedWorldTokens,
   availableWorldTapes,
   availableWorldBox,
+  activeTapeId,
   handAction,
   handNonce,
   reducedDistortion,
@@ -425,7 +428,7 @@ function WorldInteractive({
       <WorldCanvas frameloop={input.mode === 'inspecting' ? 'demand' : 'always'}>
         <Lighting memoryShifted={memoryShifted} lampsOn={countLampsOn(propState.lampOn, DESK_LAMPS.map((l) => l.id))} rescuedFriends={rescuedFriends} />
         <Room />
-        <Props lampOn={propState.lampOn} turntablePlaying={audioTrack.playing} turntableTrack={audioTrack.track} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} rescuedFriends={rescuedFriends} reducedDistortion={reducedDistortion} />
+        <Props lampOn={propState.lampOn} turntablePlaying={audioTrack.playing} turntableTrack={audioTrack.track} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} activeTapeId={activeTapeId ?? null} rescuedFriends={rescuedFriends} reducedDistortion={reducedDistortion} />
         <Stations />
         <Effects active={input.mode !== 'inspecting'} onAudioTick={onAudioTick} rescuedFriends={rescuedFriends} />
         <FrameSamplerHost />
@@ -484,7 +487,7 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, cabinetStatusLines, rescuedFriends, endingCinematic, onEndingCinematicDone, hudTopSlot, hudBottomSlot }: WorldSceneProps) {
+export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, activeTapeId, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, cabinetStatusLines, rescuedFriends, endingCinematic, onEndingCinematicDone, hudTopSlot, hudBottomSlot }: WorldSceneProps) {
   const [webgl] = useState(hasWebgl);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -495,7 +498,7 @@ export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, me
   if (!webgl || failed) return fallback;
   return (
     <WorldErrorBoundary fallback={fallback}>
-      <WorldInteractive onInspect={onInspect} onArcadeInspect={onArcadeInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} rescuedFriends={rescuedFriends} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} onFail={fail} getAudio={getAudio} />
+      <WorldInteractive onInspect={onInspect} onArcadeInspect={onArcadeInspect} onWorldPropInteract={onWorldPropInteract} memoryShifted={memoryShifted} inputEnabled={inputEnabled} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} activeTapeId={activeTapeId} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={hudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} rescuedFriends={rescuedFriends} endingCinematic={endingCinematic} onEndingCinematicDone={onEndingCinematicDone} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} onFail={fail} getAudio={getAudio} />
     </WorldErrorBoundary>
   );
 }

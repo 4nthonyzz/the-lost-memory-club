@@ -32,6 +32,8 @@ export const KEY_LOOK_DEG_PER_SEC = 90;
 export const MOUSE_SENSITIVITY = 0.0022;
 /** Mouse deltas with a magnitude above this many pixels are ignored. */
 export const MOUSE_DELTA_MAX = 500;
+/** Per-event cap on raw movementX/movementY, in pixels. Absorbs device reconnect and wake spikes. */
+export const MAX_LOOK_DELTA_PX = 120;
 /** Maximum frame time used for movement, in seconds. */
 export const DT_MAX = 0.1;
 /** Maximum distance per collision substep, in world units. */

@@ -258,9 +258,11 @@ export function enclosedFaces(p: Part, others: readonly Part[]): number[] {
 }
 
 /** Faces of `p` that no camera can see, other than the side faces handled by `backFacingFaces`: undersides above the floor and enclosed faces. Not counting removed faces. */
-export function invisibleFaces(p: Part, others: readonly Part[]): number[] {
+export function invisibleFaces(p: Part, others: readonly Part[], undersidesOnly = false): number[] {
   const have = new Set(removedFaces(p))
-  const enclosed = new Set(enclosedFaces(p, others))
+  // `undersidesOnly` skips the enclosed faces: for tall occluders (shelf panels) the camera could stand inside the box if colliders were ignored,
+  // and from inside a box its own faces are back-facing, so the proof by enclosure would not hold without the colliders.
+  const enclosed = new Set(undersidesOnly ? [] : enclosedFaces(p, others))
   return [0, 1, 2, 3, 4, 5].filter((f) => !have.has(f) && (isUndersideHidden(p, f) || enclosed.has(f)))
 }
 
@@ -269,7 +271,7 @@ export function invisibleFaces(p: Part, others: readonly Part[]): number[] {
  * group: like `cullBackFacing`, a face is removed only when it is removable on every part of the group (`keyOf`), so every part of the group ends
  * up with the same removed set.
  */
-export function cullInvisibleFaces(parts: readonly Part[], keyOf: (p: Part) => string): Part[] {
+export function cullInvisibleFaces(parts: readonly Part[], keyOf: (p: Part) => string, undersidesOnly = false): Part[] {
   const byKey = new Map<string, number[]>()
   parts.forEach((p, i) => {
     const key = keyOf(p)
@@ -279,7 +281,7 @@ export function cullInvisibleFaces(parts: readonly Part[], keyOf: (p: Part) => s
   for (const idx of byKey.values()) {
     let common: number[] | null = null
     for (const i of idx) {
-      const own = invisibleFaces(parts[i], parts)
+      const own = invisibleFaces(parts[i], parts, undersidesOnly)
       common = common === null ? own : common.filter((f) => own.includes(f))
     }
     if (common && common.length) for (const i of idx) extra.set(i, common)

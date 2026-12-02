@@ -6,7 +6,7 @@
 import { MANUAL_PLACEMENT, ROOM } from '../layout/roomLayout'
 import { SHELF_BOARD_T, SHELF_CORNICE_H, SHELF_LEVELS, SHELF_TOP_T, shelfPlankLevels, type PlankLevel } from '../layout/shelfPlanks'
 import type { Aabb, ManualId } from '../worldTypes'
-import { CAMERA_REACH, cullBackFacing, cullFloorBottoms, cullWallFlush, removedFacesKey } from './floorCull'
+import { CAMERA_REACH, cullBackFacing, cullFloorBottoms, cullInvisibleFaces, cullWallFlush, removedFacesKey } from './floorCull'
 import type { MaterialKey, Part, Vec3 } from './modelDetail'
 import { MANUAL_COVER_COLOURS, SPINE_BOOK_VARIANTS, SPINE_CASE_VARIANTS } from './proceduralTextures'
 
@@ -210,7 +210,8 @@ export function shelfFrameParts(box: Aabb, height: number): Part[] {
   // Task 1.1 (rescued-friends): the boards, panels and moulding that stand 1 to 3 cm off the wall also have a face that no camera position can see
   // (it points at the wall or the room edge). Every part here is a metric board, so the draw-call group is the material plus the board size.
   const groupKey = (q: Part) => `${q.mat}|${q.scale.map((v) => Math.round(v * 1e4)).join(',')}|${removedFacesKey(q)}`
-  return cullBackFacing(cullWallFlush(cullFloorBottoms(parts), ROOM.walls, ROOM.height), CAMERA_REACH, groupKey)
+  // Task 3.1 part A (visual-camera-polish): undersides at or below 1.25 m (boards, panels, moulding) are never seen. Only undersides: the buried faces sit in boxes taller than the eye.
+  return cullInvisibleFaces(cullBackFacing(cullWallFlush(cullFloorBottoms(parts), ROOM.walls, ROOM.height), CAMERA_REACH, groupKey), groupKey, true)
 }
 
 // ---------------------------------------------------------------------------------------------

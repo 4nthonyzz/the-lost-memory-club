@@ -1209,7 +1209,8 @@ describe('task 27.1: cabinetAndManualDetail (arcade cabinet front and manual spi
       .filter((t) => t.x < 128)
       .map((t) => t.s)
       .sort()
-    expect(left).toEqual(['25\u00a2', '25\u00a2', '1P START', 'ACTION', 'INSERT COIN', 'MOVE', 'REJECT', 'SER. 0996-LMC'].sort())
+    // visual-camera-polish 3.1 part B adds the FOR J. case label in the unused window right of the coin door (and nothing else).
+    expect(left).toEqual(['25\u00a2', '25\u00a2', '1P START', 'ACTION', 'FOR J.', 'INSERT COIN', 'MOVE', 'REJECT', 'SER. 0996-LMC'].sort())
   })
 })
 describe('task 27.1: sharpened in place (rugWoven, wood, woodDark, spineAtlas)', () => {

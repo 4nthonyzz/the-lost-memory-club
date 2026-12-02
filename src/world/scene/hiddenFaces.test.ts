@@ -19,6 +19,7 @@ import {
   cullBackFacing,
   cullInvisibleFaces,
   enclosedFaces,
+  invisibleFaces,
   isBackFacing,
   isFaceInsideBox,
   isUndersideHidden,
@@ -54,6 +55,9 @@ import {
   SCENE_DRAW_CALLS,
   SCENE_TRIANGLES,
   STRICT_RUNTIME_TRIANGLES,
+  VISUAL_CAMERA_3_1A_FACES,
+  VISUAL_CAMERA_3_1A_FACES_PER_OBJECT,
+  VISUAL_CAMERA_3_1A_TRIANGLES,
 } from './budgetBaseline'
 import cinematicSource from './EndingCinematic.tsx?raw'
 import rigSource from '../controller/usePlayerRig.ts?raw'
@@ -220,24 +224,26 @@ function nearestOpaqueGap(name: string, all: readonly Part[], p: Part, face: num
 describe('task 1.1: back-facing face cull of the rescued-friends triangle reclaim', () => {
   const objects = declaredObjects()
 
-  it('budgets: 19,962 triangles (detail 19,426 + base 242 + friend figures 294), 408 draw calls, 33 textures, texture memory under 8 MiB, 4 lights, strict runtime count 19,922', () => {
+  it('budgets: 19,846 triangles (detail 19,206 + base 242 + friend figures 294 + tape beacon 8 + FOR J. case 96), 415 draw calls, 33 textures, texture memory under 8 MiB, 4 lights, strict runtime count 19,804', () => {
     const report = sceneDetailReport()
     expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES) // 19,984 before friend-art-upgrade 1.1 (friends 3 x 40, task 2.1 of rescued-friends); 19,788 before friend-art-upgrade 2.1 (friends 3 x 98 now)
-    expect(report.totalTriangles).toBe(19962)
+    expect(report.totalTriangles).toBe(19846) // 19,750 before visual-camera-polish 3.1 part B (the FOR J. case), 19,970 before part A
     expect(report.totalTriangles).toBeLessThanOrEqual(20000)
     expect(report.totalTriangles).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
+    expect(20000 - report.totalTriangles).toBeGreaterThanOrEqual(150) // visual-camera-polish 3.1 part B: the FOR J. case used 96 of the 250 triangles part A freed, 154 are left
+    expect(report.totalTriangles).toBeLessThanOrEqual(19950) // the part B target: margin under the cap
     expect(report.detailTriangles).toBe(SCENE_DETAIL_TRIANGLES)
-    expect(report.detailTriangles).toBe(19426) // 19,622 before friend-art-upgrade 1.1
+    expect(report.detailTriangles).toBe(19206) // 19,426 before visual-camera-polish 3.1 part A, 19,622 before friend-art-upgrade 1.1
     expect(report.baseTriangles).toBe(SCENE_BASE_TRIANGLES)
-    expect(report.totalTriangles - report.friendTriangles).toBe(SCENE_TRIANGLES) // the scene before the friends: 19,668 (19,864 before friend-art-upgrade 1.1)
-    expect(SCENE_TRIANGLES).toBeGreaterThanOrEqual(19650) // requirement 1.2: 19,650 to 19,700 before the friends
-    expect(SCENE_TRIANGLES).toBeLessThanOrEqual(19700)
+    expect(report.totalTriangles - report.friendTriangles - report.beaconTriangles - report.forJCaseTriangles).toBe(SCENE_TRIANGLES) // the scene before the friends: 19,448 (19,668 before 3.1 part A, 19,864 before friend-art-upgrade 1.1)
+    expect(SCENE_TRIANGLES).toBe(19448)
+    expect(SCENE_TRIANGLES).toBeLessThanOrEqual(19700) // requirement 1.2 of rescued-friends: at most 19,700 before the friends (19,650 was its floor, not a target any more)
     expect(FRIEND_ART_1_1_TRIANGLES).toBe(-196) // requirement 1.1: 180 to 220 triangles reclaimed
     expect(strictWorldTriangleCount()).toBe(STRICT_RUNTIME_TRIANGLES)
     expect(report.totalDrawCalls).toBe(COMPUTED_DRAW_CALLS)
-    expect(report.totalDrawCalls - report.friendDrawCalls).toBe(SCENE_DRAW_CALLS) // friend-art-upgrade 1.1 splits no group: 402, as before
+    expect(report.totalDrawCalls - report.friendDrawCalls - report.beaconDrawCalls - report.forJCaseDrawCalls).toBe(SCENE_DRAW_CALLS) // friend-art-upgrade 1.1 splits no group: 402, as before
     expect(report.totalDrawCalls).toBeLessThanOrEqual(425)
-    expect(report.totalDrawCalls).toBe(408) // 405 before friend-art-upgrade 2.1: the head of each friend is a second mesh
+    expect(report.totalDrawCalls).toBe(415) // 409 before the FOR J. case (visual-camera-polish 3.1 part B, 6 draw calls), 408 before the active-tape beacon (2.1), 405 before friend-art-upgrade 2.1: the head of each friend is a second mesh
     expect(report.textureCount).toBe(33) // 32 + the Character_Atlas
     expect(report.textureMemoryBytes).toBeLessThanOrEqual(8 * 1048576)
     expect(MAX_LIGHTS).toBe(4)
@@ -250,7 +256,7 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
     let invisible = 0
     for (const o of objects) {
       const n = o.parts.reduce((k, p) => k + (p.hiddenFaces?.length ?? 0), 0)
-      expect(n, o.name).toBe((HIDDEN_FACES_PER_OBJECT[o.name] ?? 0) + (INVISIBLE_FACES_PER_OBJECT[o.name] ?? 0))
+      expect(n, o.name).toBe((HIDDEN_FACES_PER_OBJECT[o.name] ?? 0) + (INVISIBLE_FACES_PER_OBJECT[o.name] ?? 0) + (VISUAL_CAMERA_3_1A_FACES_PER_OBJECT[o.name] ?? 0))
       back += HIDDEN_FACES_PER_OBJECT[o.name] ?? 0
       invisible += INVISIBLE_FACES_PER_OBJECT[o.name] ?? 0
     }
@@ -293,7 +299,7 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
       }
     }
     expect(why).toEqual({ back: 56, under: expect.any(Number), enclosed: expect.any(Number) })
-    expect(why.under + why.enclosed).toBe(INVISIBLE_FACES)
+    expect(why.under + why.enclosed).toBe(INVISIBLE_FACES + VISUAL_CAMERA_3_1A_FACES)
     console.info(`[friend-art 1.1] hidden faces by reason: ${JSON.stringify(why)}`)
   })
 
@@ -418,7 +424,7 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
   })
 
   it('the visible (drawn) bounding box of every edited object equals the bounding box of its full, unculled parts', () => {
-    const edited = [...Object.keys(HIDDEN_FACES_PER_OBJECT), ...Object.keys(INVISIBLE_FACES_PER_OBJECT), 'trim']
+    const edited = [...Object.keys(HIDDEN_FACES_PER_OBJECT), ...Object.keys(INVISIBLE_FACES_PER_OBJECT), ...Object.keys(VISUAL_CAMERA_3_1A_FACES_PER_OBJECT), 'trim']
     for (const name of [...new Set([...edited, 'vcr-deck'])]) {
       const o = objects.find((q) => q.name === name)!
       const before = drawnBounds(o.parts.map(restored))
@@ -559,5 +565,102 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
     }
     // A face that is already removed is not added again; an already open bottom stays the only removal.
     expect(cullInvisibleFaces([{ ...box(0.5, 'wood'), openBottom: true }], keyOf)[0].hiddenFaces).toBeUndefined()
+  })
+})
+
+/**
+ * Task 3.1 part A of visual-camera-polish: 110 more invisible faces (220 triangles) reclaimed so the detailed FOR J. case of part B fits under 20,000.
+ * The faces are undersides at or below the lowest camera height (1.25 m) and, outside the shelves, faces buried in an opaque box of the same object.
+ * Colliders, footprints and every part's position and size are untouched; the visible bounding box and the draw-call groups are checked by the tests above
+ * (these objects are part of the `edited` list there).
+ */
+describe('task 3.1 part A (visual-camera-polish): invisible-face reclaim', () => {
+  const objects = declaredObjects()
+  const byName = (name: string) => objects.find((o) => o.name === name)!
+  const olderFaces = (name: string) => (HIDDEN_FACES_PER_OBJECT[name] ?? 0) + (INVISIBLE_FACES_PER_OBJECT[name] ?? 0)
+  const removedCount = (name: string) => byName(name).parts.reduce((n, p) => n + (p.hiddenFaces?.length ?? 0), 0)
+
+  it('removes 110 faces (220 triangles) from nine objects: filing cabinets 32 each, crates 12 and 10, armchair 8, shelves 4 each, corner posts 4', () => {
+    expect(VISUAL_CAMERA_3_1A_FACES_PER_OBJECT).toEqual({
+      'filing-cabinet-a': 32,
+      'filing-cabinet-b': 32,
+      'corner-posts': 4,
+      armchair: 8,
+      'crate-a': 12,
+      'crate-b': 10,
+      'shelf-a': 4,
+      'shelf-b': 4,
+      'shelf-c': 4,
+    })
+    expect(Object.values(VISUAL_CAMERA_3_1A_FACES_PER_OBJECT).reduce((a, b) => a + b, 0)).toBe(110)
+    expect(VISUAL_CAMERA_3_1A_FACES).toBe(110)
+    expect(VISUAL_CAMERA_3_1A_TRIANGLES).toBe(-220)
+    for (const [name, n] of Object.entries(VISUAL_CAMERA_3_1A_FACES_PER_OBJECT)) expect(removedCount(name) - olderFaces(name), name).toBe(n)
+  })
+
+  it('each object loses exactly 2 triangles per removed face and nothing else: parts, positions and sizes are the same as with every face restored', () => {
+    let saved = 0
+    for (const name of Object.keys(VISUAL_CAMERA_3_1A_FACES_PER_OBJECT)) {
+      const o = byName(name)
+      const full = o.parts.map(restored)
+      o.parts.forEach((p, i) => {
+        expect(p.pos).toEqual(full[i].pos)
+        expect(p.scale).toEqual(full[i].scale)
+        expect(p.mat).toBe(full[i].mat)
+      })
+      const removed = o.parts.reduce((n, p) => n + removedFaces(p).length, 0)
+      expect(countTriangles(full) - countTriangles(o.parts), name).toBe(removed * 2)
+      if (!name.startsWith('shelf-')) expect(sceneDetailReport().objects.find((q) => q.name === name)!.triangles, name).toBe(countTriangles(o.parts)) // a shelf report also counts its books
+      saved += (removedCount(name) - olderFaces(name)) * 2
+    }
+    expect(saved).toBe(-VISUAL_CAMERA_3_1A_TRIANGLES)
+  })
+
+  it('every removed face of these objects is an underside at or below 1.25 m or buried in an opaque box, and the shelves lose undersides only', () => {
+    for (const name of Object.keys(VISUAL_CAMERA_3_1A_FACES_PER_OBJECT)) {
+      const o = byName(name)
+      for (const p of o.parts) {
+        for (const f of p.hiddenFaces ?? []) {
+          const kind = whyHidden(o, p, f)
+          expect(kind, `${name} ${p.mat} face ${f}`).not.toBe('visible')
+        }
+      }
+    }
+    // The shelf panels are taller than the eye, so a camera could stand inside them if colliders were ignored: only undersides are removed there.
+    for (const name of ['shelf-a', 'shelf-b', 'shelf-c']) {
+      const o = byName(name)
+      for (const p of o.parts) for (const f of p.hiddenFaces ?? []) expect(whyHidden(o, p, f), `${name} ${p.mat} face ${f}`).not.toBe('enclosed')
+      const undersides = o.parts.reduce((n, p) => n + (p.hiddenFaces ?? []).filter((f) => isUndersideHidden(p, f)).length, 0)
+      expect(undersides, name).toBe(4)
+    }
+    // The corner posts, crates and armchair lose their undersides (all start below 1.25 m); the filing cabinets also lose the dark drawer faces buried in their gap outlines.
+    for (const name of ['corner-posts', 'crate-a', 'crate-b']) {
+      const o = byName(name)
+      const undersides = o.parts.reduce((n, p) => n + (p.hiddenFaces ?? []).filter((f) => isUndersideHidden(p, f)).length, 0)
+      expect(undersides - olderFaces(name), name).toBe(VISUAL_CAMERA_3_1A_FACES_PER_OBJECT[name])
+    }
+  })
+
+  it('a second cull finds nothing more to remove in these objects: no visible face is left that the cull rule could drop', () => {
+    for (const name of ['filing-cabinet-a', 'filing-cabinet-b', 'corner-posts', 'armchair', 'crate-a', 'crate-b']) {
+      const o = byName(name)
+      const again = cullInvisibleFaces(o.parts, partGroupKey)
+      expect(again.map((p) => removedFaces(p).join('.')), name).toEqual(o.parts.map((p) => removedFaces(p).join('.')))
+    }
+    // The shelf frame is culled with its own metric-board group key, and a face stays when another board of the same group cannot drop it: that is
+    // proven by the group tests above (no group is split, every part of a group has the same removed faces), so the shelves are not repeated here.
+  })
+
+  it('undersidesOnly: skips buried faces and keeps undersides, so a face inside a tall box stays drawn', () => {
+    const box = (pos: Part['pos'], scale: Part['scale'], mat: Part['mat'] = 'wood'): Part => ({ geo: 'box', mat, pos, scale })
+    const big = box([0, 1.5, 0], [2, 2, 2]) // top at 2.5 m: a camera could stand inside it
+    const inner = box([0, 1.5, 0], [0.5, 0.5, 0.5]) // bottom at 1.25 m
+    expect(invisibleFaces(inner, [big, inner])).toEqual([0, 1, 2, 3, 4, 5])
+    expect(invisibleFaces(inner, [big, inner], true)).toEqual([3])
+    const keyOf = (p: Part) => p.mat
+    const tall = { ...big, mat: 'woodDark' as const }
+    // Both bottoms are at or below 1.25 m, so each loses its underside; the inner box keeps its other five faces.
+    expect(cullInvisibleFaces([tall, inner], keyOf, true).map((p) => p.hiddenFaces)).toEqual([[3], [3]])
+    expect(cullInvisibleFaces([tall, inner], keyOf).map((p) => p.hiddenFaces)).toEqual([[3], [0, 1, 2, 3, 4, 5]])
   })
 })

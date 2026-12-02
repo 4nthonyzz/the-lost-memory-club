@@ -2,6 +2,7 @@
 // pointer lock API. requestLock must be called synchronously from a user
 // gesture handler (click or key activation) and nowhere else.
 import { useCallback, useRef } from 'react';
+import { MAX_LOOK_DELTA_PX } from '../logic/constants';
 
 export interface MouseDelta {
   x: number;
@@ -34,6 +35,17 @@ export function requestLock(element: Element, cb: LockRequestCallbacks): void {
   }
 }
 
+/** Clamps one raw movement component to [-MAX_LOOK_DELTA_PX, MAX_LOOK_DELTA_PX]. Non-finite becomes 0. */
+export function clampLookComponent(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return v > MAX_LOOK_DELTA_PX ? MAX_LOOK_DELTA_PX : v < -MAX_LOOK_DELTA_PX ? -MAX_LOOK_DELTA_PX : v;
+}
+
+/** Pure per-event clamp of a raw mouse movement pair. */
+export function clampLookDelta(dx: number, dy: number): MouseDelta {
+  return { x: clampLookComponent(dx), y: clampLookComponent(dy) };
+}
+
 export function isLocked(doc: Document): boolean {
   return doc.pointerLockElement != null;
 }
@@ -54,11 +66,21 @@ export interface PointerLockListeners {
 
 /** Registers the document listeners. Returns a function that removes them all. */
 export function attachPointerLockListeners(doc: Document, l: PointerLockListeners): () => void {
-  const change = () => l.onChange(isLocked(doc));
+  // The first mousemove after any lock transition can carry a large stale delta
+  // (device reconnect, wake, click into the canvas). Drop it.
+  let skipNext = true;
+  const change = () => {
+    skipNext = true;
+    l.onChange(isLocked(doc));
+  };
   const error = () => l.onError();
   const move = (e: MouseEvent) => {
     if (!isLocked(doc)) return;
-    l.onMouseMove(e.movementX || 0, e.movementY || 0);
+    if (skipNext) {
+      skipNext = false;
+      return;
+    }
+    l.onMouseMove(clampLookComponent(e.movementX), clampLookComponent(e.movementY));
   };
   doc.addEventListener('pointerlockchange', change);
   doc.addEventListener('pointerlockerror', error);

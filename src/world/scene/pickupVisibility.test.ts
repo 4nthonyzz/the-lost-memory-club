@@ -77,9 +77,11 @@ describe('7.4 budgets unchanged', () => {
   const report = sceneDetailReport()
 
   it('keeps triangles, draw calls, lights and textures', () => {
-    expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 friends (task 2.1), -196 (friend-art-upgrade 1.1) = 19,788, +174 for the 3 x 98 triangle friends (friend-art-upgrade 2.1) = 19,962
+    expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES) // 19,988 before task 1.1 of rescued-friends, 19,864 after it, +120 friends (task 2.1), -196 (friend-art-upgrade 1.1) = 19,788, +174 for the 3 x 98 triangle friends (friend-art-upgrade 2.1) = 19,962, +8 for the active-tape beacon (visual-camera-polish 2.1) = 19,970, -220 for the 110 invisible faces of visual-camera-polish 3.1 part A = 19,750, +96 for the FOR J. evidence case (visual-camera-polish 3.1 part B) = 19,846
+    expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES)
     expect(report.totalTriangles).toBeLessThanOrEqual(20000)
-    expect(report.totalDrawCalls).toBe(COMPUTED_DRAW_CALLS) // 403 before task 1.1, 402 after it, +3 friend figures (task 2.1); friend-art-upgrade 1.1 splits no group
+    expect(report.totalDrawCalls).toBe(COMPUTED_DRAW_CALLS) // 403 before task 1.1, 402 after it, +3 friend figures (task 2.1); friend-art-upgrade 1.1 and visual-camera-polish 3.1 part A split no group; +1 beacon (visual-camera-polish 2.1) = 409, +6 FOR J. case (visual-camera-polish 3.1 part B) = 415
+    expect(report.totalDrawCalls).toBe(415)
     expect(M3_LIGHT_COUNT).toBe(4)
     expect(report.textureCount).toBe(33) // 32 + the Character_Atlas of friend-art-upgrade 2.1
     expect(TEXTURE_IDS).toHaveLength(33)

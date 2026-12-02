@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Box3, Euler, Matrix3, Matrix4, Mesh, Object3D, Vector3 } from 'three'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
 import { COLLIDERS, INTERACTABLE_DEFS, MANUAL_PLACEMENT, ROOM, STATION_DEFS, colliderOf } from '../layout/roomLayout'
-import { COMPUTED_DRAW_CALLS, COMPUTED_TRIANGLES, FRIEND_ART_1_1_TRIANGLES, SCENE_BASE_TRIANGLES, SCENE_DETAIL_TRIANGLES, STRICT_RUNTIME_TRIANGLES } from './budgetBaseline'
+import { BEACON_TRIANGLES, COMPUTED_DRAW_CALLS, COMPUTED_TRIANGLES, FOR_J_CASE_TRIANGLES, FRIEND_ART_1_1_TRIANGLES, SCENE_BASE_TRIANGLES, SCENE_DETAIL_TRIANGLES, STRICT_RUNTIME_TRIANGLES, VISUAL_CAMERA_3_1A_TRIANGLES } from './budgetBaseline'
 import { crtScreenPlacement } from './Effects'
 import { ARCADE_LIGHT_DISTANCE, ARCADE_LIGHT_POSITION, CRT_LIGHT_POSITION, M3_LIGHT_COUNT, WEST_LIGHT_POSITION } from './Lighting'
 import {
@@ -171,7 +171,14 @@ const TASK_1_1_TRIANGLES = -(TASK_1_1_HIDDEN_FACES * 2 + TASK_1_1_VCR_LABEL)
  * Task 2.1 of friend-art-upgrade replaces them by textured voxel characters of 98 triangles each: 3 x 98 = +294 triangles and +6 draw calls (two meshes per
  * figure), so this constant is now 294 (the figures cost 174 more than the first version; draw calls 402 -> 408).
  */
-const TASK_2_1_TRIANGLES = 294
+const FRIEND_FIGURES_TRIANGLES = 294
+/**
+ * visual-camera-polish 2.1: the active-tape beacon (one 8-triangle tube, one draw call, one shown at a time) is counted in the report total like the friend
+ * figures, so every older budget chain below (which adds this constant) now also includes it: 19,962 -> 19,970 computed, strict 19,922 -> 19,930, draw calls 408 -> 409.
+ * visual-camera-polish 3.1 part B: the FOR J. evidence case (96 triangles, 6 draw calls) is counted the same way, so the same chains include it too:
+ * 19,750 -> 19,846 computed, strict 19,710 -> 19,804 (the old 2-triangle glow plane of the strict count is part of the case now), draw calls 409 -> 415.
+ */
+const TASK_2_1_TRIANGLES = FRIEND_FIGURES_TRIANGLES + BEACON_TRIANGLES + FOR_J_CASE_TRIANGLES
 /** Task 2.1 of friend-art-upgrade: the Character_Atlas, 256 x 128 nearest (no mipmaps), RGBA8: 131,072 bytes (the 33rd texture, 0.125 MiB). */
 const TASK_2_1_ATLAS_BYTES = 256 * 128 * 4
 /**
@@ -179,7 +186,7 @@ const TASK_2_1_ATLAS_BYTES = 256 * 128 * 4
  * bottoms) are no longer drawn: -196 triangles (19,864 -> 19,668 before the friends, 19,984 -> 19,788 computed, strict runtime 19,944 -> 19,748). Draw calls unchanged.
  * Every budget chain below that adds the older task deltas adds this one as well.
  */
-const TASK_1_1_FRIEND_ART = FRIEND_ART_1_1_TRIANGLES
+const TASK_1_1_FRIEND_ART = FRIEND_ART_1_1_TRIANGLES + VISUAL_CAMERA_3_1A_TRIANGLES // visual-camera-polish 3.1 part A removes 110 more faces (-220): every chain below includes it
 /** The record-player object of the report is built with its world placement, so its 1,250 triangles lose the 6 back-facing faces (1,238). */
 const TASK_1_1_CONSOLE_FACES = 6
 const TASK_35_1_CONSOLE_PLACED = TASK_35_1_CONSOLE - TASK_1_1_CONSOLE_FACES * 2
@@ -223,9 +230,11 @@ describe('scene detail budget', () => {
   })
 
   it('includes the visible physical tape and FOR J. JSX meshes in the strict runtime budget', () => {
-    expect(strictWorldTriangleCount()).toBe(19948 + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
+    // 19,948 was the strict count with the 2-triangle glow plane; the case (glow rim included) is in the report total now, so those 2 are not added twice.
+    expect(strictWorldTriangleCount()).toBe(19948 - 2 + TASK_1_1_TRIANGLES + TASK_1_1_FRIEND_ART + TASK_2_1_TRIANGLES)
     expect(strictWorldTriangleCount()).toBe(STRICT_RUNTIME_TRIANGLES) // 19,944 before friend-art-upgrade 1.1, 19,824 before task 2.1 of rescued-friends
-    expect(STRICT_RUNTIME_TRIANGLES).toBe(19922)
+    expect(STRICT_RUNTIME_TRIANGLES).toBe(19804) // 19,710 before visual-camera-polish 3.1 part B (+94 net: case 96 minus the old glow plane 2), 19,930 before part A (-220), 19,922 before the active-tape beacon (2.1)
+    expect(strictWorldTriangleCount()).toBe(sceneDetailReport().totalTriangles - 42) // total minus the removed JSX decor (54) plus one physical tape (12)
     expect(strictWorldTriangleCount()).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET)
   })
 
@@ -2213,7 +2222,8 @@ describe('task 22.1: media island, armchair and VHS shells', () => {
     const report = sceneDetailReport()
     const obj = report.objects.find((o) => o.name === 'armchair')!
     const tri = armchairParts(chair().box).reduce((n, p) => n + GEOMETRY_TRIANGLES[p.geo], 0)
-    expect(obj.triangles).toBe(tri)
+    expect(obj.triangles).toBe(tri - 16) // visual-camera-polish 3.1 part A removes 8 invisible faces of the armchair (2 triangles each); the parts are unchanged
+    expect(obj.triangles).toBe(armchairParts(chair().box).reduce((n, p) => n + partTriangles(p), 0))
     // 19,128 before task 22.2; part A changes it by -72 net (crate label panels +24, cabinet ink lines -96), part B by +116 (notebook page block +12, mug rim +32, door detail +72).
     // Task 23.1 replaced the two old desk lamps (470 triangles) with two new ones (352): -118.
     // Task 23.2 replaced 7 ordinary books on shelf-b (-84) with 3 manuals and 3 spine bands (+72): -12.
@@ -4693,7 +4703,7 @@ describe('task 34.1: wall-flush face culling and budgets', () => {
     // Exact triangles of the changed objects.
     const report = sceneDetailReport()
     const tri = (name: string) => report.objects.find((o) => o.name === name)!.triangles
-    expect(tri('corner-posts')).toBe(4 * 12 - 16)
+    expect(tri('corner-posts')).toBe(4 * 12 - 16 - 8) // minus the 4 undersides hidden by visual-camera-polish 3.1 part A (they are in hiddenFaces, not culledFaces)
     expect(tri('door-detail')).toBe(countTriangles(doorDetailParts()))
     // Six plates (two panels and two kickplates on the pillar, two kickplates on the outer jambs), 12 triangles each minus six culled faces.
     expect(doorDetailParts()).toHaveLength(6)
@@ -4758,7 +4768,7 @@ describe('task 34.1: wall-flush face culling and budgets', () => {
     const posts = cornerPostParts()
     const postVariants = posts.map((p) => culledBoxGeometry(geometries.box, removedFaces(p)))
     expect(new Set(postVariants).size).toBe(4)
-    expect(posts.every((p) => removedFaces(p).length === 2)).toBe(true)
+    expect(posts.every((p) => removedFaces(p).length === 3)).toBe(true) // two wall-flush faces plus the underside (visual-camera-polish 3.1 part A)
     // Cached: a second request creates nothing new.
     flagged.forEach((p, i) => expect(culledBoxGeometry(bases[i], removedFaces(p))).toBe(variants[i]))
     posts.forEach((p, i) => expect(culledBoxGeometry(geometries.box, removedFaces(p))).toBe(postVariants[i]))

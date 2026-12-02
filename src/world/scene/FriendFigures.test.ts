@@ -141,23 +141,23 @@ describe('colliders, anchors and labels stay unchanged (friend-art-upgrade 2.1)'
 describe('budgets with all three figures shown (friend-art-upgrade task 2.1)', () => {
   const report = sceneDetailReport();
 
-  it('adds 294 triangles and 6 draw calls to the 19,668 / 402 scene: 19,962 computed triangles, 408 draw calls', () => {
+  it('adds 294 triangles and 6 draw calls to the 19,448 / 402 scene and the 8-triangle tape beacon and the 96-triangle FOR J. case: 19,846 computed triangles, 415 draw calls', () => {
     expect(report.friendTriangles).toBe(FRIEND_TRIANGLES);
     expect(report.friendDrawCalls).toBe(FRIEND_DRAW_CALLS);
     expect(FRIEND_TRIANGLES).toBe(294);
     expect(FRIEND_DRAW_CALLS).toBe(6);
-    expect(report.totalTriangles - report.friendTriangles).toBe(SCENE_TRIANGLES);
-    expect(SCENE_TRIANGLES).toBe(19668);
+    expect(report.totalTriangles - report.friendTriangles - report.beaconTriangles - report.forJCaseTriangles).toBe(SCENE_TRIANGLES);
+    expect(SCENE_TRIANGLES).toBe(19448); // 19,668 before visual-camera-polish 3.1 part A (-220)
     expect(report.totalTriangles).toBe(COMPUTED_TRIANGLES);
-    expect(COMPUTED_TRIANGLES).toBe(19962);
+    expect(COMPUTED_TRIANGLES).toBe(19846); // 19,750 before visual-camera-polish 3.1 part B (+96, the FOR J. case), 19,970 before part A
     expect(report.totalTriangles).toBeLessThanOrEqual(20000);
     expect(report.totalTriangles).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET);
     expect(strictWorldTriangleCount()).toBe(STRICT_RUNTIME_TRIANGLES);
-    expect(STRICT_RUNTIME_TRIANGLES).toBe(19922);
+    expect(STRICT_RUNTIME_TRIANGLES).toBe(19804); // 19,710 before visual-camera-polish 3.1 part B
     expect(strictWorldTriangleCount()).toBeLessThanOrEqual(SCENE_TRIANGLE_BUDGET);
-    expect(report.totalDrawCalls - report.friendDrawCalls).toBe(SCENE_DRAW_CALLS);
+    expect(report.totalDrawCalls - report.friendDrawCalls - report.beaconDrawCalls - report.forJCaseDrawCalls).toBe(SCENE_DRAW_CALLS);
     expect(report.totalDrawCalls).toBe(COMPUTED_DRAW_CALLS);
-    expect(COMPUTED_DRAW_CALLS).toBe(408);
+    expect(COMPUTED_DRAW_CALLS).toBe(415); // 409 before visual-camera-polish 3.1 part B (+6, the FOR J. case)
     expect(report.totalDrawCalls).toBeLessThanOrEqual(DRAW_CALL_BUDGET);
   });
 

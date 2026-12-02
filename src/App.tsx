@@ -59,6 +59,7 @@ import { CabinetMenu } from './ui/CabinetMenu';
 import { CrtShutdown } from './ui/CrtShutdown';
 import { EndingScreen } from './ui/EndingScreen';
 import { derivePolaroidSlots } from './ui/polaroidSlots';
+import { getActiveTapeId } from './ui/activeTape';
 import { arcadeAwakenedNotice, arcadeKindForGame, friendForGame, cabinetLabel, cabinetName, cabinetStatusLabel, formatSecretRequirement, getFlowStrings } from './ui/flowStrings';
 import { IntroSequence, type IntroPhaseIndex } from './ui/IntroSequence';
 import { InventoryStrip } from './ui/InventoryStrip';
@@ -213,6 +214,9 @@ export function App() {
   );
   const worldHudStrings = useMemo(() => ({ ...flow.hud, language }), [flow, language]);
   const availableWorldTapes = ACT_LINKS.filter((link) => canCollectTape(state, link.tapeId)).map((link) => link.tapeId);
+  // Beacon target: first collectable tape in ACT_LINKS order. It only depends on collected tapes and won arcades, so it keeps its value between other updates.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const activeTapeId = useMemo(() => getActiveTapeId(state), [state.collectedTapes, state.completedArcades]);
   const availableWorldBox = canCollectSecretBox(state);
   const arcadeDone = state.completedArcades.length > 0;
   const journal = buildJournalModel(state, progressFor(session), language);
@@ -829,7 +833,7 @@ export function App() {
 
       {!showPlayScreen && (
         <div className={`world-viewport${zoomPhase ? ` world-viewport--${zoomPhase}` : ''}${zoomTarget ? ` world-viewport--target-${zoomTarget}` : ''}${reducedDistortion ? ' world-viewport--reduced' : ''}`}>
-          <WorldScene inputEnabled={!panelOpen} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={worldHudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} rescuedFriends={rescuedFriends} />
+          <WorldScene inputEnabled={!panelOpen} hudTopSlot={hudTopSlot} hudBottomSlot={hudBottomSlot} memoryShifted={arcadeDone} onInspect={interact} onArcadeInspect={handleArcadeInspect} onWorldPropInteract={handleWorldPropInteract} collectedWorldTokens={state.collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} activeTapeId={activeTapeId} handAction={handAction} handNonce={handNonce} reducedDistortion={reducedDistortion} language={language} hudStrings={worldHudStrings} notebookLines={notebookLines} cabinetStatusLines={cabinetStatusLines} rescuedFriends={rescuedFriends} />
         </div>
       )}
 

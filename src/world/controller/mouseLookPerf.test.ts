@@ -60,8 +60,11 @@ describe('mouse look causes no React re-render while active (task 6.3, Property 
     for (let i = 0; i < 300; i += 1) {
       const dx = Math.round((next() - 0.5) * 400);
       const dy = Math.round((next() - 0.5) * 400);
-      sx += dx;
-      sy += dy;
+      // The first event after lock acquisition is dropped; later ones are clamped per event.
+      if (i > 0) {
+        sx += Math.max(-120, Math.min(120, dx));
+        sy += Math.max(-120, Math.min(120, dy));
+      }
       const ev = new MouseEvent('mousemove', { bubbles: true });
       Object.defineProperty(ev, 'movementX', { value: dx });
       Object.defineProperty(ev, 'movementY', { value: dy });

@@ -6,6 +6,7 @@ import { FIRST_TAPE_ID, SECOND_TAPE_ID, THIRD_TAPE_ID, type WorldTapeId } from '
 import { AssetModel } from '../assets/AssetModel'
 import { ROOM, type PropDef } from '../layout/roomLayout'
 import { pickupRenderPosition, tapeRenderScale } from './pickupRender'
+import { beaconPlacement, beaconPulseScale, beaconTargetId } from './tapeBeacon'
 import { visibleWorldTokenIds } from '../logic/interactableVisibility'
 import type { Aabb, Facing, RescuedFriends } from '../worldTypes'
 import { FriendFigures } from './FriendFigures'
@@ -21,6 +22,7 @@ import {
   deskLampParts,
   deskLampPlacement,
   deskParts,
+  forJCaseParts,
   type DeskLampKind,
   type Part,
   advancePlatterAngle,
@@ -261,15 +263,53 @@ function WorldTapes({ available }: { available: readonly string[] }) {
   })}</group>
 }
 /**
- * Task 41.3: a very subtle emissive shimmer on the FOR J. glow plane once the hidden box is available to
- * pick up, so an attentive player notices it without a new material or any extra geometry/triangles: the
- * existing single plane and its existing `forJGlow` material are reused, only its opacity breathes gently
- * (0.86..0.98, a +-0.06 swing around the material's own base opacity) via a slow sine, same technique as
- * the arcade token's idle pulse just above.
+ * visual-camera-polish 2.1: a faint vertical light beam above the active tape. One shared `collar` tube (8 triangles, one draw call)
+ * in the shared additive `lampConeTable` material (its coneFalloff map, already loaded, fades the beam out toward the top once the
+ * tube is flipped). The pulse scales the group only, so the shared material is never mutated; reduced motion holds scale 1.
+ * It is a plain decoration: no interactable, collider or raycast target, and it is not rendered once `id` is null.
+ */
+function TapeBeacon({ id }: { id: WorldTapeId | null }) {
+  const groupRef = useRef<Group>(null)
+  const reduced = useReducedMotion()
+  const placement = useMemo(() => (id === null ? null : beaconPlacement(id)), [id])
+  useFrame(() => {
+    groupRef.current?.scale.setScalar(beaconPulseScale(performance.now(), reduced))
+  })
+  if (placement === null) return null
+  return (
+    <group ref={groupRef} position={[placement.base[0], placement.base[1], placement.base[2]]} name="tape-beacon">
+      <mesh
+        geometry={geometries.collar}
+        material={materials.lampConeTable}
+        position={[0, placement.height / 2, 0]}
+        rotation={[Math.PI, 0, 0]}
+        scale={[placement.width, placement.height, placement.width]}
+        renderOrder={2}
+        raycast={() => null}
+      />
+    </group>
+  )
+}
+
+/**
+ * Task 41.3: a very subtle emissive shimmer on the FOR J. glow once the hidden box is available to pick up, so an attentive
+ * player notices it without a new material: the existing `forJGlow` material is reused, only its opacity breathes gently
+ * (0.86..0.98, a +-0.06 swing around the material's own base opacity) via a slow sine, same technique as the arcade token's
+ * idle pulse just above.
+ *
+ * visual-camera-polish 3.1 part B: the box is now a detailed archival evidence case built by `forJCaseParts()` (wooden body and lid
+ * with a dark seam band, four dark corner straps, a brass clasp and latch, and a cream FOR J. label drawn into the free window of
+ * the cabinetAndManualDetail atlas). It stands on the desk top inside the desk collider; the interaction anchor, collider and prompt
+ * come from the layout and are untouched. The solid parts are static; the only moving thing is the 2-triangle `forJGlow` rim under
+ * the label, whose opacity breathes as before (static under reduced motion).
  */
 function ForJBox({ visible }: { visible: boolean }) {
   const meshRef = useRef<Mesh>(null)
   const reduced = useReducedMotion()
+  const { solid, glow } = useMemo(() => {
+    const all = forJCaseParts()
+    return { solid: all.filter((p) => p.forJRole !== 'glow'), glow: all.find((p) => p.forJRole === 'glow') }
+  }, [])
   useFrame(() => {
     const mesh = meshRef.current
     if (!mesh || reduced) return
@@ -278,8 +318,19 @@ function ForJBox({ visible }: { visible: boolean }) {
   })
   if (!visible) return null
   return (
-    <group position={[0, 1.06, 1.13]}>
-      <mesh ref={meshRef} geometry={geometries.plane} rotation={[0, Math.PI, 0]} scale={[0.65, 0.3, 1]} material={materials.forJGlow} />
+    <group>
+      <PartMeshes parts={solid} />
+      {glow ? (
+        <mesh
+          ref={meshRef}
+          geometry={geometries[glow.geo]}
+          material={materials.forJGlow}
+          position={[glow.pos[0], glow.pos[1], glow.pos[2]]}
+          rotation={glow.rot ? [glow.rot[0], glow.rot[1], glow.rot[2]] : undefined}
+          scale={[glow.scale[0], glow.scale[1], glow.scale[2]]}
+          raycast={() => null}
+        />
+      ) : null}
     </group>
   )
 }
@@ -295,11 +346,11 @@ function ArcadeAreaDressing() {
   return <group><Faced box={stack.box} facing={stack.facing}>{(local) => <CrtStack box={local} height={stack.height} />}</Faced><PartMeshes parts={floor} /></group>
 }
 
-export function Props({ lampOn, turntablePlaying = false, turntableTrack = 4, collectedWorldTokens = [], availableWorldTapes = [], availableWorldBox = false, rescuedFriends, reducedDistortion = false }: { lampOn?: Readonly<Record<string, boolean>>; turntablePlaying?: boolean; turntableTrack?: number; collectedWorldTokens?: readonly string[]; availableWorldTapes?: readonly string[]; availableWorldBox?: boolean; rescuedFriends?: RescuedFriends; reducedDistortion?: boolean } = {}) {
+export function Props({ lampOn, turntablePlaying = false, turntableTrack = 4, collectedWorldTokens = [], availableWorldTapes = [], availableWorldBox = false, activeTapeId = null, rescuedFriends, reducedDistortion = false }: { activeTapeId?: WorldTapeId | null; lampOn?: Readonly<Record<string, boolean>>; turntablePlaying?: boolean; turntableTrack?: number; collectedWorldTokens?: readonly string[]; availableWorldTapes?: readonly string[]; availableWorldBox?: boolean; rescuedFriends?: RescuedFriends; reducedDistortion?: boolean } = {}) {
   const desk = propById('reception-desk')
   const chair = propById('abandoned-chair')
   const couch = propById('couch')
   const recordPlayer = propById('record-player')
   const loudspeaker = propById('loudspeaker')
-  return <group><WorldTokens collected={collectedWorldTokens} /><WorldTapes available={availableWorldTapes} /><ForJBox visible={availableWorldBox} /><ShiftDressing /><Desk box={desk.box} height={desk.height} /><DeskLamps on={lampOn} />{(['shelf-a', 'shelf-b', 'shelf-c'] as const).map((id) => { const s = propById(id); return <AssetModel key={id} id={id} {...assetPlacement(s.box)} fallback={<Shelf id={id} box={s.box} height={s.height} />} /> })}<AssetModel id="armchair" {...assetPlacement(chair.box)} fallback={<Armchair box={chair.box} />} /><AssetModel id="couch" {...assetPlacement(couch.box)} fallback={<Couch box={couch.box} />} /><RecordPlayer box={recordPlayer.box} facing={recordPlayer.facing} playing={turntablePlaying} track={turntableTrack} /><Loudspeaker box={loudspeaker.box} height={loudspeaker.height} facing={loudspeaker.facing} /><Details /><ArcadeAreaDressing /><FriendFigures rescued={rescuedFriends} reducedDistortion={reducedDistortion} /></group>
+  return <group><WorldTokens collected={collectedWorldTokens} /><WorldTapes available={availableWorldTapes} /><TapeBeacon id={beaconTargetId(activeTapeId, availableWorldTapes)} /><ForJBox visible={availableWorldBox} /><ShiftDressing /><Desk box={desk.box} height={desk.height} /><DeskLamps on={lampOn} />{(['shelf-a', 'shelf-b', 'shelf-c'] as const).map((id) => { const s = propById(id); return <AssetModel key={id} id={id} {...assetPlacement(s.box)} fallback={<Shelf id={id} box={s.box} height={s.height} />} /> })}<AssetModel id="armchair" {...assetPlacement(chair.box)} fallback={<Armchair box={chair.box} />} /><AssetModel id="couch" {...assetPlacement(couch.box)} fallback={<Couch box={couch.box} />} /><RecordPlayer box={recordPlayer.box} facing={recordPlayer.facing} playing={turntablePlaying} track={turntableTrack} /><Loudspeaker box={loudspeaker.box} height={loudspeaker.height} facing={loudspeaker.facing} /><Details /><ArcadeAreaDressing /><FriendFigures rescued={rescuedFriends} reducedDistortion={reducedDistortion} /></group>
 }

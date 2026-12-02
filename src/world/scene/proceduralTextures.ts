@@ -2306,6 +2306,23 @@ export const CABINET_DETAIL_REGIONS = Object.freeze({
   ]),
 })
 
+/**
+ * visual-camera-polish 3.1 part B: the FOR J. evidence case label lives in the one genuinely unused part of this canvas, the dark ground
+ * right of the coin door in the left half (x 66..127, y 0..85). Nothing samples it: the door window ends at x 66 (UV inset 0.5 px), the
+ * lip, kick and plain stripes start at y 88, and every other window is in the right half (x >= 128). `label` is 56 x 36 px, mapped 1:1
+ * (3 mm per px both ways) onto the 0.168 x 0.108 m label of the case. `plain` is a flat 4 x 4 px cream swatch for the label's thin edges.
+ * Both keep at least 2 px clear of every other region, so mipmapped sampling never reaches a neighbouring window.
+ */
+export const FOR_J_LABEL_REGIONS = Object.freeze({
+  label: [70, 8, 126, 44] as PxRect,
+  plain: [70, 52, 74, 56] as PxRect,
+})
+/** The text painted on the case label. Diegetic artwork: English in both languages, like every other canvas text. */
+export const FOR_J_LABEL_TEXT = 'FOR J.'
+/** Label paper (a cream archival tag) and its ink. The ink contrasts about 15:1 with the paper (WCAG ratio, checked by a test). */
+export const FOR_J_LABEL_PAPER = '#f3e8c0'
+export const FOR_J_LABEL_INK = '#1b1209'
+
 /** Exact cloth colours of the three manuals (emerald, crimson, amber), painted into the texture as spine, cover and plain-cloth ground. */
 export const MANUAL_COVER_COLOURS = Object.freeze(['#16a34a', '#e11d48', '#f59e0b'] as const)
 
@@ -2571,6 +2588,26 @@ function drawKickPlate(c: Ctx2D, rnd: () => number): void {
 }
 
 /**
+ * The FOR J. case label (visual-camera-polish 3.1 part B): cream paper, a heavy 2 px ink border, two hairline rules and the bold text
+ * "FOR J." (14 px monospace, about 50 px wide inside the 52 px between the borders) between them. It uses no transform call and no random
+ * input, so the label is identical on every run and the three spine-title transforms of this texture stay the only ones. All drawing
+ * stays inside FOR_J_LABEL_REGIONS.
+ */
+function drawForJLabel(c: Ctx2D): void {
+  const [x0, y0, x1, y1] = FOR_J_LABEL_REGIONS.label
+  const w = x1 - x0
+  const h = y1 - y0
+  rect(c, x0, y0, w, h, FOR_J_LABEL_PAPER)
+  rect(c, x0 + 2, y0 + 2, w - 4, 1, '#ffffff', 0.45)
+  frame(c, x0 + 1, y0 + 1, w - 2, h - 2, FOR_J_LABEL_INK, 2)
+  rect(c, x0 + 5, y0 + 7, w - 10, 1, FOR_J_LABEL_INK, 0.55)
+  rect(c, x0 + 5, y1 - 8, w - 10, 1, FOR_J_LABEL_INK, 0.55)
+  text(c, FOR_J_LABEL_TEXT, (x0 + x1) / 2, (y0 + y1) / 2, 'bold 14px monospace', FOR_J_LABEL_INK)
+  const [px0, py0, px1, py1] = FOR_J_LABEL_REGIONS.plain
+  rect(c, px0, py0, px1 - px0, py1 - py0, FOR_J_LABEL_PAPER)
+}
+
+/**
  * Arcade cabinet front and manual spines and covers, 256 x 128 (task 27.1, right half redrawn in task 28.2). See CABINET_DETAIL_REGIONS for the layout. Original text only
  * ("SER. 0996-LMC" is the club's own serial plate). Deterministic: seeded streaks, no Math.random.
  */
@@ -2590,6 +2627,8 @@ export function drawCabinetAndManualDetail(c: Ctx2D, w: number, h: number, seed:
     const [px0, py0, px1, py1] = CABINET_DETAIL_REGIONS.plains[i]
     rect(c, px0, py0, px1 - px0, py1 - py0, MANUAL_COVER_COLOURS[i])
   }
+  // visual-camera-polish 3.1 part B: drawn last and without any random call, so every pixel above is unchanged.
+  drawForJLabel(c)
 }
 
 // Table, memory estimate

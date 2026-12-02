@@ -1,0 +1,123 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "0.1 Delete `src/world/audio/homingCue.test.ts`, `src/App.guidance.test.ts`, `src/ui/guidanceNotices.ts`, `src/ui/objectiveHints.ts`, `src/ui/objectiveHints.test.ts`, `src/ui/guidanceTargets.ts`, and `.kiro/specs/player-guidance/`": [
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168228581
+      },
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168234433
+      },
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168336693
+      }
+    ],
+    "1.1 Update `useWorldInput.ts` / `usePlayerRig.ts` (and `usePointerLock.ts` if relevant) to discard the first mousemove after `pointerlockchange` acquires lock and clamp movementX/movementY to [-120, 120]": [
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168228669
+      },
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168337742
+      },
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168493869
+      }
+    ],
+    "2.1 Implement `getActiveTapeId` helper in `src/ui/`, thread `activeTapeId` App → WorldScene → Props, and render the beacon in `Props.tsx`": [
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168228742
+      },
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168494531
+      },
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168962261
+      },
+      {
+        "executionId": "992385c7-7b15-4405-86a7-1c985007c306",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796170458837
+      }
+    ],
+    "3.1 Extend the box geometry and texture in `Props.tsx` / `proceduralTextures.ts` / `modelDetail.ts`": [
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168228849
+      },
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168961290
+      },
+      {
+        "executionId": "992385c7-7b15-4405-86a7-1c985007c306",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796172186870
+      }
+    ],
+    "4. Final verification": [
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168228907
+      },
+      {
+        "executionId": "992385c7-7b15-4405-86a7-1c985007c306",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796172187520
+      },
+      {
+        "executionId": "992385c7-7b15-4405-86a7-1c985007c306",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796172405921
+      }
+    ],
+    "0. Cleanup orphaned player-guidance files": [
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168336755
+      }
+    ],
+    "1. Harden pointer-lock camera input against snaps": [
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168493984
+      }
+    ],
+    "2. Add vertical beacon above the active uncollected VHS tape": [
+      {
+        "executionId": "84d26fa9-512d-4770-b70e-65bca8adf739",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796168962329
+      }
+    ],
+    "3. Upgrade the \"FOR J.\" box to a detailed evidence case": [
+      {
+        "executionId": "992385c7-7b15-4405-86a7-1c985007c306",
+        "chatSessionId": "sess_306469f0-6bd4-4611-bad3-eaea17d8b478",
+        "timestamp": 1796172186933
+      }
+    ]
+  }
+}

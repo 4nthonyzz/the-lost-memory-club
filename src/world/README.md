@@ -628,6 +628,7 @@ Status: **verified by automated test** for the string tables, the `language` pro
 | `attractSnake`, `attractMaze`, `attractFrequency` | Cabinet attract screens: SNAKE.EXE, PRESS E, INSERT 25¢, LAST EXIT, DEAD FREQUENCY, 89.4 MHz |
 | `attractSnake`, `attractMaze`, `attractFrequency` (rescued cabinet only) | Rescued_Badge, drawn by `drawRescuedOverlay` onto the frozen frame of a rescued friend's screen: `RESCUED` and `SIGNAL CLEAR`, with an emerald and gold status bar. Not a new texture; English in both languages like the rest of this table. Redrawn only when the rescued state changes, and a full normal frame is redrawn when it is reset |
 | `cabinetAndManualDetail` | Cabinet front: INSERT COIN, 25¢, REJECT, MOVE / ACTION / 1P START, SER. 0996-LMC; manual spine titles (01 SNAKE.EXE, 02 LAST EXIT, 03 DEAD FREQUENCY) |
+| `cabinetAndManualDetail` (FOR J. case label) | FOR J. (visual-camera-polish 3.1 part B): the cream label on top of the FOR J. evidence case on the reception desk, drawn by `drawForJLabel` into the unused window `FOR_J_LABEL_REGIONS.label` (x 70..125, y 8..43) right of the coin door; no new texture, English in both languages like the rest of this table |
 | `posterSunset` | MIDNIGHT RENTALS, OPEN ALL NIGHT |
 | `posterReel` | ARCHIVE, ARCHIVE 09 · EST. 1996, MEMBERS ONLY |
 | `shiftPoster` | PLEASE REWIND, THE TAPE, REMEMBERS YOU |
