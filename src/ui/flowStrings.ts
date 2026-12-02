@@ -145,6 +145,11 @@ export interface FlowStrings {
     keys: string;
     /** Label before the attract-screen high score, e.g. "HI-SCORE: MAYA 9990". The scores are fictional attract-mode values, not player data. */
     hiScore: string;
+    /**
+     * Compact menu for the listed cabinets only (LAST EXIT): the controls as key labels, a short token rule and a short
+     * navigation hint replace `controls`, `startNote` and `keys`, and the "trapped inside" line is not shown.
+     */
+    compact: Partial<Record<ArcadeKind, { controlKeys: readonly { keys: string; action: string }[]; startNote: string; keys: string }>>;
   };
   action: {
     insertTape: string;
@@ -304,7 +309,7 @@ const EN: FlowStrings = {
     lockedBy: (act) => act === 1 ? `Cabinet locked \u2014 watch Tape 01 and capture Maya\u2019s Polaroid first.` : act === 2 ? `Cabinet locked \u2014 complete SNAKE.EXE and collect Tape 02 first.` : `Cabinet locked \u2014 complete SHADOW FIGHT and collect Tape 03 first.` ,
     help: {
       snake: 'Recover all 10 tape fragments. The arrow keys steer. Walls, your own tail and the red ghost trail end the run.',
-      shadow: 'Repeat the shadow\u2019s stance with the arrows or WASD. A wrong key resets the round.',
+      shadow: 'Fight the unknown opponent. A and D move, W jumps, J quick attack, K heavy attack, L block. A block or a low dodge opens a counter window.',
       dead: 'Tune with \u2190 \u2192 or A D. Hold Space on the signal until it locks.',
     },
     lore: {
@@ -344,12 +349,12 @@ const EN: FlowStrings = {
     trapped: (friend) => `Trapped inside: ${friend}`,
     objective: {
       snake: 'Recover all 10 tape fragments. Avoid collisions and the shadow serpent.',
-      shadow: 'Repeat the shadow\u2019s stance for three rounds. A wrong key resets the round.',
+      shadow: 'Defeat the opponent. Dodge, block and counter.',
       dead: 'Tune the dial into the band, then hold the signal until it locks.',
     },
     controls: {
       snake: 'Arrow keys or the on-screen joystick steer the snake.',
-      shadow: 'Arrows or WASD match the stance.',
+      shadow: 'A/D Move, W Jump, J Quick, K Heavy, L Block.',
       dead: '\u2190 \u2192 or A D tune. Hold Space to lock.',
     },
     startNote: 'Start inserts the coin and opens the game. A token is used only when you win. Back to Room spends nothing.',
@@ -360,6 +365,19 @@ const EN: FlowStrings = {
     retryLine: 'Run lost \u2014 retry is free',
     keys: 'Up/Down choose. Enter or Space confirms. Esc exits.',
     hiScore: 'HI-SCORE',
+    compact: {
+      shadow: {
+        controlKeys: [
+          { keys: 'A/D', action: 'Move' },
+          { keys: 'W', action: 'Jump' },
+          { keys: 'J', action: 'Quick' },
+          { keys: 'K', action: 'Heavy' },
+          { keys: 'L', action: 'Block' },
+        ],
+        startNote: 'Tokens are spent only on a win.',
+        keys: 'Enter confirms \u00b7 Esc exits',
+      },
+    },
   },
   action: {
     insertTape: 'INSERTING TAPE',
@@ -530,7 +548,7 @@ const ES: FlowStrings = {
     lockedBy: (act) => act === 1 ? 'Cabina bloqueada — reproduce la Cinta 01 y captura primero la Polaroid de Maya.' : act === 2 ? 'Cabina bloqueada — completa SNAKE.EXE y recoge primero la Cinta 02.' : 'Cabina bloqueada — completa SHADOW FIGHT y recoge primero la Cinta 03.',
     help: {
       snake: 'Recupera los 10 fragmentos de cinta. Las flechas giran la serpiente. Las paredes, tu propia cola y el rastro rojo del fantasma terminan la partida.',
-      shadow: 'Repite la postura de la sombra con las flechas o WASD. Una tecla err\u00f3nea reinicia la ronda.',
+      shadow: 'Pelea contra el oponente desconocido. A y D mueven, W salta, J ataque r\u00e1pido, K ataque fuerte, L bloquea. Un bloqueo o una esquiva baja abre una ventana de contraataque.',
       dead: 'Sintoniza con \u2190 \u2192 o con A D. Mant\u00e9n Espacio sobre la se\u00f1al hasta que enganche.',
     },
     lore: {
@@ -570,12 +588,12 @@ const ES: FlowStrings = {
     trapped: (friend) => `Atrapad${friend === 'Maya' ? 'a' : 'o'} dentro: ${friend}`,
     objective: {
       snake: 'Recupera los 10 fragmentos de cinta. Evita las colisiones y la serpiente fantasma.',
-      shadow: 'Repite la postura de la sombra durante tres rondas. Una tecla err\u00f3nea reinicia la ronda.',
+      shadow: 'Derrota al oponente. Esquiva, bloquea y contraataca.',
       dead: 'Sintoniza el dial dentro de la banda y mant\u00e9n la se\u00f1al hasta que enganche.',
     },
     controls: {
       snake: 'Las flechas o la palanca en pantalla giran la serpiente.',
-      shadow: 'Las flechas o WASD igualan la postura.',
+      shadow: 'A/D Mover, W Saltar, J R\u00e1pido, K Fuerte, L Bloquear.',
       dead: '\u2190 \u2192 o A D sintonizan. Mant\u00e9n Espacio para enganchar.',
     },
     startNote: 'Jugar inserta la moneda y abre el juego. Solo se usa una ficha si ganas. Volver no gasta nada.',
@@ -586,6 +604,19 @@ const ES: FlowStrings = {
     retryLine: 'Partida perdida \u2014 reintentar es gratis',
     keys: 'Arriba/Abajo eligen. Enter o Espacio confirman. Esc sale.',
     hiScore: 'PUNTUACI\u00d3N M\u00c1X.',
+    compact: {
+      shadow: {
+        controlKeys: [
+          { keys: 'A/D', action: 'Mover' },
+          { keys: 'W', action: 'Saltar' },
+          { keys: 'J', action: 'R\u00e1pido' },
+          { keys: 'K', action: 'Fuerte' },
+          { keys: 'L', action: 'Bloquear' },
+        ],
+        startNote: 'Solo se gasta una ficha al ganar.',
+        keys: 'Enter confirma \u00b7 Esc sale',
+      },
+    },
   },
   action: {
     insertTape: 'INSERTANDO CINTA',

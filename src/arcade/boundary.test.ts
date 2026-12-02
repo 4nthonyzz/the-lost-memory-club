@@ -145,7 +145,11 @@ describe('src/arcade (integrated games) is procedural only', () => {
     ]) {
       expect(names).not.toContain(legacy);
     }
-    expect(names.some((name) => name.startsWith('games/deadFrequency') || name.startsWith('games/unknownOpponent'))).toBe(false);
+    // LAST EXIT (UNKNOWN OPPONENT) is integrated (Block 07); Dead Frequency is not integrated yet.
+    expect(names.some((name) => name.startsWith('games/deadFrequency'))).toBe(false);
+    expect(names).toContain('games/unknownOpponent/engine.ts');
+    expect(names).toContain('adapters/UnknownOpponentArcade.tsx');
+    expect(names).not.toContain('games/unknownOpponent/uoSamples.ts');
   });
 
   it('never dispatches progression events or touches tokens or inventory', () => {

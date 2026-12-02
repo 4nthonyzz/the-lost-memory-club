@@ -150,7 +150,7 @@ describe('cabinet menu opening', () => {
 
   const cases = [
     { stub: 'stub-snake', gameId: SNAKE_GAME_ID, seed: ACT1, en: ['SNAKE.EXE', 'Trapped inside: Maya', 'Maya \u2014 Not yet rescued'], es: ['Atrapada dentro: Maya', 'Maya \u2014 A\u00fan sin rescatar'] },
-    { stub: 'stub-maze', gameId: SHADOW_FIGHT_GAME_ID, seed: ACT2, en: ['LAST EXIT', 'Trapped inside: Leo', 'Leo \u2014 Not yet rescued'], es: ['Atrapado dentro: Leo', 'Leo \u2014 A\u00fan sin rescatar'] },
+    { stub: 'stub-maze', gameId: SHADOW_FIGHT_GAME_ID, seed: ACT2, en: ['LAST EXIT', 'LEO 7450', 'Leo \u2014 Not yet rescued'], es: ['LEO 7450', 'Leo \u2014 A\u00fan sin rescatar'] }, // LAST EXIT uses the compact menu text (no "trapped inside" line).
     { stub: 'stub-frequency', gameId: DEAD_FREQUENCY_GAME_ID, seed: ACT3, en: ['DEAD FREQUENCY', 'Trapped inside: Sam', 'Sam \u2014 Not yet rescued'], es: ['Atrapado dentro: Sam', 'Sam \u2014 A\u00fan sin rescatar'] },
   ];
   for (const language of ['en', 'es'] as const) {

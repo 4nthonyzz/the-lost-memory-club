@@ -1102,13 +1102,16 @@ figure.member-card__polaroid--empty .member-card__caption { color: #8a7050; }
 .cabinet-menu .cabinet-menu__hiscore { margin: 0; color: var(--cm-accent); font-size: 13px; font-weight: 900; letter-spacing: .12em; text-shadow: 0 0 8px var(--cm-glow); }
 .cabinet-menu .cm-grid { fill: none; stroke: var(--cm-primary); stroke-width: .5; opacity: .3; }
 .cabinet-menu .cm-axis { stroke: var(--cm-accent); stroke-width: .6; opacity: .5; }
-.cabinet-menu .cm-maze { fill: none; stroke: var(--cm-primary); stroke-width: 2; stroke-linecap: square; opacity: .8; }
-.cabinet-menu .cm-ring { fill: none; stroke: var(--cm-primary); stroke-width: 1; opacity: .6; }
-.cabinet-menu .cm-sweep { transform-box: view-box; transform-origin: 80px 45px; transform: rotate(40deg); }
-.cabinet-menu .cm-wedge { fill: var(--cm-primary); opacity: .3; }
-.cabinet-menu .cm-sweep-line { stroke: var(--cm-accent); stroke-width: 1.5; }
-.cabinet-menu .cm-blip circle { fill: var(--cm-accent); }
-.cabinet-menu .cm-blip .cm-blip-halo { fill: none; stroke: var(--cm-accent); stroke-width: 1; opacity: .6; }
+/* LAST EXIT fight demo. Base styles are the reduced pose: Julian's strike meets the reflection's guard. */
+.cabinet-menu .cm-floor { fill: var(--cm-dim); }
+.cabinet-menu .cm-fighter--player { transform: translateX(8px); }
+.cabinet-menu .cm-fighter--enemy { transform: translateX(-4px); }
+.cabinet-menu .cm-arm { transform-box: fill-box; transform-origin: left center; }
+.cabinet-menu .cm-fighter--enemy .cm-arm { transform: scaleX(.3); }
+.cabinet-menu .cm-guard { opacity: 0; }
+.cabinet-menu .cm-fighter--enemy .cm-guard { opacity: 1; }
+.cabinet-menu .cm-spark { opacity: 0; }
+.cabinet-menu .cm-spark--1 { opacity: 1; }
 .cabinet-menu .cm-wave { fill: none; stroke: var(--cm-primary); stroke-width: 2; stroke-linejoin: round; }
 .cabinet-menu .cm-wave-glow { fill: none; stroke: var(--cm-primary); stroke-width: 6; opacity: .25; }
 .cabinet-menu .cm-amp { transform-box: view-box; transform-origin: 80px 45px; }
@@ -1119,6 +1122,8 @@ figure.member-card__polaroid--empty .member-card__caption { color: #8a7050; }
 .cabinet-menu .cabinet-menu__status { padding: 2px 10px; border: 2px solid var(--cm-accent); color: var(--cm-accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
 .cabinet-menu .cabinet-menu__objective { color: #ffffff; font-size: 13px; line-height: 1.45; }
 .cabinet-menu .cabinet-menu__controls { color: var(--cm-primary); font-size: 12px; line-height: 1.45; }
+.cabinet-menu .cabinet-menu__controls--keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+.cabinet-menu .cabinet-menu__control kbd { padding: 0 4px; border: 2px solid var(--cm-dim); border-bottom-width: 3px; border-radius: 3px; background: var(--cm-bg); color: var(--cm-text); font: inherit; font-weight: 900; }
 .cabinet-menu .cabinet-menu__retry-line { padding: 2px 10px; background: var(--cm-dim); color: #ffffff; font-size: 12px; font-weight: 700; letter-spacing: .05em; }
 .cabinet-menu .cabinet-menu__note, .cabinet-menu .cabinet-menu__keys { color: var(--cm-text); opacity: .8; font-size: 11px; line-height: 1.4; }
 .cabinet-menu .cabinet-menu__tokens { color: var(--cm-accent); font-size: 13px; font-weight: 700; }
@@ -1148,23 +1153,37 @@ figure.member-card__polaroid--empty .member-card__caption { color: #8a7050; }
 .cabinet-menu .cabinet-menu__preview--animated .cm-snake { animation: cm-snake-move 6s steps(17) infinite; }
 .cabinet-menu .cabinet-menu__preview--animated .cm-seg { animation: cm-snake-wiggle 1.2s steps(4) infinite alternate; animation-delay: var(--cm-seg-delay, 0s); }
 .cabinet-menu .cabinet-menu__preview--animated .cm-apple { animation: cm-apple-pulse 1s ease-in-out infinite; }
-.cabinet-menu .cabinet-menu__preview--animated .cm-sweep { animation: cm-sweep-spin 4s linear infinite; }
-.cabinet-menu .cabinet-menu__preview--animated .cm-blip { animation: cm-blip-pulse 1.4s ease-in-out infinite; }
-.cabinet-menu .cabinet-menu__preview--animated .cm-ring { animation: cm-ring-pulse 2s ease-in-out infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-fighter--player { animation: cm-player-move 4s steps(1, end) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-fighter--player .cm-arm { animation: cm-player-arm 4s steps(1, end) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-fighter--player .cm-guard { animation: cm-player-guard 4s steps(1, end) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-fighter--enemy { animation: cm-enemy-move 4s steps(1, end) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-fighter--enemy .cm-arm { animation: cm-enemy-arm 4s steps(1, end) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-fighter--enemy .cm-guard { animation: cm-enemy-guard 4s steps(1, end) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-spark--1 { animation: cm-spark-1 4s steps(1, end) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-spark--2 { animation: cm-spark-2 4s steps(1, end) infinite; }
+.cabinet-menu .cabinet-menu__preview--animated .cm-spark--3 { animation: cm-spark-3 4s steps(1, end) infinite; }
 .cabinet-menu .cabinet-menu__preview--animated .cm-scroll { animation: cm-wave-scroll 1.6s linear infinite; }
 .cabinet-menu .cabinet-menu__preview--animated .cm-amp { animation: cm-wave-breathe 2.4s ease-in-out infinite; }
 @keyframes cm-snake-move { from { transform: translateX(-72px); } to { transform: translateX(64px); } }
 @keyframes cm-snake-wiggle { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
 @keyframes cm-apple-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: .75; } }
-@keyframes cm-sweep-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes cm-blip-pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
-@keyframes cm-ring-pulse { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
+/* Fight loop (4 s): approach, Julian attacks and the reflection blocks (24%), the reflection counters one beat late
+   and Julian blocks (44%), Julian counters and lands (82%). Stepped keyframes keep the arcade look. */
+@keyframes cm-player-move { 0% { transform: translateX(0); } 10% { transform: translateX(4px); } 20% { transform: translateX(8px); } 42% { transform: translateX(2px); } 76% { transform: translateX(8px); } 94% { transform: translateX(0); } }
+@keyframes cm-player-arm { 0% { transform: scaleX(.3); } 24% { transform: scaleX(1); } 34% { transform: scaleX(.3); } 82% { transform: scaleX(1); } 90% { transform: scaleX(.3); } }
+@keyframes cm-player-guard { 0% { opacity: 0; } 42% { opacity: 1; } 56% { opacity: 0; } }
+@keyframes cm-enemy-move { 0% { transform: translateX(0); } 14% { transform: translateX(-4px); } 44% { transform: translateX(-10px); } 58% { transform: translateX(-4px); } 84% { transform: translateX(4px); } 94% { transform: translateX(0); } }
+@keyframes cm-enemy-arm { 0% { transform: scaleX(.3); } 44% { transform: scaleX(1); } 54% { transform: scaleX(.3); } }
+@keyframes cm-enemy-guard { 0% { opacity: 0; } 22% { opacity: 1; } 34% { opacity: 0; } }
+@keyframes cm-spark-1 { 0% { opacity: 0; } 24% { opacity: 1; } 30% { opacity: 0; } }
+@keyframes cm-spark-2 { 0% { opacity: 0; } 46% { opacity: 1; } 52% { opacity: 0; } }
+@keyframes cm-spark-3 { 0% { opacity: 0; } 82% { opacity: 1; } 88% { opacity: 0; } }
 @keyframes cm-wave-scroll { from { transform: translateX(0); } to { transform: translateX(-80px); } }
 @keyframes cm-wave-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
 @media (prefers-reduced-motion: reduce) {
   .cabinet-menu--animated::after, .cabinet-menu--animated .cabinet-menu__title, .cabinet-menu--animated .cabinet-menu__btn .cabinet-menu__cursor { animation: none !important; }
   .cabinet-menu--animated::after { display: none; }
-  .cabinet-menu .cabinet-menu__preview--animated .cm-snake, .cabinet-menu .cabinet-menu__preview--animated .cm-seg, .cabinet-menu .cabinet-menu__preview--animated .cm-apple, .cabinet-menu .cabinet-menu__preview--animated .cm-sweep, .cabinet-menu .cabinet-menu__preview--animated .cm-blip, .cabinet-menu .cabinet-menu__preview--animated .cm-ring, .cabinet-menu .cabinet-menu__preview--animated .cm-scroll, .cabinet-menu .cabinet-menu__preview--animated .cm-amp { animation: none !important; }
+  .cabinet-menu .cabinet-menu__preview--animated .cm-snake, .cabinet-menu .cabinet-menu__preview--animated .cm-seg, .cabinet-menu .cabinet-menu__preview--animated .cm-apple, .cabinet-menu .cabinet-menu__preview--animated .cm-fighter, .cabinet-menu .cabinet-menu__preview--animated .cm-arm, .cabinet-menu .cabinet-menu__preview--animated .cm-guard, .cabinet-menu .cabinet-menu__preview--animated .cm-spark, .cabinet-menu .cabinet-menu__preview--animated .cm-scroll, .cabinet-menu .cabinet-menu__preview--animated .cm-amp { animation: none !important; }
   .cabinet-menu .cabinet-menu__btn, .cabinet-menu .cabinet-menu__keycap { transition: none; }
 }
 

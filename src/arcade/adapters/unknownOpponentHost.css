@@ -1,0 +1,116 @@
+/*
+ * Host styles for the integrated LAST EXIT (UNKNOWN OPPONENT). Every rule is scoped under `.lmc-uo-host`, the root
+ * element of `UnknownOpponentArcade`, or under the dialog that contains it, so nothing leaks to the rest of the
+ * application. The cabinet artwork lives in ../games/unknownOpponent/unknownOpponent.css (scoped under
+ * `.arcade-uo`). The original shared stylesheet is NOT imported.
+ *
+ * Dialog sizing follows the Snake integration (snakeHost.css): while the game is inside (`:has(.lmc-uo-host)`) the
+ * dialog grows to almost the whole viewport and becomes a column. The game takes all the height left by a one-line
+ * footer. The cabinet measures that free height itself (`--uo-avail-px`, see UnknownOpponentView) and sizes the
+ * 600 x 360 (5:3) canvas to fill it, so nothing scrolls on desktop. Without `:has()` support the old layout stays.
+ *
+ * Contrast (WCAG): #ffd75e on #000000 = 15.1:1 (focus ring and captions).
+ */
+
+.modal-dialog:has(.lmc-uo-host) {
+  width: min(1240px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
+  height: calc(100vh - 40px);
+  height: calc(100dvh - 40px);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.arcade-cabinets.arcade-cabinets--last-exit {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+}
+
+.arcade-cabinets.arcade-cabinets--last-exit > .arcade-cabinets__last-exit-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.arcade-cabinets.arcade-cabinets--last-exit > .arcade-cabinets__last-exit-footer > .fineprint {
+  margin: 0;
+}
+
+/* The game root fills the space the dialog leaves; its height never depends on the cabinet inside. */
+.arcade-cabinets.arcade-cabinets--last-exit > .lmc-uo-host {
+  flex: 1 1 0;
+}
+
+.lmc-uo-host {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  color: #f0eaff;
+}
+
+/* The view container takes the free height; the cabinet inside is sized from the measured free height. */
+.lmc-uo-host > .arcade-uo {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The cabinet keeps its own sizing rules (unknownOpponent.css); here it only needs to stay centred. */
+.lmc-uo-host > .arcade-uo > .arcade-uo-cabinet {
+  flex: none;
+}
+
+/* Ambient captions: one compact line below the cabinet, never over the arena or the HUD. */
+.lmc-uo-host .lmc-uo-captions {
+  flex: 0 0 auto;
+  min-height: 1.3em;
+  margin: 0;
+  padding: 0 8px;
+  box-sizing: border-box;
+  text-align: center;
+  overflow: hidden;
+}
+
+.lmc-uo-host .lmc-uo-captions .lmc-uo-captions__line {
+  display: inline;
+  margin: 0 6px;
+  color: #ffd75e;
+  font: 0.95rem/1.3 monospace;
+}
+
+/* Visually hidden live region for screen readers. */
+.lmc-uo-host .lmc-uo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

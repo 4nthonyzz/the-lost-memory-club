@@ -67,6 +67,8 @@ export function keycapForKey(key: string): KeycapId | null {
  */
 export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens, retry = false, reducedDistortion = false, onStart, onBack }: CabinetMenuProps) {
   const strings = getFlowStrings(language).cabinetMenu;
+  /* Compact text for the cabinets that define it (LAST EXIT). Every other cabinet keeps its full text. */
+  const compact = strings.compact[kind];
   const [selected, setSelected] = useState<MenuButton>('start');
   const selectedRef = useRef<MenuButton>('start');
   const startRef = useRef<HTMLButtonElement | null>(null);
@@ -164,16 +166,26 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
     <div className="modal-backdrop cabinet-menu-backdrop">
       <div className={className} role="dialog" aria-modal="true" aria-label={title} lang={language} translate="no" onKeyDown={onDialogKeyDown}>
         <AttractPreview kind={kind} animated={!reducedDistortion} hiScoreLabel={strings.hiScore} />
-        <p className="cabinet-menu__eyebrow">{strings.trapped(friend)}</p>
+        {!compact && <p className="cabinet-menu__eyebrow">{strings.trapped(friend)}</p>}
         <p className="cabinet-menu__status">{statusLabel}</p>
         <p className="cabinet-menu__objective">{strings.objective[kind]}</p>
-        <p className="cabinet-menu__controls">{strings.controls[kind]}</p>
+        {compact ? (
+          <p className="cabinet-menu__controls cabinet-menu__controls--keys">
+            {compact.controlKeys.map((entry) => (
+              <span key={entry.keys} className="cabinet-menu__control">
+                <kbd>{entry.keys}</kbd> {entry.action}
+              </span>
+            ))}
+          </p>
+        ) : (
+          <p className="cabinet-menu__controls">{strings.controls[kind]}</p>
+        )}
         {retry && (
           <p className="cabinet-menu__retry-line" role="status">
             {strings.retryLine}
           </p>
         )}
-        <p className="cabinet-menu__note">{strings.startNote}</p>
+        <p className="cabinet-menu__note">{compact ? compact.startNote : strings.startNote}</p>
         <p className="cabinet-menu__tokens">{`\u25c9 ${strings.tokens(tokens)}`}</p>
         <div className="cabinet-menu__actions">
           <button
@@ -225,7 +237,7 @@ export function CabinetMenu({ language, kind, title, friend, statusLabel, tokens
             </div>
           ))}
         </div>
-        <p className="cabinet-menu__keys">{strings.keys}</p>
+        <p className="cabinet-menu__keys">{compact ? compact.keys : strings.keys}</p>
       </div>
     </div>
   );

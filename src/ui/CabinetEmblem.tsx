@@ -38,25 +38,32 @@ const SNAKE_ROWS: readonly string[] = [
   '................',
 ];
 
-/** LAST EXIT: a labyrinth around a lit doorway with a shadow figure in it. */
-const SHADOW_ROWS: readonly string[] = [
-  'PPPPPPPPPPPPPPPP',
-  'P..............P',
-  'P.PPPPPPPPPPPP.P',
-  'P.P..AAAAAA..P.P',
-  'P.P..AAAAAA..P.P',
-  'P.P..AADDAA..P.P',
-  'P.P..AADDAA..P.P',
-  'P.P..ADDDDA..P.P',
-  'P.P..DDDDDD..P.P',
-  'P.P..ADDDDA..P.P',
-  'P.P..AADDAA..P.P',
-  'P.P..AADDAA..P.P',
-  'P.P..AD..DA..P.P',
-  'P.P..AD..DA..P.P',
-  'P.PPPPPPPPPPPP.P',
-  'PPPPPPPPPPPPPPPP',
+/**
+ * LAST EXIT (UNKNOWN OPPONENT): a fighter (amber) striking a mirror line (dim) and its crimson reflection striking
+ * back. The left half is drawn; the right half is its mirror image in the primary colour.
+ */
+const SHADOW_LEFT_HALF: readonly string[] = [
+  '........',
+  '...AA...',
+  '...AA..G',
+  '..AAAA..',
+  '.AAAAAAG',
+  '..AAAA..',
+  '..AAAA.G',
+  '..AAAA..',
+  '..A..A.G',
+  '..A..A..',
+  '.AA..A.G',
+  '.A...AA.',
+  '.......G',
+  'GGGGGGGG',
+  '........',
+  '........',
 ];
+
+const SHADOW_ROWS: readonly string[] = SHADOW_LEFT_HALF.map(
+  (half) => half + [...half].reverse().map((c) => (c === 'A' ? 'P' : c)).join(''),
+);
 
 /** DEAD FREQUENCY: an oscilloscope screen with an amber waveform that flatlines. Built deterministically. */
 function oscilloscopeRows(): string[] {
@@ -134,38 +141,6 @@ function gridPath(step: number): string {
   return parts.join('');
 }
 
-/** Point on a circle around (80, 45). Angle 0 is straight up and grows clockwise. */
-function polar(radius: number, degrees: number): { x: number; y: number } {
-  const rad = (degrees * Math.PI) / 180;
-  return { x: 80 + radius * Math.sin(rad), y: 45 - radius * Math.cos(rad) };
-}
-
-function arcPath(radius: number, from: number, to: number): string {
-  const a = polar(radius, from);
-  const b = polar(radius, to);
-  const large = to - from > 180 ? 1 : 0;
-  return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}A${radius} ${radius} 0 ${large} 1 ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
-}
-
-function spokePath(from: number, to: number, degrees: number): string {
-  const a = polar(from, degrees);
-  const b = polar(to, degrees);
-  return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
-}
-
-/** Labyrinth walls: three broken rings joined by spokes, leaving a winding route to the centre. */
-const MAZE_PATH = [
-  arcPath(40, 0, 150),
-  arcPath(40, 185, 335),
-  arcPath(28, 20, 200),
-  arcPath(28, 235, 350),
-  arcPath(16, 70, 250),
-  arcPath(16, 285, 355),
-  spokePath(28, 40, 100),
-  spokePath(16, 28, 215),
-  spokePath(28, 40, 270),
-].join('');
-
 /** One full period (80 units) repeats seamlessly, so the scroll loop has no jump. */
 function wavePath(): string {
   const points: string[] = [];
@@ -201,22 +176,65 @@ function SnakeScene(): ReactElement {
   );
 }
 
+/** Colours of the two attract fighters: Julian's look and his corrupted reflection (from the game's palettes). */
+export const ATTRACT_FIGHTER_LOOKS = {
+  player: { hair: '#3a2418', skin: '#d9ab82', shirt: '#c9ccd2', pants: '#3a3f4a', eye: '#1d1a1f', guard: '#d8e4ff' },
+  enemy: { hair: '#1a0509', skin: '#8c5a60', shirt: '#4a1a1f', pants: '#2a0c10', eye: '#ffb347', guard: '#ffb347' },
+} as const;
+
+/**
+ * One simplified pixel fighter in local coordinates: feet at (0, 0), facing +x. The arm (`cm-arm`) extends for an
+ * attack and the guard (`cm-guard`) appears for a block. Decorative only: no engine, no state, no result.
+ */
+function AttractFighter({ side }: { side: 'player' | 'enemy' }): ReactElement {
+  const c = ATTRACT_FIGHTER_LOOKS[side];
+  return (
+    <>
+      <rect x={-5} y={-14} width={4} height={14} fill={c.pants} />
+      <rect x={1} y={-14} width={4} height={14} fill={c.pants} />
+      <rect x={-5} y={-28} width={10} height={14} fill={c.shirt} />
+      <rect className="cm-arm" x={4} y={-26} width={18} height={4} fill={c.shirt} />
+      <rect x={-4} y={-36} width={8} height={8} fill={c.skin} />
+      <rect x={-4} y={-37} width={8} height={3} fill={c.hair} />
+      <rect x={2} y={-33} width={2} height={2} fill={c.eye} />
+      <rect className="cm-guard" x={6} y={-32} width={3} height={18} fill={c.guard} />
+    </>
+  );
+}
+
+/** A small plus-shaped impact flash. */
+function Spark({ n, x, y }: { n: 1 | 2 | 3; x: number; y: number }): ReactElement {
+  return (
+    <g className={`cm-spark cm-spark--${n}`}>
+      <rect x={x - 1} y={y - 4} width={2} height={8} fill="#ffffff" />
+      <rect x={x - 4} y={y - 1} width={8} height={2} fill="#ffb347" />
+    </g>
+  );
+}
+
+/**
+ * LAST EXIT / UNKNOWN OPPONENT attract demo: Julian and his reflection trade blows on a CRT floor. The loop shows
+ * an approach, an attack that the reflection blocks, a counterattack that Julian blocks, and Julian's counter hit.
+ * The reduced pose (no animation) is the first clash: Julian's strike against the reflection's guard.
+ */
 function ShadowScene(): ReactElement {
-  const wedgeEnd = polar(40, -40);
   return (
     <g>
-      <circle className="cm-ring" cx={80} cy={45} r={43} />
-      <path className="cm-grid" d={`M80 0V${SCENE_H}M0 45H${SCENE_W}`} />
-      <path className="cm-maze" d={MAZE_PATH} />
-      <rect x={77} y={42} width={6} height={6} fill="#ffb347" />
-      <g className="cm-sweep">
-        <path className="cm-wedge" d={`M80 45L80 5A40 40 0 0 0 ${wedgeEnd.x.toFixed(1)} ${wedgeEnd.y.toFixed(1)}Z`} />
-        <line className="cm-sweep-line" x1={80} y1={45} x2={80} y2={5} />
+      <path className="cm-grid" d={gridPath(16)} />
+      <rect className="cm-floor" x={0} y={74} width={SCENE_W} height={2} />
+      <g className="cm-fighter cm-fighter--player">
+        <g transform="translate(62 74)">
+          <AttractFighter side="player" />
+        </g>
       </g>
-      <g className="cm-blip">
-        <circle cx={polar(22, 300).x} cy={polar(22, 300).y} r={3} />
-        <circle className="cm-blip-halo" cx={polar(22, 300).x} cy={polar(22, 300).y} r={6} />
+      <g className="cm-fighter cm-fighter--enemy">
+        <g transform="translate(102 74) scale(-1 1)">
+          <AttractFighter side="enemy" />
+        </g>
       </g>
+      <Spark n={1} x={90} y={50} />
+      <Spark n={2} x={70} y={50} />
+      <Spark n={3} x={93} y={46} />
     </g>
   );
 }
@@ -245,7 +263,7 @@ export function AttractPreview({ kind, animated, hiScoreLabel }: { kind: ArcadeK
   const entry = ATTRACT_SCORES[kind];
   return (
     <div className={`cabinet-menu__preview cabinet-menu__preview--${kind}${animated ? ' cabinet-menu__preview--animated' : ''}`} data-attract={kind}>
-      <svg className="cabinet-menu__scene" viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} shapeRendering={kind === 'snake' ? 'crispEdges' : 'geometricPrecision'} aria-hidden="true" focusable="false">
+      <svg className="cabinet-menu__scene" viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} shapeRendering={kind === 'dead' ? 'geometricPrecision' : 'crispEdges'} aria-hidden="true" focusable="false">
         <rect width={SCENE_W} height={SCENE_H} fill="#000000" opacity={0.55} />
         {kind === 'snake' ? <SnakeScene /> : kind === 'shadow' ? <ShadowScene /> : <DeadScene />}
       </svg>

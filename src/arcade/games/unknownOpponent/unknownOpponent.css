@@ -1,0 +1,703 @@
+/*
+ * UNKNOWN OPPONENT cabinet and CRT styles, extracted from the original shared arcade.css (commit 341474b).
+ * Every selector is scoped under .arcade-uo, .arcade-uo-cabinet or .arcade-uo-crt, so nothing leaks to other games.
+ * The original shared stylesheet is NOT imported. CRT rules were renamed from .arcade-crt to .arcade-uo-crt.
+ * Contrast notes of the original palette are kept in the comments below where they matter.
+ */
+.arcade-uo-crt {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #000000;
+  color: #33ff66;
+}
+
+.arcade-uo-crt__content {
+  position: relative;
+  z-index: 1;
+}
+
+.arcade-uo-crt__layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Layers sit above the content (z 2) and below the controls region (z 10). */
+.arcade-uo-crt__scanlines {
+  z-index: 2;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.15) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+  background-size: 100% 4px;
+}
+
+.arcade-uo-crt__vignette {
+  z-index: 2;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.3) 100%);
+}
+
+.arcade-uo-crt__glow {
+  z-index: 2;
+  box-shadow: inset 0 0 60px rgba(51, 255, 102, 0.12);
+  animation: arcade-uo-crt-breathe 6s ease-in-out infinite;
+}
+
+@keyframes arcade-uo-crt-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/*
+ * Reduced distortion: clearly lighter than default but still visible, and no
+ * animation. These selectors (0,2,0) beat the base `.arcade-uo-crt__glow` rule
+ * (0,1,0) regardless of source order.
+ */
+.arcade-uo-crt--reduced-distortion .arcade-uo-crt__scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.05) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+  background-size: 100% 4px;
+}
+
+.arcade-uo-crt--reduced-distortion .arcade-uo-crt__vignette {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 75%, rgba(0, 0, 0, 0.08) 100%);
+}
+
+.arcade-uo-crt--reduced-distortion .arcade-uo-crt__glow {
+  box-shadow: inset 0 0 40px rgba(51, 255, 102, 0.04);
+  animation: none;
+  opacity: 1;
+}
+
+/* Reduced motion: static layers (specificity 0,2,0 beats the base rule). */
+.arcade-uo-crt--reduced-motion .arcade-uo-crt__glow {
+  animation: none;
+  opacity: 1;
+}
+
+/*
+ * The media query disables the glow animation regardless of the in-app
+ * toggle. This is intentional: the system preference is always respected.
+ * Specificity (0,2,0) matches the reduced classes and beats the base rule.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .arcade-uo-crt .arcade-uo-crt__glow {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* ---------- Unknown Opponent view ---------- */
+
+
+
+.arcade-uo {
+  display: block;
+  width: 100%;
+  padding: 4px;
+  outline: none;
+  /* Inline-size container: the cabinet reads the free width through `cqw` (see `--uo-cw` below). */
+  container-type: inline-size;
+}
+
+/* Visible focus ring around the arena (3:1 non-text contrast, see the palette above). */
+.arcade-uo:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: -3px;
+}
+
+.arcade-uo .arcade-uo__canvas {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  margin: 0 auto;
+  background: #000000;
+}
+
+/* ---------- Unknown Opponent arcade cabinet (task 4.31) ----------
+ *
+ * Every rule below is scoped under `.arcade-uo-cabinet`, so Snake and Dead Frequency are unaffected.
+ *
+ * Why the cabinet was small (follow-up fix): the screen is 5:3, so its height is 0.6 times its width, and the old
+ * frame (two-row header, bezel, control panel below) added about 190px. The width was therefore always bound by the
+ * viewport HEIGHT: at 1920x950 the free height was 950 - 240 = 710px, so the width was (710 - 180) * 1.6 = 848px,
+ * about 44% of the page. The 1200px cap and the container width never bound, so raising the cap changed nothing.
+ * Even with no frame, a 5:3 screen with a control row below cannot fill a 16:9 page.
+ *
+ * Free height `--uo-avail`: the view measures it (`--uo-avail-px`, set on `.arcade-uo`): viewport height minus the
+ * distance from the page top to the cabinet minus an 80px reserve for the shell controls row. Without the
+ * measurement (before the first layout effect, or no JavaScript layout) the CSS estimate `100dvh - --uo-chrome`
+ * is used. `--uo-chrome` is 220px: about 140px above the cabinet in the dev harness (page padding, h1, game
+ * selector) plus the 80px reserve. In the production shell the cabinet sits lower, but there the column width
+ * binds, not the height.
+ *
+ * Two layouts, chosen by the view (`data-layout` on `.arcade-uo`, see `uoLayoutMode`):
+ *   - stacked (default, narrow or portrait containers): controls below the screen. The frame is about 160px tall
+ *     (`--uo-frame-y`). Width <= min(1600px, container width, max(min(avail * 1.15, 640px), (avail - 160px) * 1.6)).
+ *     The first term of the max is the small-screen regime, because `em` is capped at 16px and the frame shrinks
+ *     with it.
+ *   - wings (container wider than 1.9 times the free height, at least 900px): joystick in a left wing and the
+ *     three buttons in a right wing (7em = 112px each), the screen between them, a one-line header above. The frame
+ *     is 72px tall and 272px wide, so width <= min(2800px, container width, (avail - 72px) * 5 / 3 + 272px).
+ *     The font size is fixed at 16px here, so those px figures are exact.
+ * All inner sizes use `em`; `em` is derived from `--uo-w` (width / 40, between 9px and 16px), so the cabinet scales
+ * together.
+ *
+ * Expanded view (`data-expanded="fullscreen"` or `"css"` on `.arcade-uo`): the view measures the free height as the
+ * whole viewport, and the cabinet drops its outer border (frame 56px tall, 250px wide in wings). Browser
+ * fullscreen puts `.arcade-uo` in the top layer. The CSS fallback uses `position: fixed; inset: 0` with a high
+ * z-index, but an ancestor `.arcade-uo-crt` has `isolation: isolate`, so later page elements may still paint above it
+ * (a fixed element cannot leave the stacking context of its ancestors). Only true fullscreen avoids that.
+ *
+ * Pixel scaling: the logical canvas stays 600x360 (5:3, about 1.67; 16:9 would need a different logical arena, which
+ * this presentation change must not touch). The canvas CSS box follows the cabinet width, and the view sets the
+ * backing store to an integer multiple of 600x360 (see UnknownOpponentView.tsx). `image-rendering: pixelated`
+ * keeps the edges hard.
+ *
+ * Colors (WCAG contrast, rounded): marquee #ffd75e on #0b0716 -> 14:1; brand #c9b8ff on #14101f -> 10:1;
+ * button names #f0eaff on #1b1428 -> 14:1; key letters #140c1c on yellow #ffd23f -> 12:1 and on turquoise #1fc8c0
+ * -> 8:1; key letters #ffffff on red #c81d30 -> 5.7:1. The buttons also differ by shape (circle, square, shield) and
+ * by label, so color is never the only cue.
+ *
+ * Lighting: `--uo-corruption` (0..100, set by the view) only changes the cosmetic glow of the panel. It never
+ * changes an input. Nothing flashes or animates: the pressed state is a static change plus a short transform.
+ */
+
+.arcade-uo-cabinet {
+  --uo-corruption: 0;
+  /* Free width (fallback without container query units) and free height (fallback without dvh). */
+  --uo-cw: calc(100vw - 48px);
+  --uo-vh: 100vh;
+  --uo-chrome: 220px;
+  /* The view sets --uo-avail-px on `.arcade-uo`; without it the estimate below is used. */
+  --uo-avail: var(--uo-avail-px, calc(var(--uo-vh) - var(--uo-chrome)));
+  --uo-frame-y: 160px;
+  --uo-w: min(
+    1600px,
+    var(--uo-cw),
+    max(min(calc(var(--uo-avail) * 1.15), 640px), calc((var(--uo-avail) - var(--uo-frame-y)) * 1.6))
+  );
+  box-sizing: border-box;
+  width: max(260px, var(--uo-w));
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0.4em 0.5em 0.5em;
+  font-size: clamp(9px, calc(var(--uo-w) / 40), 16px);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #f0eaff;
+  background: linear-gradient(180deg, #221a33 0%, #15101f 55%, #0d0914 100%);
+  border: 0.25em solid #0a0710;
+  border-radius: 0.7em 0.7em 0.35em 0.35em;
+  box-shadow:
+    inset 0 0.1em 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 0.1em #3b2a5c,
+    0 0.3em 0.8em rgba(0, 0, 0, 0.6);
+}
+
+@supports (width: 1cqw) {
+  .arcade-uo-cabinet {
+    --uo-cw: 100cqw;
+  }
+}
+
+@supports (height: 100dvh) {
+  .arcade-uo-cabinet {
+    --uo-vh: 100dvh;
+  }
+}
+
+.arcade-uo-cabinet *,
+.arcade-uo-cabinet *::before,
+.arcade-uo-cabinet *::after {
+  box-sizing: border-box;
+}
+
+/* One compact row: marquee, brand, language, EXPAND. It wraps only when the cabinet is very narrow. */
+.arcade-uo-cabinet__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.6em;
+  padding-bottom: 0.3em;
+}
+
+.arcade-uo-cabinet .arcade-uo-cabinet__marquee {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0.1em 0.5em;
+  text-align: center;
+  font-size: 1.15em;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  color: #ffd75e;
+  background: #0b0716;
+  border: 0.08em solid #3b2a5c;
+  border-radius: 0.3em;
+  text-shadow: 0 0 0.35em rgba(255, 150, 60, 0.55);
+}
+
+.arcade-uo-cabinet__brand {
+  font-size: 0.85em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c9b8ff;
+}
+
+.arcade-uo-cabinet__lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.85em;
+  color: #e8e0ff;
+}
+
+.arcade-uo-cabinet__lang select {
+  min-height: 1.6em;
+  padding: 0.1em 0.4em;
+  font: inherit;
+  color: #e8e0ff;
+  background: #0b0716;
+  border: 0.1em solid #7a6aa8;
+  border-radius: 0.25em;
+}
+
+.arcade-uo-cabinet__lang select:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+}
+
+/* EXPAND / EXIT toggle (contrast: #ffd75e on #0b0716 -> 14:1). The target is at least 24px tall. */
+.arcade-uo-cabinet .arcade-uo-cabinet__expand {
+  margin: 0;
+  min-height: max(1.8em, 24px);
+  padding: 0.1em 0.7em;
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffd75e;
+  background: #0b0716;
+  border: 0.1em solid #7a6aa8;
+  border-radius: 0.25em;
+  box-shadow: none;
+  filter: none;
+  cursor: pointer;
+}
+
+.arcade-uo-cabinet .arcade-uo-cabinet__expand[aria-pressed='true'] {
+  color: #0b0716;
+  background: #ffd75e;
+  border-color: #ffd75e;
+}
+
+.arcade-uo-cabinet .arcade-uo-cabinet__expand:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+}
+
+/* Very narrow containers drop the brand line, so the header stays one row. */
+@container (max-width: 620px) {
+  .arcade-uo-cabinet__brand {
+    display: none;
+  }
+}
+
+/* Recessed bezel around the screen. The decoration stays outside the canvas, so nothing covers the arena. */
+.arcade-uo-cabinet__bezel {
+  padding: 0.25em;
+  background: #050409;
+  border-radius: 0.5em;
+  box-shadow:
+    inset 0 0.2em 0.7em #000000,
+    0 0 0 0.1em #2a2236,
+    0 0.08em 0 0.1em rgba(255, 255, 255, 0.06);
+}
+
+/* Restrained scanlines and a gently rounded screen. The shell CRT layers stay, the glow is not repeated here. */
+.arcade-uo-cabinet .arcade-uo-cabinet__screen {
+  border-radius: 0.8em / 0.6em;
+}
+
+.arcade-uo-cabinet .arcade-uo-cabinet__screen .arcade-uo-crt__scanlines {
+  opacity: 0.6;
+}
+
+.arcade-uo-cabinet .arcade-uo-cabinet__screen .arcade-uo-crt__glow {
+  display: none;
+}
+
+/* The canvas fills the screen. It overrides the plain 600px limit of `.arcade-uo` (same specificity, later rule). */
+.arcade-uo-cabinet .arcade-uo__canvas {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 5 / 3; /* The logical canvas is 600x360. Never stretched. */
+  margin: 0;
+  cursor: default;
+  /* Hard pixel edges when the backing store is scaled by the browser (crisp-edges is the fallback). */
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+/* ---------- Control panel ---------- */
+
+.arcade-uo-cabinet__panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  margin-top: 0.3em;
+  padding: 0.2em 0.9em 0.35em;
+  background: linear-gradient(180deg, #2c2142 0%, #1b1428 100%);
+  border-top: 0.1em solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.4em;
+  box-shadow:
+    inset 0 0 calc(0.5em + var(--uo-corruption, 0) * 0.02em) rgba(255, 40, 70, calc(var(--uo-corruption, 0) / 400)),
+    0 0.15em 0.4em rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Joystick: base, key labels and a lever with a red ball top. The tilt follows the merged held state. */
+.arcade-uo-cabinet__stick {
+  position: relative;
+  flex: none;
+  width: 5.6em;
+  height: 5.2em;
+  cursor: grab;
+  touch-action: none;
+}
+
+.arcade-uo-cabinet__stick:active {
+  cursor: grabbing;
+}
+
+.arcade-uo-cabinet__stick-well {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 3.8em;
+  height: 1.8em;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at 50% 40%, #07050c 0%, #120d1c 70%, #2a2040 100%);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0.2em 0.4em #000000,
+    0 0 0 0.15em #3b2a5c;
+}
+
+.arcade-uo-cabinet__stick-lever {
+  --uo-tilt: 0deg;
+  --uo-lift: 0em;
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 0;
+  height: 0;
+  transform: translateY(calc(var(--uo-lift) * -1)) rotate(var(--uo-tilt));
+  transition: transform 70ms ease-out;
+}
+
+.arcade-uo-cabinet--reduced-motion .arcade-uo-cabinet__stick-lever {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-uo-cabinet .arcade-uo-cabinet__stick-lever {
+    transition: none;
+  }
+}
+
+.arcade-uo-cabinet__stick-shaft {
+  position: absolute;
+  left: -0.22em;
+  bottom: 0;
+  width: 0.44em;
+  height: 2em;
+  background: linear-gradient(90deg, #8e8aa0 0%, #e4e0f0 45%, #6a6680 100%);
+  border-radius: 0.2em;
+}
+
+.arcade-uo-cabinet__stick-ball {
+  position: absolute;
+  left: -0.9em;
+  top: -2.9em;
+  width: 1.8em;
+  height: 1.8em;
+  background: radial-gradient(circle at 35% 30%, #ff8a93 0%, #e5263a 38%, #8d0f1f 100%);
+  border-radius: 50%;
+  box-shadow: 0 0.2em 0.35em rgba(0, 0, 0, 0.55);
+}
+
+.arcade-uo-cabinet__stick[data-zone='left'] .arcade-uo-cabinet__stick-lever,
+.arcade-uo-cabinet__stick[data-zone='up-left'] .arcade-uo-cabinet__stick-lever {
+  --uo-tilt: -26deg;
+}
+
+.arcade-uo-cabinet__stick[data-zone='right'] .arcade-uo-cabinet__stick-lever,
+.arcade-uo-cabinet__stick[data-zone='up-right'] .arcade-uo-cabinet__stick-lever {
+  --uo-tilt: 26deg;
+}
+
+.arcade-uo-cabinet__stick[data-zone='up'] .arcade-uo-cabinet__stick-lever,
+.arcade-uo-cabinet__stick[data-zone='up-left'] .arcade-uo-cabinet__stick-lever,
+.arcade-uo-cabinet__stick[data-zone='up-right'] .arcade-uo-cabinet__stick-lever {
+  --uo-lift: 0.35em;
+}
+
+.arcade-uo-cabinet__stick-key {
+  position: absolute;
+  font-size: 0.85em;
+  font-weight: 800;
+  color: #ffe9a8;
+  pointer-events: none;
+}
+
+.arcade-uo-cabinet__stick-key--up {
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.arcade-uo-cabinet__stick-key--left {
+  left: 0;
+  top: 56%;
+  transform: translateY(-50%);
+}
+
+.arcade-uo-cabinet__stick-key--right {
+  right: 0;
+  top: 56%;
+  transform: translateY(-50%);
+}
+
+/* Buttons: QUICK (circle, J), HEAVY (square, K), BLOCK (shield, L). */
+.arcade-uo-cabinet__buttons {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.7em;
+}
+
+.arcade-uo-cabinet .arcade-uo-cabinet__button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25em;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  font: inherit;
+  color: #f0eaff;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arcade-uo-cabinet__cap {
+  --uo-cap: #ffd23f;
+  --uo-cap-edge: #a67f00;
+  --uo-cap-ink: #140c1c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* 3em is 48px at the 16px em cap (desktop, >= 44px); it never drops below 36px on small screens. */
+  width: max(3em, 36px);
+  height: max(3em, 36px);
+  gap: 0.05em;
+  color: var(--uo-cap-ink);
+  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 45%), var(--uo-cap);
+  border-radius: 50%;
+  box-shadow:
+    0 0.4em 0 var(--uo-cap-edge),
+    0 0.65em 0.6em rgba(0, 0, 0, 0.55),
+    inset 0 0.12em 0.2em rgba(255, 255, 255, 0.4);
+  transition: transform 50ms ease-out;
+}
+
+.arcade-uo-cabinet--reduced-motion .arcade-uo-cabinet__cap {
+  transition: none;
+}
+
+.arcade-uo-cabinet__button--heavy .arcade-uo-cabinet__cap {
+  --uo-cap: #c81d30;
+  --uo-cap-edge: #6d0c18;
+  --uo-cap-ink: #ffffff;
+  border-radius: 0.55em;
+}
+
+.arcade-uo-cabinet__button--block .arcade-uo-cabinet__cap {
+  --uo-cap: #1fc8c0;
+  --uo-cap-edge: #0c6f6a;
+  border-radius: 0.7em 0.7em 50% 50% / 0.7em 0.7em 65% 65%;
+}
+
+.arcade-uo-cabinet__marker {
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.arcade-uo-cabinet__cap-key {
+  font-size: 1.1em;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.arcade-uo-cabinet__button-name {
+  margin-top: 0.35em;
+  font-size: 0.75em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #f0eaff;
+}
+
+/* Pressed: the cap sinks, loses its raised edge, brightens, and gains a white ring (not a color-only cue). */
+.arcade-uo-cabinet__button[aria-pressed='true'] .arcade-uo-cabinet__cap {
+  transform: translateY(0.3em);
+  filter: brightness(1.15);
+  box-shadow:
+    0 0.1em 0 var(--uo-cap-edge),
+    0 0.2em 0.3em rgba(0, 0, 0, 0.5),
+    inset 0 0.2em 0.35em rgba(0, 0, 0, 0.35),
+    0 0 0 0.15em #ffffff;
+}
+
+.arcade-uo-cabinet__button[aria-pressed='true'] .arcade-uo-cabinet__button-name {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* ---------- Wings layout (wide containers) ----------
+ * `data-layout='wings'` is set on `.arcade-uo` by the view. The panel wrapper becomes `display: contents`, so the
+ * joystick and the button column are grid items of the cabinet: left wing, screen, right wing. The wings never
+ * overlap the screen (separate grid columns). The joystick uses the full wing width (112px) and the buttons keep
+ * their 48px caps with names below, so every hit area is at least 44px. No transition is added anywhere.
+ */
+.arcade-uo[data-layout='wings'] .arcade-uo-cabinet {
+  --uo-wing: 112px;
+  --uo-gap: 8px;
+  --uo-frame-x: 272px; /* border 8 + padding 16 + 2 gaps 16 + bezel 8 + 2 wings 224 */
+  --uo-frame-y: 72px; /* border 8 + padding 14 + header 31 + row gap 5 + bezel 8, rounded up */
+  --uo-w: min(2800px, var(--uo-cw), calc((var(--uo-avail) - var(--uo-frame-y)) * 5 / 3 + var(--uo-frame-x)));
+  font-size: 16px;
+  display: grid;
+  grid-template-columns: var(--uo-wing) minmax(0, 1fr) var(--uo-wing);
+  grid-template-areas:
+    'header header header'
+    'left screen right';
+  column-gap: var(--uo-gap);
+  row-gap: 0.3em;
+  align-items: center;
+}
+
+.arcade-uo[data-layout='wings'] .arcade-uo-cabinet__header {
+  grid-area: header;
+  padding-bottom: 0;
+}
+
+.arcade-uo[data-layout='wings'] .arcade-uo-cabinet__bezel {
+  grid-area: screen;
+  min-width: 0;
+}
+
+.arcade-uo[data-layout='wings'] .arcade-uo-cabinet__panel {
+  display: contents;
+}
+
+.arcade-uo[data-layout='wings'] .arcade-uo-cabinet__stick,
+.arcade-uo[data-layout='wings'] .arcade-uo-cabinet__buttons {
+  background: linear-gradient(180deg, #2c2142 0%, #1b1428 100%);
+  border-radius: 0.5em;
+  box-shadow:
+    inset 0 0 calc(0.5em + var(--uo-corruption, 0) * 0.02em) rgba(255, 40, 70, calc(var(--uo-corruption, 0) / 400)),
+    0 0.15em 0.4em rgba(0, 0, 0, 0.5);
+  /* The panel wrapper no longer generates a box here, so its touch and selection rules move to the wings. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arcade-uo[data-layout='wings'] .arcade-uo-cabinet__stick {
+  grid-area: left;
+  width: 100%;
+  align-self: center;
+}
+
+.arcade-uo[data-layout='wings'] .arcade-uo-cabinet__buttons {
+  grid-area: right;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: 0.7em;
+  width: 100%;
+  padding: 0.5em 0.2em 0.8em;
+}
+
+/* ---------- Expanded view (browser fullscreen or CSS fallback) ----------
+ * `data-expanded` is set on `.arcade-uo` by the view. The cabinet loses its outer border and uses the whole viewport
+ * as its free height (the view measures it; `--uo-vh` is the fallback). No transition: the change is immediate.
+ */
+.arcade-uo[data-expanded] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: auto;
+  background: #05030a;
+}
+
+/* CSS fallback only. True fullscreen is sized by the browser (`:fullscreen` user-agent styles). */
+.arcade-uo[data-expanded='css'] {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: auto;
+}
+
+.arcade-uo[data-expanded] .arcade-uo-cabinet {
+  --uo-avail: var(--uo-avail-px, var(--uo-vh));
+  --uo-frame-y: 150px;
+  flex: none;
+  margin: 0;
+  padding: 0.25em;
+  border-width: 0;
+  border-radius: 0;
+}
+
+.arcade-uo[data-expanded][data-layout='wings'] .arcade-uo-cabinet {
+  --uo-gap: 5px;
+  --uo-frame-x: 250px; /* padding 8 + 2 gaps 10 + bezel 8 + 2 wings 224 */
+  --uo-frame-y: 56px; /* padding 8 + header 31 + row gap 5 + bezel 8, rounded up */
+}

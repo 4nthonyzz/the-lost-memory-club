@@ -5,10 +5,43 @@
 | Cabinet | Game in the application | Where it lives | Status |
 | --- | --- | --- | --- |
 | `snake-001` SNAKE.EXE | **Custom SNAKE.EXE** (ten fragments, ghost serpent, progressive corruption, procedural cabinet art, synthesized audio, finale) | `src/arcade/` | Integrated. Automated tests cover the lifecycle (see "Tests"). Manual play validation is **not done yet**. |
-| `shadow-fight-001` LAST EXIT / SHADOW FIGHT | Basic stance-matching game | `src/memories/minigames/shadowFight.ts` (shown by `src/ui/ArcadeCabinets.tsx`) | Unchanged. The custom game is **planned**, not integrated. |
+| `shadow-fight-001` LAST EXIT | **Custom UNKNOWN OPPONENT** (08-B.3: adaptive fighter, four phases, three-second reflection reveal, original cabinet, procedural audio, victory and defeat sequences) | `src/arcade/` | Integrated (Block 07). Automated tests and the original balance benchmarks pass. Manual play validation is **not done yet**. |
 | `dead-frequency-001` DEAD FREQUENCY | Basic dial game | `src/memories/minigames/deadFrequency.ts` | Unchanged. The custom game is **planned**, not integrated. |
 
-The basic Snake engine (`src/memories/minigames/snake.ts`, five apples) is kept intact as a legacy implementation with its own tests. It is no longer shown.
+The basic Snake engine (`src/memories/minigames/snake.ts`, five apples) and the basic stance game (`src/memories/minigames/shadowFight.ts`) are kept intact as legacy implementations with their own tests. They are no longer shown.
+
+## LAST EXIT / UNKNOWN OPPONENT (integrated)
+
+Exterior name LAST EXIT, internal title UNKNOWN OPPONENT, game id `shadow-fight-001`. The game is the approved 08-B.3 build of the arcade branch (commit `341474b`), migrated from `src/arcade/games/unknownOpponent/`: engine, fighter, damage, adaptive enemy (`enemyRules.ts`, `enemyScript.ts`, `playerHistory.ts`), sprites, environment, horror effects, renderer, cabinet, control panel, procedural cues and music, narrative tracker and victory/defeat presentation. The combat configuration was not changed: `enemyReactionTicks` 4, `enemyBlockCooldownTicks` 45, `blockWindowTicks` 60, `repetitionThreshold` 3, `reflectionRepetitionThreshold` 3, health 100, damage 4/10, counter 6/15, counter window 60 ticks (1 s), phases at 75/40/10 HP, reveal 180 ticks (3 s), score up to 100.
+
+### Runtime path and results
+
+`ArcadeCabinets` mounts `UnknownOpponentArcade` (`adapters/UnknownOpponentArcade.tsx`) for `shadow-fight-001`, the same way as SNAKE.EXE: the run starts at once (`autoStart`, no second START screen), and the adapter reports only `onWin(score)` and `onLose()`. `adapters/unknownOpponentRunBridge.ts` enforces the host contract:
+
+- First terminal result only, delivered once. A victory is held until the controller's `onFinaleComplete` (the original finale reached its dismissable hold, or the player skipped it with Enter, Space or a canvas click).
+- Escape or Back during the finale delivers the earned victory at once; the host then does not close the game itself.
+- A defeat keeps the original defeat screen for `UO_DEFEAT_HOLD_MS` (2200 ms), then reports the loss. Unlike Snake, leaving during that hold **delivers** the completed defeat instead of dropping it.
+- Leaving an active run delivers nothing. After the unmount the bridge is inert; every retry mounts a fresh game, seed and bridge.
+
+The App keeps unlocks, tokens, retries, Leo's rescue, memory rewards and narrative progression (`src/ui/ArcadeCabinets.lastExit.test.ts` feeds the results to the real reducer).
+
+### Customizing the text
+
+- Phase lines: `games/unknownOpponent/narrative.ts` (`PHASE_LINES`, EN and ES).
+- Everything else on screen (title, HUD labels UNKNOWN/YOU and DESCONOCIDO/TÚ, phase names, reveal message, victory and defeat titles, hints, status lines, accessible names): `games/unknownOpponent/uoText.ts`.
+- Menu objective, help and controls for LAST EXIT: `src/ui/flowStrings.ts` (`shadow` entries).
+
+The language comes from the application preference (the in-cabinet language selector is hidden when the host passes `language`). The photographic finale is drawn as a procedural visual motif only; no photograph or inventory item is passed in.
+
+### Audio, layout and lifecycle
+
+- Procedural only. The development-only local WAV sample layer of 08-B.1 (`uoSamples.ts`, its `/arcade-audio-local/` table and dev gate) and the browser speech player were **not migrated**; the game always uses the procedural cues it used to fall back to. The original audio resources stay outside this repository.
+- Same audio lifecycle as Snake: one engine per mount, unlocked in the effect that disposes it (StrictMode replay), resumed by any key or pointer press while suspended or idle, muted by the global mute, disposed on unmount. World music ducking is the existing `WorldScene` behaviour.
+- `games/unknownOpponent/unknownOpponent.css` holds the original cabinet rules extracted from the shared `arcade.css` (CRT classes renamed to `.arcade-uo-crt`), scoped to `.arcade-uo*`. `adapters/unknownOpponentHost.css` sizes the dialog like Snake (`:has(.lmc-uo-host)`). The canvas stays 600 x 360 (5:3) with an integer backing-store scale and image smoothing disabled.
+
+### Tests
+
+The migrated original tests and benchmarks run unchanged except: the sections that tested the original standalone shell, the local samples and speech synthesis were removed or rewritten against fakes (`lifecycle.test.ts`, `narrativeDelivery.test.ts`, `presentationConfig.test.ts`, `uoSamples.test.ts` deleted with its module), and the expected phase lines and victory/defeat titles follow the new canon. New: `adapters/unknownOpponentRunBridge.test.ts`, `adapters/UnknownOpponentArcade.test.ts`, `games/unknownOpponent/lastExitIntegration.test.ts`, `src/ui/ArcadeCabinets.lastExit.test.ts`. CSS sizing cannot be read under Vitest and needs a manual check.
 
 ## Custom SNAKE.EXE (integrated)
 
@@ -72,7 +105,7 @@ Original placeholder notes. They are superseded for SNAKE.EXE by the sections ab
 
 Contract: import `SNAKE_GAME_ID` and `GameEvent` from `src/core/contracts.ts`. Emit `ARCADE_WON` only after a real deterministic, testable win condition. The App shell handles the event and save state.
 
-Never modify world geometry or persist state directly. Integrating the other two custom games is planned and has not started.
+Never modify world geometry or persist state directly. LAST EXIT is integrated (see above); integrating Dead Frequency is planned and has not started.
 
 
 ---

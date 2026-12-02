@@ -2,10 +2,9 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import './ui.css';
 import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID } from '../core/contracts';
 import { ACT_LINKS } from '../core/progression';
-import { SnakeArcade } from '../arcade';
+import { SnakeArcade, UnknownOpponentArcade } from '../arcade';
 import { ACTS } from '../memories/fragments/memoryCatalog';
 import { DEMO_ARCADE_SCORE } from '../memories/session';
-import { createShadowFight, press, SHADOW_ROUNDS, shadowScore, type Move, type ShadowFightState } from '../memories/minigames/shadowFight';
 import {
   createDeadFrequency,
   DIAL_MAX,
@@ -71,30 +70,7 @@ const CABINETS = ACT_LINKS.map((link) => ({
   name: ACTS.find((entry) => entry.gameId === link.gameId)?.gameName ?? link.gameId,
 }));
 
-const SHADOW_SEED = 7;
 const DEAD_TICK_MS = 50;
-
-const MOVE_KEYS: Readonly<Record<string, Move>> = {
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  w: 'up',
-  W: 'up',
-  s: 'down',
-  S: 'down',
-  a: 'left',
-  A: 'left',
-  d: 'right',
-  D: 'right',
-};
-
-const ARROW_SYMBOL: Readonly<Record<Move, string>> = {
-  up: '\u25b2',
-  down: '\u25bc',
-  left: '\u25c0',
-  right: '\u25b6',
-};
 
 interface GameProps {
   language: Language;
@@ -103,58 +79,10 @@ interface GameProps {
 }
 
 /*
- * SNAKE.EXE is the custom game in `src/arcade` (rendered through `SnakeArcade` below). The original basic
- * Snake engine stays in `src/memories/minigames/snake.ts` as a legacy implementation and is no longer shown.
+ * SNAKE.EXE and LAST EXIT (UNKNOWN OPPONENT) are the custom games in `src/arcade` (rendered through `SnakeArcade`
+ * and `UnknownOpponentArcade` below). The original basic engines stay in `src/memories/minigames/snake.ts` and
+ * `src/memories/minigames/shadowFight.ts` as legacy implementations and are no longer shown.
  */
-
-/** SHADOW FIGHT: repeat the stance the shadow shows, with the arrow keys or WASD. */
-function ShadowGame({ language, onWin, onLose }: GameProps) {
-  const strings = getFlowStrings(language).arcade;
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const reported = useRef(false);
-  const reportedLoss = useRef(false);
-  const [game, setGame] = useState<ShadowFightState>(() => createShadowFight(SHADOW_SEED));
-
-  useEffect(() => {
-    rootRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (game.status === 'won' && !reported.current) {
-      reported.current = true;
-      onWin(shadowScore(game));
-    }
-  }, [game, onWin]);
-
-  useEffect(() => {
-    if (game.status === 'lost' && !reportedLoss.current) {
-      reportedLoss.current = true;
-      onLose();
-    }
-  }, [game.status, onLose]);
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const move = MOVE_KEYS[event.key];
-    if (!move) return;
-    event.preventDefault();
-    setGame((current) => press(current, move));
-  }
-
-  return (
-    <div ref={rootRef} tabIndex={-1} className="arcade-game" onKeyDown={onKeyDown}>
-      <p className="arcade-game__score">{strings.round(Math.min(game.round + 1, SHADOW_ROUNDS), SHADOW_ROUNDS)}</p>
-      <p className="shadow-stance" aria-label={strings.misses(game.misses)}>
-        {game.sequence.map((move, index) => (
-          <span key={index} className={index < game.entered.length ? 'shadow-step shadow-step--done' : 'shadow-step'}>
-            {ARROW_SYMBOL[move]}
-          </span>
-        ))}
-      </p>
-      <p className="arcade-game__score">{strings.misses(game.misses)}</p>
-      {game.status === 'won' && <p role="status">{strings.won}</p>}
-    </div>
-  );
-}
 
 /** DEAD FREQUENCY: tune the dial into the band and hold the lock until it catches. */
 function DeadGame({ language, onWin, onLose }: GameProps) {
@@ -241,7 +169,10 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
   const [coinPulse, setCoinPulse] = useState(false);
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Set by the custom SNAKE.EXE while it runs. Returns true when it delivered a pending victory (see `leaveGame`). */
+  /**
+   * Set by the custom SNAKE.EXE or LAST EXIT (UNKNOWN OPPONENT) while it runs (only one is mounted at a time).
+   * Returns true when it delivered a pending result (see `victoryTookOver`).
+   */
   const snakeExitGuardRef = useRef<(() => boolean) | null>(null);
   const strings = getFlowStrings(language).arcade;
   const closeLabel = getUiStrings(language).shell.deck.close;
@@ -368,11 +299,34 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
         </section>
       );
     }
+    if (kind === 'shadow') {
+      // LAST EXIT is the custom UNKNOWN OPPONENT (game id `shadow-fight-001`). Like SNAKE.EXE it fills the dialog:
+      // its own marquee names the game and the cabinet menu already showed the objective, so one compact footer
+      // keeps Esc and Back. The legacy SHADOW FIGHT engine stays in `src/memories/minigames/` and is no longer shown.
+      return (
+        <section ref={rootRef} tabIndex={-1} role="region" className={`arcade-cabinets arcade-cabinets--playing arcade-cabinets--last-exit${coinPulse ? ' arcade-cabinets--coin-pulse' : ''}`} aria-label={name} lang={language} onKeyDown={onKeyDown}>
+          <UnknownOpponentArcade
+            key={selected}
+            language={language}
+            reducedDistortion={reducedDistortion}
+            muted={muted}
+            onWin={report}
+            onLose={() => handleLose(selected)}
+            exitGuardRef={snakeExitGuardRef}
+          />
+          <div className="arcade-cabinets__last-exit-footer">
+            <p className="fineprint">{strings.escape}</p>
+            <button type="button" className="secondary" onClick={back}>
+              {strings.back}
+            </button>
+          </div>
+        </section>
+      );
+    }
     return (
       <section ref={rootRef} tabIndex={-1} role="region" className={`arcade-cabinets arcade-cabinets--playing${coinPulse ? ' arcade-cabinets--coin-pulse' : ''}`} aria-label={name} lang={language} onKeyDown={onKeyDown}>
         <p className="eyebrow" translate="no">{name}</p>
         <p className="fineprint">{kind ? strings.help[kind] : ''}</p>
-        {kind === 'shadow' && <ShadowGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
         {kind === 'dead' && <DeadGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
         <p className="fineprint">{strings.escape}</p>
         <button type="button" className="secondary" onClick={back}>

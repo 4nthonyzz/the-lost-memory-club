@@ -71,10 +71,11 @@ describe('CabinetMenu content', () => {
   });
 
   it('shows the Spanish friend, status, token count and buttons with agreeing gender', () => {
-    renderMenu({ language: 'es', kind: 'shadow', title: 'LAST EXIT / SHADOW FIGHT', friend: 'Leo', statusLabel: 'Leo \u2014 A\u00fan sin rescatar', tokens: 3 });
+    // LAST EXIT uses the compact text without the "trapped inside" line, so DEAD FREQUENCY (Sam) checks the gender.
+    renderMenu({ language: 'es', kind: 'dead', title: 'DEAD FREQUENCY', friend: 'Sam', statusLabel: 'Sam \u2014 A\u00fan sin rescatar', tokens: 3 });
     const dialog = screen.getByRole('dialog');
-    expect(dialog.textContent).toContain('Atrapado dentro: Leo');
-    expect(dialog.textContent).toContain('Leo \u2014 A\u00fan sin rescatar');
+    expect(dialog.textContent).toContain('Atrapado dentro: Sam');
+    expect(dialog.textContent).toContain('Sam \u2014 A\u00fan sin rescatar');
     expect(dialog.textContent).toContain('Fichas: 3');
     expect(startButton('JUGAR')).toBeTruthy();
     expect(exitButton('SALIR')).toBeTruthy();
@@ -91,6 +92,61 @@ describe('CabinetMenu content', () => {
         expect(strings.controls[kind].length).toBeGreaterThan(5);
         expect(strings.objective[kind]).not.toMatch(/prototype|prototipo/i);
       }
+    }
+  });
+});
+
+describe('CabinetMenu compact LAST EXIT text', () => {
+  const leo = { kind: 'shadow' as const, title: 'LAST EXIT', friend: 'Leo', statusLabel: 'Leo \u2014 Not yet rescued', tokens: 2 };
+
+  it('drops the trapped line and shows the short objective, key labels, token rule and navigation hint (EN)', () => {
+    renderMenu(leo);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).not.toContain('Trapped inside');
+    expect(dialog.querySelector('.cabinet-menu__eyebrow')).toBeNull();
+    expect(dialog.querySelector('.cabinet-menu__objective')!.textContent).toBe('Defeat the opponent. Dodge, block and counter.');
+    const controls = [...dialog.querySelectorAll('.cabinet-menu__control')].map((n) => n.textContent);
+    expect(controls).toEqual(['A/D Move', 'W Jump', 'J Quick', 'K Heavy', 'L Block']);
+    expect(dialog.querySelectorAll('.cabinet-menu__control kbd')).toHaveLength(5);
+    expect(dialog.querySelector('.cabinet-menu__note')!.textContent).toBe('Tokens are spent only on a win.');
+    expect(dialog.querySelector('.cabinet-menu__keys')!.textContent).toBe('Enter confirms \u00b7 Esc exits');
+    // Kept: status, token count, Leo's high score, the banner and both buttons.
+    expect(dialog.textContent).toContain('Leo \u2014 Not yet rescued');
+    expect(dialog.textContent).toContain('Tokens: 2');
+    expect(dialog.querySelector('.cabinet-menu__hiscore')!.textContent).toBe('HI-SCORE: LEO 7450');
+    expect(dialog.querySelector('.cabinet-menu__banner')!.textContent).toBe('LAST EXIT');
+    expect(startButton()).toBeTruthy();
+    expect(exitButton()).toBeTruthy();
+    expect(dialog.querySelector('.cabinet-menu__retry-line')).toBeNull();
+  });
+
+  it('shows the same compact text in Spanish', () => {
+    renderMenu({ ...leo, language: 'es', statusLabel: 'Leo \u2014 A\u00fan sin rescatar' });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).not.toContain('Atrapado dentro');
+    expect(dialog.querySelector('.cabinet-menu__objective')!.textContent).toBe('Derrota al oponente. Esquiva, bloquea y contraataca.');
+    const controls = [...dialog.querySelectorAll('.cabinet-menu__control')].map((n) => n.textContent);
+    expect(controls).toEqual(['A/D Mover', 'W Saltar', 'J R\u00e1pido', 'K Fuerte', 'L Bloquear']);
+    expect(dialog.querySelector('.cabinet-menu__note')!.textContent).toBe('Solo se gasta una ficha al ganar.');
+    expect(dialog.querySelector('.cabinet-menu__keys')!.textContent).toBe('Enter confirma \u00b7 Esc sale');
+    expect(dialog.textContent).toContain('Fichas: 2');
+  });
+
+  it('keeps the free-retry line only in retry mode', () => {
+    renderMenu({ ...leo, retry: true });
+    expect(screen.getByRole('status').textContent).toBe('Run lost \u2014 retry is free');
+    expect(startButton('RETRY')).toBeTruthy();
+  });
+
+  it('leaves the other cabinets on their full text', () => {
+    for (const kind of ['snake', 'dead'] as const) {
+      renderMenu({ kind });
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.querySelector('.cabinet-menu__eyebrow')).not.toBeNull();
+      expect(dialog.querySelector('.cabinet-menu__controls--keys')).toBeNull();
+      expect(dialog.textContent).toContain('A token is used only when you win.');
+      expect(dialog.textContent).toContain('Up/Down choose. Enter or Space confirms. Esc exits.');
+      cleanup();
     }
   });
 });
@@ -303,9 +359,9 @@ describe('CabinetMenu attract preview', () => {
     expect(document.querySelector('.cm-grid')).not.toBeNull();
     cleanup();
     renderMenu({ kind: 'shadow' });
-    expect(document.querySelector('.cm-maze')!.getAttribute('d')).toMatch(/^M/);
-    expect(document.querySelector('.cm-sweep')).not.toBeNull();
-    expect(document.querySelector('.cm-blip')).not.toBeNull();
+    expect(document.querySelector('.cm-fighter--player')).not.toBeNull();
+    expect(document.querySelector('.cm-fighter--enemy')).not.toBeNull();
+    expect(document.querySelectorAll('.cm-spark')).toHaveLength(3);
     cleanup();
     renderMenu({ kind: 'dead' });
     expect(document.querySelector('.cm-wave')!.getAttribute('d')).toMatch(/^M0 /);
