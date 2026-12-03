@@ -31,11 +31,12 @@ import {
   glowFactor,
   initDust,
   makeRng,
-  shouldUpdateNoise,
-  stepAttractClock,
+  advanceNoiseThrottle,
+  stepAttractClockInto,
   stepDust,
   INITIAL_ATTRACT_CLOCK,
   type AttractClock,
+  type NoiseThrottleState,
   type DustBounds,
 } from './effectsTiming'
 import { updateAnimatedAttractTextures } from './sharedResources'
@@ -154,8 +155,9 @@ export function Effects({ active = true, onAudioTick, rescuedFriends }: EffectsP
   const frozenAttract = useMemo(() => frozenAttractTextures({ maya: rMaya, leo: rLeo, sam: rSam }), [rMaya, rLeo, rSam])
 
   const timeRef = useRef(0)
-  const noiseAccRef = useRef(0)
-  const attractRef = useRef<AttractClock>(INITIAL_ATTRACT_CLOCK)
+  // Mutable state for the allocation-free throttles (written in place each frame).
+  const noiseStateRef = useRef<NoiseThrottleState>({ accumulator: 0 })
+  const attractRef = useRef<AttractClock>({ ...INITIAL_ATTRACT_CLOCK })
   const lightRef = useRef<PointLight | null>(null)
   /** Base intensity as last set by the Memory_Shift driver, and the value Effects last wrote. */
   const baseRef = useRef(0)
@@ -170,7 +172,7 @@ export function Effects({ active = true, onAudioTick, rescuedFriends }: EffectsP
   // Static equivalents on reduced motion: factor 1, constant glow, no drift.
   useEffect(() => {
     if (!reduced) return
-    noiseAccRef.current = 0
+    noiseStateRef.current.accumulator = 0
     noise.material.opacity = NOISE_BASE_OPACITY
     const light = lightRef.current
     if (light && writtenRef.current !== null) {
@@ -225,18 +227,16 @@ export function Effects({ active = true, onAudioTick, rescuedFriends }: EffectsP
 
     // Animated attract screens (task 29.2): redrawn in place at most 24 times per second (ATTRACT_MAX_HZ; the overlay noise stays at 12 Hz), paused while inactive (this
     // callback returns early), and returned once to the elapsed = 0 static frame under reduced motion.
-    const attract = stepAttractClock(attractRef.current, step, true, reduced)
-    attractRef.current = attract.clock
-    if (attract.redraw) {
-      updateAnimatedAttractTextures(attract.clock.elapsed, frozenAttract)
+    const attractClock = attractRef.current
+    const redraw = stepAttractClockInto(attractClock, step, true, reduced)
+    if (redraw) {
+      updateAnimatedAttractTextures(attractClock.elapsed, frozenAttract)
       if (reduced) invalidate()
     }
 
     if (reduced) return
 
-    const throttle = shouldUpdateNoise(noiseAccRef.current, step, NOISE_MAX_HZ, reduced)
-    noiseAccRef.current = throttle.accumulator
-    if (throttle.update) refreshNoise(noise)
+    if (advanceNoiseThrottle(noiseStateRef.current, step, NOISE_MAX_HZ, reduced)) refreshNoise(noise)
 
     stepDust(dust.positions, dust.velocities, step, DUST_BOUNDS, reduced)
     dust.attribute.needsUpdate = true

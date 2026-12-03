@@ -297,7 +297,7 @@ describe('wiring and budgets', () => {
     expect(worldSource).toMatch(/<Lighting [^\n]*\brescuedFriends=\{rescuedFriends\}/);
     expect(worldSource).toMatch(/<Effects [^\n]*\brescuedFriends=\{rescuedFriends\}/);
     expect(driverSource).toContain('cabinetScreenBaseColor(');
-    expect(effectsSource).toContain('updateAnimatedAttractTextures(attract.clock.elapsed, frozenAttract)');
+    expect(effectsSource).toContain('updateAnimatedAttractTextures(attractClock.elapsed, frozenAttract)');
     for (const src of [cabinetSource, driverSource, effectsSource]) expect(src).not.toMatch(/from\s+['"][./]*core\//);
   });
 

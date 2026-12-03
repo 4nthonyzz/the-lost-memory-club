@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Visual-camera-polish task 1.1: pointer-lock look is hardened against snaps.
 import { afterEach, describe, expect, it } from 'vitest';
-import { attachPointerLockListeners, clampLookComponent, clampLookDelta } from './usePointerLock';
+import { cleanup, renderHook } from '@testing-library/react';
+import { attachPointerLockListeners, clampLookComponent, clampLookDelta, usePointerLock } from './usePointerLock';
 import { MAX_LOOK_DELTA_PX } from '../logic/constants';
 
 let locked = false;
@@ -29,6 +30,7 @@ function setup() {
 
 afterEach(() => {
   locked = false;
+  cleanup();
 });
 
 describe('clampLookDelta', () => {
@@ -110,5 +112,58 @@ describe('attachPointerLockListeners look hardening', () => {
     s.move(NaN, 5);
     expect(s.moves).toEqual([[10, -10], [120, -120], [-20, 20], [0, 5]]);
     s.detach();
+  });
+});
+
+describe('readMouseDeltaInto (arcade-input-and-frame-pacing task 8.3)', () => {
+  const states: Array<[number, number]> = [[0, 0], [5, -6], [-120.5, 33], [1e6, -1e6]];
+
+  it('returns the same values as consumeMouseDelta for the same accumulated state', () => {
+    const { result } = renderHook(() => usePointerLock());
+    for (const [x, y] of states) {
+      result.current.mouseDeltaRef.current.x = x;
+      result.current.mouseDeltaRef.current.y = y;
+      const consumed = result.current.consumeMouseDelta();
+      result.current.mouseDeltaRef.current.x = x;
+      result.current.mouseDeltaRef.current.y = y;
+      const into = result.current.readMouseDeltaInto({ x: 99, y: 99 });
+      expect(into).toEqual(consumed);
+      expect(into).toEqual({ x, y });
+    }
+  });
+
+  it('resets the accumulator after reading', () => {
+    const { result } = renderHook(() => usePointerLock());
+    result.current.mouseDeltaRef.current.x = 7;
+    result.current.mouseDeltaRef.current.y = -8;
+    result.current.readMouseDeltaInto({ x: 0, y: 0 });
+    expect(result.current.mouseDeltaRef.current).toEqual({ x: 0, y: 0 });
+    expect(result.current.readMouseDeltaInto({ x: 1, y: 1 })).toEqual({ x: 0, y: 0 });
+  });
+
+  it('returns the same out object and overwrites it on every call', () => {
+    const { result } = renderHook(() => usePointerLock());
+    const out = { x: 0, y: 0 };
+    result.current.mouseDeltaRef.current.x = 3;
+    result.current.mouseDeltaRef.current.y = 4;
+    expect(result.current.readMouseDeltaInto(out)).toBe(out);
+    expect(out).toEqual({ x: 3, y: 4 });
+    result.current.mouseDeltaRef.current.x = -1;
+    result.current.mouseDeltaRef.current.y = 2;
+    expect(result.current.readMouseDeltaInto(out)).toBe(out);
+    expect(out).toEqual({ x: -1, y: 2 });
+    expect(result.current.readMouseDeltaInto(out)).toBe(out);
+    expect(out).toEqual({ x: 0, y: 0 });
+  });
+
+  it('leaves consumeMouseDelta returning a fresh object and resetting the accumulator', () => {
+    const { result } = renderHook(() => usePointerLock());
+    result.current.mouseDeltaRef.current.x = 2;
+    result.current.mouseDeltaRef.current.y = 9;
+    const a = result.current.consumeMouseDelta();
+    const b = result.current.consumeMouseDelta();
+    expect(a).toEqual({ x: 2, y: 9 });
+    expect(b).toEqual({ x: 0, y: 0 });
+    expect(a).not.toBe(b);
   });
 });

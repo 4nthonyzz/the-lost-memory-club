@@ -34,6 +34,7 @@ import { createPointerOwnership, joystickActionChanges } from './controlPanelMod
 import type { ControlAction, JoystickZone } from './controlInput';
 import type { UoLanguage } from './languagePreference';
 import { renderUnknownOpponent, type Canvas2DLike } from './renderer';
+import { uoText } from './uoText';
 import {
   createUnknownOpponentController,
   type PressedState,
@@ -541,7 +542,7 @@ describe('start and edge-triggered input', () => {
     expect(h.down('KeyJ').prevented).toBe(1);
     expect(h.up('KeyJ').prevented).toBe(1);
     expect(h.down('Enter').prevented).toBe(1);
-    expect(h.down('KeyZ').prevented).toBe(0);
+    expect(h.down('KeyS').prevented).toBe(0);
     expect(h.down('Tab').prevented).toBe(0);
     h.controller.dispose();
   });
@@ -1951,5 +1952,297 @@ describe('speech default and captions (task 4.34)', () => {
     b.frame(2);
     expect(on.spoken).toHaveLength(1);
     b.controller.dispose();
+  });
+});
+
+// ===========================================================================
+// Task 3.4 (arcade-input-and-frame-pacing): keys, multi-key release and hints
+// Requirements: 3.1 to 3.11, 5.1, 5.3.
+// ===========================================================================
+
+describe('Unknown Opponent keyboard bindings (arcade-input-and-frame-pacing, Req 3)', () => {
+  const MAPPINGS: Array<[string, ControlAction]> = [
+    ['KeyA', 'left'],
+    ['ArrowLeft', 'left'],
+    ['KeyD', 'right'],
+    ['ArrowRight', 'right'],
+    ['KeyW', 'jump'],
+    ['ArrowUp', 'jump'],
+    ['KeyJ', 'quick'],
+    ['KeyZ', 'quick'],
+    ['Digit1', 'quick'],
+    ['Numpad1', 'quick'],
+    ['KeyK', 'heavy'],
+    ['KeyX', 'heavy'],
+    ['Digit2', 'heavy'],
+    ['Numpad2', 'heavy'],
+    ['KeyL', 'block'],
+    ['KeyC', 'block'],
+    ['Digit3', 'block'],
+    ['Numpad3', 'block'],
+  ];
+
+  /** Fires a key event carrying extra properties (for example `key` or a modifier). */
+  function fireWith(h: Harness, type: KeyType, code: string, extra: Record<string, unknown> = {}): FakeEvent {
+    const e = Object.assign(keyEvent(code), extra);
+    h.keys.fire(type, e);
+    return e;
+  }
+
+  it.each(MAPPINGS)('%s holds only the %s action and releases it, with preventDefault', (code, action) => {
+    const h = makeHarness();
+    h.begin();
+    const downEvent = h.down(code);
+    expect(h.controller.getPressed()).toEqual({ ...NO_ACTIONS, [action]: true });
+    expect(downEvent.prevented).toBe(1);
+    const upEvent = h.up(code);
+    expect(h.controller.getPressed()).toEqual(NO_ACTIONS);
+    expect(upEvent.prevented).toBe(1);
+    h.controller.dispose();
+  });
+
+  it('W, A and D act from `code` whatever `key` says, in both letter cases (layout independent)', () => {
+    const h = makeHarness();
+    h.begin();
+    for (const [code, action] of [
+      ['KeyW', 'jump'],
+      ['KeyA', 'left'],
+      ['KeyD', 'right'],
+    ] as Array<[string, ControlAction]>) {
+      for (const key of [code.slice(3).toLowerCase(), code.slice(3), 'z', 'q']) {
+        fireWith(h, 'keydown', code, { key });
+        expect(h.controller.getPressed()[action], `${code}/${key}`).toBe(true);
+        fireWith(h, 'keyup', code, { key });
+        expect(h.controller.getPressed()[action], `${code}/${key}`).toBe(false);
+      }
+    }
+    h.controller.dispose();
+  });
+
+  it('KeyS and ArrowDown are not bound: no action, no preventDefault, no state change', () => {
+    const h = makeHarness();
+    h.begin();
+    const before = h.controller.getPressed();
+    for (const code of ['KeyS', 'ArrowDown']) {
+      expect(h.down(code).prevented, code).toBe(0);
+      expect(h.down(code, true).prevented, code).toBe(0);
+      expect(h.up(code).prevented, code).toBe(0);
+    }
+    expect(h.controller.getPressed()).toBe(before);
+    expect(h.pressedChanges).toHaveLength(0);
+    h.controller.dispose();
+  });
+
+  it('keeps an action held until every physical key bound to it is released (A and ArrowLeft)', () => {
+    const h = makeHarness();
+    h.begin();
+    h.down('KeyA');
+    h.down('ArrowLeft');
+    h.up('KeyA');
+    expect(h.controller.getPressed().left).toBe(true);
+    const x = h.controller.getState().player.x;
+    h.frame(5);
+    expect(h.controller.getState().player.x).toBeLessThan(x);
+    h.up('ArrowLeft');
+    expect(h.controller.getPressed().left).toBe(false);
+    // The other release order gives the same result.
+    h.down('ArrowLeft');
+    h.down('KeyA');
+    h.up('ArrowLeft');
+    expect(h.controller.getPressed().left).toBe(true);
+    h.up('KeyA');
+    expect(h.controller.getPressed().left).toBe(false);
+    h.controller.dispose();
+  });
+
+  it('keeps the same rule for the attack aliases (J, Z, 1 and Numpad1 share quick)', () => {
+    const h = makeHarness();
+    h.begin();
+    for (const code of ['KeyJ', 'KeyZ', 'Digit1', 'Numpad1']) h.down(code);
+    for (const code of ['KeyJ', 'KeyZ', 'Digit1']) {
+      h.up(code);
+      expect(h.controller.getPressed().quick, code).toBe(true);
+    }
+    h.up('Numpad1');
+    expect(h.controller.getPressed().quick).toBe(false);
+    h.controller.dispose();
+  });
+
+  it('publishes one pressed change for two keys of the same action pressed in sequence', () => {
+    const h = makeHarness();
+    h.begin();
+    h.down('KeyD');
+    h.down('ArrowRight');
+    expect(h.pressedChanges).toHaveLength(1);
+    h.up('KeyD');
+    expect(h.pressedChanges).toHaveLength(1);
+    h.up('ArrowRight');
+    expect(h.pressedChanges).toHaveLength(2);
+    h.controller.dispose();
+  });
+
+  it('two keys of one attack action pressed in sequence create exactly one attack, and a fresh press a second', () => {
+    const h = makeHarness();
+    h.begin();
+    const w = attackWatcher(h);
+    h.down('KeyJ');
+    w.frames(1);
+    h.down('KeyZ');
+    w.frames(2);
+    h.down('Digit1');
+    w.frames(2);
+    expect(w.ids.size).toBe(1);
+    for (const code of ['KeyJ', 'KeyZ', 'Digit1']) h.up(code);
+    w.frames(30); // Let the first attack finish (the enemy is far away at the start).
+    h.down('Numpad1');
+    w.frames(3);
+    expect(w.ids.size).toBe(2);
+    h.controller.dispose();
+  });
+
+  it('two keys of the jump action pressed in sequence create exactly one takeoff', () => {
+    const h = makeHarness();
+    h.begin();
+    let takeoffs = 0;
+    let wasAirborne = false;
+    const run = (n: number): void => {
+      for (let i = 0; i < n; i += 1) {
+        h.frame(1);
+        const air = h.controller.getState().player.airborne;
+        if (air && !wasAirborne) takeoffs += 1;
+        wasAirborne = air;
+      }
+    };
+    h.down('KeyW');
+    run(1);
+    h.down('ArrowUp');
+    run(2);
+    h.up('KeyW');
+    run(2);
+    expect(takeoffs).toBe(1);
+    h.controller.dispose();
+  });
+
+  it('ignores an auto-repeat keydown for a key that is not held, and for a key cleared by a pause', () => {
+    const h = makeHarness();
+    h.begin();
+    h.down('KeyA', true);
+    expect(h.controller.getPressed()).toEqual(NO_ACTIONS);
+    expect(h.pressedChanges).toHaveLength(0);
+    h.down('KeyA');
+    h.down('ArrowLeft', true); // ArrowLeft is not held: ignored, and does not change the merged state.
+    h.up('KeyA');
+    expect(h.controller.getPressed().left).toBe(false);
+    h.down('KeyD');
+    h.win.fire('blur');
+    h.win.fire('focus');
+    h.down('KeyD', true); // Cleared by the blur: stays released until a fresh press.
+    expect(h.controller.getPressed().right).toBe(false);
+    h.down('KeyD');
+    expect(h.controller.getPressed().right).toBe(true);
+    h.controller.dispose();
+  });
+
+  it.each(PAUSES)('releases every key of every action on %s', (_name, pause, resume) => {
+    const h = makeHarness();
+    h.begin();
+    for (const code of ['KeyA', 'ArrowLeft', 'KeyJ', 'KeyZ', 'KeyW', 'KeyL']) h.down(code);
+    h.controller.setPointerAction('right', true);
+    pause(h);
+    expect(h.controller.getPressed()).toEqual(NO_ACTIONS);
+    resume(h);
+    // Releasing the cleared keys does not resurrect or clear anything else, and each release is harmless.
+    for (const code of ['KeyA', 'ArrowLeft', 'KeyJ', 'KeyZ', 'KeyW', 'KeyL']) h.up(code);
+    expect(h.controller.getPressed()).toEqual(NO_ACTIONS);
+    // A fresh press of one key of an action holds it again, and one release then ends it.
+    h.down('KeyA');
+    expect(h.controller.getPressed().left).toBe(true);
+    h.up('KeyA');
+    expect(h.controller.getPressed().left).toBe(false);
+    h.controller.dispose();
+  });
+
+  it('dispose releases every held key, and a retried controller starts with no held action', () => {
+    const first = makeHarness({ seed: 1 });
+    first.begin();
+    for (const code of ['KeyD', 'ArrowRight', 'KeyK', 'KeyX']) first.down(code);
+    expect(first.controller.getPressed()).toEqual({ ...NO_ACTIONS, right: true, heavy: true });
+    first.controller.dispose();
+    expect(first.controller.getPressed()).toEqual(NO_ACTIONS);
+    expect(first.listenerTotal()).toBe(0);
+    const second = makeHarness({ seed: 1 });
+    second.begin();
+    expect(second.controller.getPressed()).toEqual(NO_ACTIONS);
+    second.frame(10);
+    expect(second.controller.getState().player.x).toBe(CFG.playerStartX);
+    second.controller.dispose();
+  });
+
+  it('keeps an action held by the pointer when the last key is released, and by a key when the pointer lets go', () => {
+    const h = makeHarness();
+    h.begin();
+    h.down('KeyA');
+    h.down('ArrowLeft');
+    h.controller.setPointerAction('left', true);
+    h.up('KeyA');
+    h.up('ArrowLeft');
+    expect(h.controller.getPressed().left).toBe(true);
+    h.controller.setPointerAction('left', false);
+    expect(h.controller.getPressed().left).toBe(false);
+    h.down('KeyD');
+    h.controller.setPointerAction('right', true);
+    h.controller.setPointerAction('right', false);
+    expect(h.controller.getPressed().right).toBe(true);
+    h.controller.dispose();
+  });
+
+  it('does not consume or prevent Escape, and Escape changes no held action', () => {
+    const h = makeHarness();
+    h.begin();
+    h.down('KeyA');
+    const down = h.down('Escape');
+    const up = h.up('Escape');
+    expect(down.prevented).toBe(0);
+    expect(up.prevented).toBe(0);
+    expect(h.controller.getPressed()).toEqual({ ...NO_ACTIONS, left: true });
+    h.controller.dispose();
+  });
+
+  it('ignores bound keys while Ctrl, Alt or Meta is held, without preventDefault', () => {
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
+      const h = makeHarness();
+      h.begin();
+      for (const [code] of MAPPINGS) {
+        const e = fireWith(h, 'keydown', code, { [modifier]: true });
+        expect(e.prevented, `${modifier} ${code}`).toBe(0);
+      }
+      expect(h.controller.getPressed(), modifier).toEqual(NO_ACTIONS);
+      // A keyup with a modifier still releases a key that was pressed without one, but is not prevented.
+      h.down('KeyA');
+      const up = fireWith(h, 'keyup', 'KeyA', { [modifier]: true });
+      expect(h.controller.getPressed().left, modifier).toBe(false);
+      expect(up.prevented, modifier).toBe(0);
+      h.controller.dispose();
+    }
+  });
+
+  it('keeps Enter as start (once) and Space as victory skip only while won', () => {
+    const h = makeHarness();
+    h.controller.start();
+    expect(h.down('Space').prevented).toBe(0);
+    h.press('Enter');
+    h.press('Enter');
+    expect(h.count('start')).toBe(1);
+    expect(h.controller.getPressed()).toEqual(NO_ACTIONS);
+    h.controller.dispose();
+  });
+
+  it('golden hint texts list the new bindings in English and Spanish', () => {
+    expect(uoText('en').controlsHint).toBe(
+      'A/D or \u2190/\u2192 move \u00b7 W or \u2191 jump \u00b7 J/Z/1 quick \u00b7 K/X/2 heavy \u00b7 L/C/3 block \u00b7 Esc exit',
+    );
+    expect(uoText('es').controlsHint).toBe(
+      'A/D o \u2190/\u2192 mover \u00b7 W o \u2191 saltar \u00b7 J/Z/1 r\u00e1pido \u00b7 K/X/2 fuerte \u00b7 L/C/3 bloquear \u00b7 Esc salir',
+    );
   });
 });

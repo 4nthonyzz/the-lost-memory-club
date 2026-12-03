@@ -20,7 +20,7 @@ import {
   mazePhotoPulse,
   mazePingLevel,
 } from './proceduralTextures'
-import { ATTRACT_MAX_HZ, INITIAL_ATTRACT_CLOCK, stepAttractClock, type AttractClock } from './effectsTiming'
+import { ATTRACT_MAX_HZ, INITIAL_ATTRACT_CLOCK, advanceNoiseThrottle, stepAttractClock, stepAttractClockInto, type AttractClock } from './effectsTiming'
 
 describe('task 29.2: attract screen clock and pulse', () => {
   function run(fps: number, seconds: number, active: boolean, reduced: boolean, start: AttractClock = INITIAL_ATTRACT_CLOCK) {
@@ -171,5 +171,49 @@ describe('combined light and glow', () => {
     expect(glowFactor(1, false)).toBeCloseTo(1, 5)
     expect(glowFactor(1.5, false)).toBeCloseTo(0.75, 5)
     expect(glowFactor(2, false)).toBeCloseTo(1, 5)
+  })
+})
+
+describe('task 10.2: allocation-free throttles match the allocating originals', () => {
+  // Seeded dt sequence mixing normal frames, long stalls and invalid values.
+  function dts(seed: number, n: number): number[] {
+    let a = seed >>> 0
+    const out: number[] = []
+    for (let i = 0; i < n; i++) {
+      a = (a + 0x6d2b79f5) >>> 0
+      let t = a
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      const r = ((t ^ (t >>> 14)) >>> 0) / 4294967296
+      out.push(r < 0.05 ? NaN : r < 0.1 ? -0.01 : r < 0.15 ? 0.5 : r * 0.05)
+    }
+    return out
+  }
+
+  it('advanceNoiseThrottle equals shouldUpdateNoise step for step', () => {
+    for (const reduced of [false, true]) {
+      let acc = 0
+      const state = { accumulator: 0 }
+      for (const dt of dts(0xbeef, 2000)) {
+        const ref = shouldUpdateNoise(acc, dt, NOISE_MAX_HZ, reduced)
+        acc = ref.accumulator
+        expect(advanceNoiseThrottle(state, dt, NOISE_MAX_HZ, reduced)).toBe(ref.update)
+        expect(state.accumulator).toBe(acc)
+      }
+    }
+  })
+
+  it('stepAttractClockInto equals stepAttractClock step for step (active, inactive, reduced toggles)', () => {
+    let ref: AttractClock = INITIAL_ATTRACT_CLOCK
+    const live: AttractClock = { ...INITIAL_ATTRACT_CLOCK }
+    const seq = dts(0xcafe, 3000)
+    seq.forEach((dt, i) => {
+      const active = i % 97 !== 0
+      const reduced = i > 1500 && i < 1700
+      const r = stepAttractClock(ref, dt, active, reduced)
+      ref = r.clock
+      expect(stepAttractClockInto(live, dt, active, reduced)).toBe(r.redraw)
+      expect(live).toEqual(ref)
+    })
   })
 })

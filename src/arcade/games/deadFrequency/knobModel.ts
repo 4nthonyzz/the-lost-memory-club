@@ -71,6 +71,52 @@ export function keyboardStep(
   return applyKnobDelta(tuned, direction * step);
 }
 
+/** The slice of a keyboard event the focused knob reads. */
+export interface KnobKeyEventLike {
+  readonly code?: string;
+  readonly key?: string;
+  readonly shiftKey?: boolean;
+}
+
+/**
+ * Tuner delta for one keydown on the focused knob, or null when the knob does not own the key.
+ * Exactly one step per keydown. A/D and Left/Right use the coarse step with Shift; W/S and Up/Down
+ * always use the fine step (Shift never enlarges them); PageUp/PageDown are always coarse.
+ * The physical `code` wins over `key`, matching keyRouting.ts and the controller.
+ */
+export function knobKeyDelta(
+  tuned: number,
+  event: KnobKeyEventLike,
+  cfg: DfPresentationConfig = DF_PRESENTATION_CONFIG,
+): number | null {
+  const id = event.code && KNOB_KEY_IDS.has(event.code) ? event.code : (event.key ?? '');
+  const shift = event.shiftKey === true;
+  switch (id) {
+    case 'ArrowRight':
+    case 'KeyD':
+      return keyboardStep(tuned, 1, shift, cfg) - tuned;
+    case 'ArrowLeft':
+    case 'KeyA':
+      return keyboardStep(tuned, -1, shift, cfg) - tuned;
+    case 'ArrowUp':
+    case 'KeyW':
+      return keyboardStep(tuned, 1, false, cfg) - tuned;
+    case 'ArrowDown':
+    case 'KeyS':
+      return keyboardStep(tuned, -1, false, cfg) - tuned;
+    case 'PageUp':
+      return keyboardStep(tuned, 1, true, cfg) - tuned;
+    case 'PageDown':
+      return keyboardStep(tuned, -1, true, cfg) - tuned;
+    default:
+      return null;
+  }
+}
+
+const KNOB_KEY_IDS: ReadonlySet<string> = new Set([
+  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'PageUp', 'PageDown',
+]);
+
 /** Rendering rotation in radians for a tuner value (monotonic, no wrap). */
 export function knobRotationFor(tuned: number, cfg: DfPresentationConfig = DF_PRESENTATION_CONFIG): number {
   const t = Math.min(TUNER_MAX, Math.max(TUNER_MIN, Number.isFinite(tuned) ? tuned : 0));

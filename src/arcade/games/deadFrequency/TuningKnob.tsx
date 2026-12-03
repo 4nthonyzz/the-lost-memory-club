@@ -4,7 +4,7 @@ import {
   angleOf,
   beginKnobDrag,
   dragAngleToDelta,
-  keyboardStep,
+  knobKeyDelta,
   knobRotationFor,
   TUNER_MAX,
   TUNER_MIN,
@@ -115,30 +115,9 @@ export function TuningKnob(props: TuningKnobProps) {
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (disabled || event.altKey || event.ctrlKey || event.metaKey) return;
-    let direction: 1 | -1 | 0 = 0;
-    let coarse = event.shiftKey;
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowUp':
-        direction = 1;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowDown':
-        direction = -1;
-        break;
-      case 'PageUp':
-        direction = 1;
-        coarse = true;
-        break;
-      case 'PageDown':
-        direction = -1;
-        coarse = true;
-        break;
-      default:
-        return;
-    }
+    const delta = knobKeyDelta(tuned, event, cfg);
+    if (delta === null) return;
     event.preventDefault();
-    const delta = keyboardStep(tuned, direction, coarse, cfg) - tuned;
     if (delta !== 0) onTune(delta);
   };
 

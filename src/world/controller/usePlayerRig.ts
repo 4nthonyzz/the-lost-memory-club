@@ -2,16 +2,17 @@
 // Must be called from a component inside the R3F <Canvas>. All per-frame state
 // lives in refs; React is notified only when the interaction target changes.
 // Mouse and keyboard look (I/J/K/L) both apply in any lock state; frozen while inspecting.
+// Mouse deltas move the target look; the rendered look is damped toward it (MOUSE_LOOK_LAMBDA), not applied 1:1.
 import { useCallback, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useReducedMotion } from './useReducedMotion';
 import { relocateToValid } from '../logic/collision';
 import { EYE_HEIGHT, PLAYER_RADIUS } from '../logic/constants';
-import type { HeldKeys } from '../logic/inputState';
+import { EMPTY_HELD_KEYS, type HeldKeys } from '../logic/inputState';
 import type { InputMode } from '../logic/inputMode';
 import type { Look } from '../logic/look';
 import { CARD_CLOSE_DISTANCE, shouldCloseCard } from '../logic/propState';
-import { stepPlayer } from '../logic/playerStep';
+import { stepPlayerInto, type PlayerStepBuffers, type PlayerStepInput } from '../logic/playerStep';
 import { selectInteractionTargetAll } from '../logic/targeting';
 import { COLLIDERS, INTERACTABLE_DEFS, ROOM, STATION_DEFS, TARGETING_OCCLUDERS } from '../layout/roomLayout';
 import type { Aabb, FriendTargetDef, InteractionTarget, InteractableDef, Vec2 } from '../worldTypes';
@@ -19,7 +20,10 @@ import type { MouseDelta } from './usePointerLock';
 
 export interface UsePlayerRigOptions {
   heldKeysRef: { current: HeldKeys };
-  consumeMouseDelta: () => MouseDelta;
+  /** Allocating reader, kept for compatibility. Used only when `readMouseDeltaInto` is absent. */
+  consumeMouseDelta?: () => MouseDelta;
+  /** Allocation-free reader used by the frame loop: writes the accumulated delta into out, resets it and returns out. */
+  readMouseDeltaInto?: (out: MouseDelta) => MouseDelta;
   /** Optional counter bumped when input is cleared (blur, CLEAR_INPUT). A change snaps velocity to 0 and the look to its target. */
   clearEpochRef?: { current: number };
   getMode: () => InputMode;
@@ -54,18 +58,58 @@ function sameTarget(a: InteractionTarget | null, b: InteractionTarget | null): b
   return false;
 }
 
+interface MergedColliders {
+  extra: readonly Aabb[] | undefined;
+  colliders: readonly Aabb[];
+  occluders: readonly Aabb[];
+}
+
+/** Builds the collider and occluder lists for a given extras array. Called only when the extras identity changes, never per frame. */
+function mergeColliders(extra: readonly Aabb[] | undefined): MergedColliders {
+  return extra && extra.length > 0
+    ? { extra, colliders: [...COLLIDERS, ...extra], occluders: [...TARGETING_OCCLUDERS, ...extra] }
+    : { extra, colliders: COLLIDERS, occluders: TARGETING_OCCLUDERS };
+}
+
 export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
   const posRef = useRef<Vec2 | null>(null);
   if (posRef.current === null) {
-    posRef.current = relocateToValid(ROOM.start, PLAYER_RADIUS, COLLIDERS, ROOM.bounds, ROOM.start);
+    // relocateToValid may return ROOM.start itself (frozen), so copy into a mutable object that stepPlayerInto can write.
+    const start = relocateToValid(ROOM.start, PLAYER_RADIUS, COLLIDERS, ROOM.bounds, ROOM.start);
+    posRef.current = { x: start.x, z: start.z };
   }
   // lookRef is the RENDERED look (camera, movement direction, targeting). targetLookRef takes the raw input.
+  // These four objects are mutated in place by stepPlayerInto every frame and never replaced.
   const lookRef = useRef<Look>({ yaw: ROOM.startYaw, pitch: 0 });
   const targetLookRef = useRef<Look>({ yaw: ROOM.startYaw, pitch: 0 });
   const velocityRef = useRef<Vec2>({ x: 0, z: 0 });
+  const buffersRef = useRef<PlayerStepBuffers | null>(null);
+  if (buffersRef.current === null) {
+    buffersRef.current = { pos: posRef.current, look: lookRef.current, targetLook: targetLookRef.current, velocity: velocityRef.current };
+  }
+  // Persistent mouse-delta buffer, zero delta for 'inspecting', and the reusable step input (mutated each frame).
+  const mouseBufRef = useRef<MouseDelta>({ x: 0, y: 0 });
+  const zeroDeltaRef = useRef<MouseDelta>({ x: 0, y: 0 });
+  const stepInputRef = useRef<PlayerStepInput | null>(null);
+  if (stepInputRef.current === null) {
+    stepInputRef.current = {
+      pos: posRef.current,
+      look: lookRef.current,
+      targetLook: targetLookRef.current,
+      velocity: velocityRef.current,
+      reducedMotion: false,
+      snap: false,
+      keys: EMPTY_HELD_KEYS,
+      mouseDelta: zeroDeltaRef.current,
+      dt: 0,
+      mode: 'active' as InputMode,
+      colliders: COLLIDERS,
+      bounds: ROOM.bounds,
+    };
+  }
   const verticalRef = useRef(0);
   const verticalVelocityRef = useRef(0);
   const jumpHeldRef = useRef(false);
@@ -78,44 +122,45 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
   const getTarget = useCallback((): InteractionTarget | null => targetRef.current, []);
 
   // Static lists plus the dynamic extras, rebuilt only when the extras array changes (never per frame).
-  const mergedRef = useRef<{ extra: readonly Aabb[] | undefined; colliders: readonly Aabb[]; occluders: readonly Aabb[] }>({ extra: undefined, colliders: COLLIDERS, occluders: TARGETING_OCCLUDERS });
+  const mergedRef = useRef<MergedColliders>({ extra: undefined, colliders: COLLIDERS, occluders: TARGETING_OCCLUDERS });
 
   useFrame((state, delta) => {
-    const { heldKeysRef, consumeMouseDelta, clearEpochRef, getMode, onTargetChange, memoryShifted, interactables, extraColliders, friendTargets, getCardAnchor, onCardAutoClose } = optionsRef.current;
-    if (mergedRef.current.extra !== extraColliders) {
-      mergedRef.current = extraColliders && extraColliders.length > 0
-        ? { extra: extraColliders, colliders: [...COLLIDERS, ...extraColliders], occluders: [...TARGETING_OCCLUDERS, ...extraColliders] }
-        : { extra: extraColliders, colliders: COLLIDERS, occluders: TARGETING_OCCLUDERS };
-    }
+    const { heldKeysRef, consumeMouseDelta, readMouseDeltaInto, clearEpochRef, getMode, onTargetChange, memoryShifted, interactables, extraColliders, friendTargets, getCardAnchor, onCardAutoClose } = optionsRef.current;
+    if (mergedRef.current.extra !== extraColliders) mergedRef.current = mergeColliders(extraColliders);
     const merged = mergedRef.current;
     const camera = state.camera;
-    let pos = posRef.current as Vec2;
+    const buffers = buffersRef.current as PlayerStepBuffers;
+    const pos = buffers.pos;
+    const input = stepInputRef.current as PlayerStepInput;
 
     const mode = getMode();
     const epoch = clearEpochRef?.current ?? 0;
     const snap = epoch !== seenEpochRef.current;
     seenEpochRef.current = epoch;
-    // In 'inspecting' stepPlayer freezes: zero velocity, the rendered look and target look freeze at their current values, mouse delta is not consumed.
-    const step = stepPlayer({
-      pos,
-      look: lookRef.current,
-      targetLook: targetLookRef.current,
-      velocity: velocityRef.current,
-      reducedMotion: reducedRef.current,
-      snap,
-      keys: heldKeysRef.current,
-      mouseDelta: mode === 'inspecting' ? { x: 0, y: 0 } : consumeMouseDelta(),
-      dt: delta,
-      mode,
-      colliders: merged.colliders,
-      bounds: ROOM.bounds,
-    });
-    pos = step.pos;
-    posRef.current = pos;
-    lookRef.current = step.look;
-    targetLookRef.current = step.targetLook;
-    velocityRef.current = step.velocity;
 
+    // Mouse delta is read into a persistent buffer. In 'inspecting' it is not consumed and a zero delta is used.
+    let mouseDelta = zeroDeltaRef.current;
+    if (mode !== 'inspecting') {
+      if (readMouseDeltaInto !== undefined) {
+        mouseDelta = readMouseDeltaInto(mouseBufRef.current);
+      } else if (consumeMouseDelta !== undefined) {
+        // Legacy reader (allocates inside the caller-provided function); copy into the persistent buffer.
+        const d = consumeMouseDelta();
+        mouseBufRef.current.x = d.x;
+        mouseBufRef.current.y = d.y;
+        mouseDelta = mouseBufRef.current;
+      }
+    }
+
+    // In 'inspecting' stepPlayerInto freezes: zero velocity, the rendered look and target look freeze at their current values.
+    input.reducedMotion = reducedRef.current;
+    input.snap = snap;
+    input.keys = heldKeysRef.current;
+    input.mouseDelta = mouseDelta;
+    input.dt = delta;
+    input.mode = mode;
+    input.colliders = merged.colliders;
+    stepPlayerInto(input, buffers);
     const jumpHeld = heldKeysRef.current.roles.has('jump');
     if (snap || mode === 'inspecting') {
       verticalRef.current = 0;
@@ -133,7 +178,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
     jumpHeldRef.current = jumpHeld;
 
     if (mode !== 'inspecting') {
-      const target = selectInteractionTargetAll(pos, lookRef.current.yaw, STATION_DEFS, interactables ?? INTERACTABLE_DEFS, merged.occluders, undefined, memoryShifted === true, friendTargets);
+      const target = selectInteractionTargetAll(pos, buffers.look.yaw, STATION_DEFS, interactables ?? INTERACTABLE_DEFS, merged.occluders, undefined, memoryShifted === true, friendTargets);
       if (!sameTarget(target, targetRef.current)) {
         targetRef.current = target;
         onTargetChange?.(target);
@@ -147,7 +192,7 @@ export function usePlayerRig(options: UsePlayerRigOptions): PlayerRig {
     // No roll (Requirement 10.5): order YXZ, rotation.z is always 0.
     camera.rotation.order = 'YXZ';
     camera.position.set(pos.x, EYE_HEIGHT + verticalRef.current, pos.z);
-    camera.rotation.set(lookRef.current.pitch, lookRef.current.yaw, 0);
+    camera.rotation.set(buffers.look.pitch, buffers.look.yaw, 0);
   });
 
   return { getTarget };

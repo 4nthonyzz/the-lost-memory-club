@@ -22,8 +22,11 @@ import {
   phaseDisplayName,
   reachPx,
   renderUnknownOpponent,
+  MONOSPACE_ADVANCE_EM,
+  wrapHint,
   worldToPx,
 } from './renderer';
+import { uoText } from './uoText';
 import type { Canvas2DLike, UoRenderView } from './renderer';
 import { enemyAppearance, playerSpritePalette } from './sprites';
 import { DEV_PLACEHOLDER_LABEL, PHOTOGRAPH_UNAVAILABLE_CAPTION, PROVISIONAL_CLUE_SUFFIX, victoryTimeline } from './victoryPresentation';
@@ -138,6 +141,40 @@ describe('pure helpers', () => {
   });
 });
 
+describe('ready-screen controls hint fits the 600 px canvas', () => {
+  const CANVAS_W = 600;
+  const FONT_PX = 14;
+  const estimatePx = (s: string): number => s.length * FONT_PX * MONOSPACE_ADVANCE_EM;
+
+  it('overflows on one line (estimate) and is wrapped into lines that each fit', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const hint = uoText(lang).controlsHint;
+      expect(estimatePx(hint), lang).toBeGreaterThan(CANVAS_W - 24);
+      const lines = wrapHint(hint, CANVAS_W - 24, FONT_PX);
+      expect(lines.length, lang).toBeGreaterThan(1);
+      expect(lines.join(' \u00b7 '), lang).toBe(hint);
+      for (const line of lines) expect(estimatePx(line), `${lang}: ${line}`).toBeLessThanOrEqual(CANVAS_W - 24);
+    }
+  });
+
+  it('keeps a short hint on one line and never cuts a segment', () => {
+    expect(wrapHint('A \u00b7 B', 600, 14)).toEqual(['A \u00b7 B']);
+    expect(wrapHint('', 600, 14)).toEqual([]);
+    expect(wrapHint('AAAAAAAAAAAA \u00b7 BB', 20, 14)).toEqual(['AAAAAAAAAAAA', 'BB']);
+  });
+
+  it('draws every wrapped line on the ready screen in both languages, none wider than the canvas estimate', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const { ctx, ops } = fakeCtx();
+      renderUnknownOpponent(ctx, init(1), view({ widthPx: CANVAS_W, heightPx: 360, language: lang }));
+      const drawn = texts(ops);
+      const lines = wrapHint(uoText(lang).controlsHint, CANVAS_W - 24, FONT_PX);
+      expect(drawn, lang).toEqual(expect.arrayContaining(lines));
+      expect(drawn, lang).not.toContain(uoText(lang).controlsHint);
+    }
+  });
+});
+
 describe('renderUnknownOpponent', () => {
   it('draws the reach indicator for a windup exactly from the center to center +/- range', () => {
     const base = playing({ enemyPhase: 'entity' });
@@ -194,8 +231,13 @@ describe('renderUnknownOpponent', () => {
 
   it('draws the ready, paused, won, and lost texts', () => {
     const ready = texts(frame(init(1)));
-    expect(ready).toEqual(expect.arrayContaining(['UNKNOWN OPPONENT', CONTROLS_HINT, 'Press Enter to start']));
-    expect(CONTROLS_HINT).toBe('A/D move · W jump · J quick · K heavy · L block · Esc exit');
+    expect(ready).toEqual(expect.arrayContaining(['UNKNOWN OPPONENT', 'Press Enter to start']));
+    // CHANGED: the long hint is wrapped on the ready screen, so it is drawn as consecutive lines.
+    const hintLines = wrapHint(CONTROLS_HINT, W - 24, 14);
+    expect(hintLines.length).toBeGreaterThan(1);
+    expect(ready).toEqual(expect.arrayContaining(hintLines));
+    expect(hintLines.join(' · ')).toBe(CONTROLS_HINT);
+    expect(CONTROLS_HINT).toBe('A/D or ←/→ move · W or ↑ jump · J/Z/1 quick · K/X/2 heavy · L/C/3 block · Esc exit');
     expect(texts(frame(playing(), view({ paused: true })))).toContain('Paused');
     const won = texts(
       frame(

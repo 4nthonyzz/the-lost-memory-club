@@ -90,8 +90,16 @@ describe('knob key routing (no double handling)', () => {
     const tuningKeys = Object.entries(DF_KEY_BINDINGS)
       .filter(([, action]) => action === 'tuneDown' || action === 'tuneUp')
       .map(([code]) => code);
-    expect(tuningKeys.sort()).toEqual(['ArrowLeft', 'ArrowRight']);
-    for (const code of tuningKeys) {
+    // CHANGED (task 4.1): KeyA and KeyD now also tune. Before: only ArrowLeft and ArrowRight.
+    expect(tuningKeys.sort()).toEqual(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD']);
+    // Fine keys (task 4.1): W/S and ArrowUp/ArrowDown.
+    const fineKeys = Object.entries(DF_KEY_BINDINGS)
+      .filter(([, action]) => action === 'tuneFineUp' || action === 'tuneFineDown')
+      .map(([code]) => code);
+    expect(fineKeys.sort()).toEqual(['ArrowDown', 'ArrowUp', 'KeyS', 'KeyW']);
+    // CHANGED (task 4.2): the knob now also owns KeyA/KeyD/KeyW/KeyS. Before: only the arrow keys were checked.
+    for (const code of [...tuningKeys, ...fineKeys]) {
+      expect(KNOB_OWNED_KEYS.has(code)).toBe(true);
       // From the knob exactly one handler runs (the knob); from elsewhere exactly one (the controller).
       expect(containerHandlesKey(true, code)).toBe(false);
       expect(containerHandlesKey(false, code)).toBe(true);

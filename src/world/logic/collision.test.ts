@@ -4,6 +4,7 @@ import { DT_MAX, PLAYER_RADIUS, WALK_SPEED } from './constants';
 import {
   clampToBounds,
   moveWithCollision,
+  moveWithCollisionInto,
   overlapsAny,
   relocateToValid,
   resolveAll,
@@ -131,5 +132,50 @@ describe('relocateToValid', () => {
   it('returns the fallback when nothing valid is found', () => {
     const huge: Aabb = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
     expect(relocateToValid({ x: 0, z: 0 }, R, [huge], bounds, fallback)).toBe(fallback);
+  });
+});
+
+describe('moveWithCollisionInto', () => {
+  // Deterministic LCG so the sweep is reproducible.
+  function rng(seed: number): () => number {
+    let s = seed >>> 0;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+  const layout: Aabb[] = [
+    { minX: -1, maxX: 1, minZ: -1, maxZ: 1 },
+    { minX: 2, maxX: 3.5, minZ: -0.5, maxZ: 2 },
+    { minX: -4, maxX: -3, minZ: 3, maxZ: 6 },
+    { minX: 3.6, maxX: 5, minZ: 1.5, maxZ: 2.5 },
+  ];
+
+  it('matches moveWithCollision over a seeded sweep of positions and displacements', () => {
+    const rand = rng(12345);
+    const out = { x: 0, z: 0 };
+    for (let k = 0; k < 4000; k++) {
+      const pos = { x: (rand() - 0.5) * 18, z: (rand() - 0.5) * 18 };
+      const scale = k % 5 === 0 ? 3 : 0.3;
+      const disp = { x: (rand() - 0.5) * scale, z: (rand() - 0.5) * scale };
+      if (k % 17 === 0) disp.x = 0;
+      if (k % 19 === 0) disp.z = 0;
+      const expected = moveWithCollision(pos, disp, R, layout, bounds);
+      moveWithCollisionInto(pos, disp, R, layout, bounds, out);
+      expect(out.x).toBe(expected.x);
+      expect(out.z).toBe(expected.z);
+    }
+  });
+
+  it('handles zero and non-finite displacement and an aliased out', () => {
+    const out = { x: 0, z: 0 };
+    moveWithCollisionInto({ x: 4, z: 5 }, { x: 0, z: 0 }, R, layout, bounds, out);
+    expect(out).toEqual({ x: 4, z: 5 });
+    moveWithCollisionInto({ x: 4, z: 5 }, { x: Number.NaN, z: 1 }, R, layout, bounds, out);
+    expect(out).toEqual({ x: 4, z: 5 });
+    const pos = { x: -2, z: 0 };
+    const expected = moveWithCollision(pos, { x: 1.5, z: 0.2 }, R, layout, bounds);
+    moveWithCollisionInto(pos, { x: 1.5, z: 0.2 }, R, layout, bounds, pos);
+    expect(pos).toEqual(expected);
   });
 });

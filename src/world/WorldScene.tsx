@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
 import type { EndingId, StationId, WorldTapeId } from '../core/contracts';
 import { createWorldAudio } from './audio/engineFactory';
@@ -35,6 +35,9 @@ import { Stations } from './scene/Stations';
 import { WorldCanvas } from './scene/WorldCanvas';
 import { FirstPersonHand, type HandAction } from './scene/FirstPersonHand';
 import { EndingCinematic } from './scene/EndingCinematic';
+
+/** Hoisted so the lamp lookup does not allocate a new array every render. */
+const DESK_LAMP_IDS = DESK_LAMPS.map((l) => l.id);
 
 export interface WorldSceneProps {
   onInspect: (station: StationId) => void;
@@ -112,6 +115,7 @@ function PlayerRigHost({
   const rig = usePlayerRig({
     heldKeysRef: input.heldKeysRef,
     consumeMouseDelta: input.consumeMouseDelta,
+    readMouseDeltaInto: input.readMouseDeltaInto,
     clearEpochRef: input.clearEpochRef,
     getMode: input.getMode,
     onTargetChange,
@@ -426,7 +430,7 @@ function WorldInteractive({
   return (
     <div className="world-wrapper" ref={wrapperRef} tabIndex={0} role="group" aria-label={localizeWorldLabel(language ?? 'en')}>
       <WorldCanvas frameloop={input.mode === 'inspecting' ? 'demand' : 'always'}>
-        <Lighting memoryShifted={memoryShifted} lampsOn={countLampsOn(propState.lampOn, DESK_LAMPS.map((l) => l.id))} rescuedFriends={rescuedFriends} />
+        <Lighting memoryShifted={memoryShifted} lampsOn={countLampsOn(propState.lampOn, DESK_LAMP_IDS)} rescuedFriends={rescuedFriends} />
         <Room />
         <Props lampOn={propState.lampOn} turntablePlaying={audioTrack.playing} turntableTrack={audioTrack.track} collectedWorldTokens={collectedWorldTokens} availableWorldTapes={availableWorldTapes} availableWorldBox={availableWorldBox} activeTapeId={activeTapeId ?? null} rescuedFriends={rescuedFriends} reducedDistortion={reducedDistortion} />
         <Stations />
@@ -487,7 +491,7 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, activeTapeId, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, cabinetStatusLines, rescuedFriends, endingCinematic, onEndingCinematicDone, hudTopSlot, hudBottomSlot }: WorldSceneProps) {
+function WorldSceneView({ onInspect, onArcadeInspect, onWorldPropInteract, memoryShifted, inputEnabled, collectedWorldTokens, availableWorldTapes, availableWorldBox, activeTapeId, handAction, handNonce, reducedDistortion, language, hudStrings, notebookLines, cabinetStatusLines, rescuedFriends, endingCinematic, onEndingCinematicDone, hudTopSlot, hudBottomSlot }: WorldSceneProps) {
   const [webgl] = useState(hasWebgl);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -502,3 +506,6 @@ export function WorldScene({ onInspect, onArcadeInspect, onWorldPropInteract, me
     </WorldErrorBoundary>
   );
 }
+
+/** Memoized with the default shallow compare: the App keeps every prop identity-stable between unrelated renders. */
+export const WorldScene = memo(WorldSceneView);

@@ -35,7 +35,7 @@ describe('camera immutability: source guards (Property 3)', () => {
     expect(lines).toEqual([
       "camera.rotation.order = 'YXZ';",
       'camera.position.set(pos.x, EYE_HEIGHT + verticalRef.current, pos.z);',
-      'camera.rotation.set(lookRef.current.pitch, lookRef.current.yaw, 0);',
+      'camera.rotation.set(buffers.look.pitch, buffers.look.yaw, 0);',
     ]);
   });
 });

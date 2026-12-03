@@ -64,15 +64,16 @@
  * `deps.voice` is only cancelled on pause and exit (no speech synthesis is started).
  *
  * Key bindings (KeyboardEvent.code; Escape is NOT bound, the panel shell handles it):
- *   ArrowLeft / ArrowRight          tune -1 / +1 (config.tuningStep)
- *   Shift + ArrowLeft / ArrowRight  tune -10 / +10 (config.tuningLargeStep)
+ *   ArrowLeft / ArrowRight, A / D   tune -1 / +1 (config.tuningStep)
+ *   Shift + the same keys           tune -10 / +10 (config.tuningLargeStep)
+ *   ArrowUp / W, ArrowDown / S      fine tune +1 / -1 Tuning_Unit (Shift is ignored)
  *   Digit1-4 and Numpad1-4          press Heartbeat, Bell, Beep, Melody
  *   Backspace                       undo      KeyC  clear      KeyR  replay
  *   Enter and NumpadEnter           start while ready; confirm while answering; skip ahead in
  *                                   roundComplete (after its minimum)
  *   Space                           skip ahead in roundComplete (after its minimum)
- * ArrowUp and ArrowDown are not bound (Req 27.5 only names left and right). When the focused
- * tuning knob handles the arrows itself, the view container does not forward them (keyRouting.ts).
+ * When the focused tuning knob handles the arrows itself, the view container does not forward
+ * them (keyRouting.ts).
  *
  * Auto-repeat decision: keyboard auto-repeat is ignored for every action (Req 29.11) except the
  * two tuning arrows. Holding an arrow repeats the tuning step at the browser repeat rate, which
@@ -288,6 +289,8 @@ export interface DfRenderSnapshot {
 export type DfKeyAction =
   | 'tuneDown'
   | 'tuneUp'
+  | 'tuneFineUp'
+  | 'tuneFineDown'
   | SignalId
   | 'undo'
   | 'clear'
@@ -296,9 +299,18 @@ export type DfKeyAction =
   | 'space'
   | 'shift';
 
+/** Fixed fine tuning step (1 Tuning_Unit, 0.1 MHz) of W/S and ArrowUp/ArrowDown. */
+const FINE_TUNING_STEP = 1;
+
 export const DF_KEY_BINDINGS: Readonly<Record<string, DfKeyAction>> = Object.freeze({
   ArrowLeft: 'tuneDown',
   ArrowRight: 'tuneUp',
+  KeyA: 'tuneDown',
+  KeyD: 'tuneUp',
+  ArrowUp: 'tuneFineUp',
+  KeyW: 'tuneFineUp',
+  ArrowDown: 'tuneFineDown',
+  KeyS: 'tuneFineDown',
   Digit1: 'heartbeat',
   Numpad1: 'heartbeat',
   Digit2: 'bell',
@@ -2108,10 +2120,14 @@ export function createDeadFrequencyController(
           return;
         }
         if (info.phase !== 'down') return;
-        const isTuning = action === 'tuneDown' || action === 'tuneUp';
+        const isFineTuning = action === 'tuneFineUp' || action === 'tuneFineDown';
+        const isTuning = action === 'tuneDown' || action === 'tuneUp' || isFineTuning;
         // Auto-repeat counts as a deliberate press only for tuning (see the header comment).
         if (info.repeat && !isTuning) return;
-        if (isTuning) {
+        if (isFineTuning) {
+          // Fine keys always move exactly 1 Tuning_Unit; Shift does not change it.
+          act({ kind: 'tune', delta: action === 'tuneFineUp' ? FINE_TUNING_STEP : -FINE_TUNING_STEP });
+        } else if (isTuning) {
           const amount = shiftHeld.size > 0 ? cfg.tuningLargeStep : cfg.tuningStep;
           act({ kind: 'tune', delta: action === 'tuneUp' ? amount : -amount });
         } else if (isSignalAction(action)) {

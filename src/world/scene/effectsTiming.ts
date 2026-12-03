@@ -37,6 +37,30 @@ export function shouldUpdateNoise(
   return { update: true, accumulator: acc % interval }
 }
 
+/** Mutable throttle state for the allocation-free variant. */
+export interface NoiseThrottleState {
+  accumulator: number
+}
+
+/**
+ * Allocation-free equivalent of `shouldUpdateNoise`: updates `state.accumulator` in place and returns the `update` flag.
+ * Same arithmetic and results as `shouldUpdateNoise(state.accumulator, dt, maxHz, reducedMotion)`.
+ */
+export function advanceNoiseThrottle(state: NoiseThrottleState, dt: number, maxHz: number, reducedMotion = false): boolean {
+  if (reducedMotion || !(maxHz > 0)) {
+    state.accumulator = 0
+    return false
+  }
+  const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, MAX_DT_SEC) : 0
+  const interval = 1 / maxHz
+  const acc = (Number.isFinite(state.accumulator) && state.accumulator > 0 ? state.accumulator : 0) + step
+  if (acc < interval) {
+    state.accumulator = acc
+    return false
+  }
+  state.accumulator = acc % interval
+  return true
+}
 /**
  * Attract screen redraw cap (updates per second). Task 30.3: raised from 12 Hz to 24 Hz. It is a separate constant from
  * NOISE_MAX_HZ, so the CRT overlay static noise stays at 12 Hz.
@@ -80,6 +104,29 @@ export function stepAttractClock(clock: AttractClock, dt: number, active: boolea
   }
 }
 
+/**
+ * Allocation-free equivalent of `stepAttractClock`: mutates `clock` in place and returns the `redraw` flag.
+ * Same results as `stepAttractClock(clock, dt, active, reducedMotion)`. The clock must be a mutable copy
+ * (not `INITIAL_ATTRACT_CLOCK`, which is frozen).
+ */
+export function stepAttractClockInto(clock: AttractClock, dt: number, active: boolean, reducedMotion: boolean): boolean {
+  if (!active) return false
+  if (reducedMotion) {
+    if (clock.staticShown) return false
+    clock.elapsed = 0
+    clock.accumulator = 0
+    clock.staticShown = true
+    return true
+  }
+  const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, MAX_DT_SEC) : 0
+  clock.elapsed += step
+  attractThrottleScratch.accumulator = clock.accumulator
+  const update = advanceNoiseThrottle(attractThrottleScratch, step, ATTRACT_MAX_HZ, false)
+  clock.accumulator = attractThrottleScratch.accumulator
+  if (update) clock.staticShown = false
+  return update
+}
+const attractThrottleScratch: NoiseThrottleState = { accumulator: 0 }
 /** Multiplier on the screen glow overlay opacity: 0.5 Hz, constant 1 under reduced motion. */
 export function glowFactor(timeSec: number, reducedMotion: boolean): number {
   if (reducedMotion || !Number.isFinite(timeSec)) return 1

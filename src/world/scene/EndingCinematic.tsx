@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { Mesh, MeshBasicMaterial } from 'three';
+import { Color, type Mesh, type MeshBasicMaterial } from 'three';
 import type { EndingId } from '../../core/contracts';
 
 export const ENDING_CINEMATIC_MS = 2800;
@@ -39,6 +39,12 @@ function Ghost({ name, position, color, strength }: { name: string; position: [n
   );
 }
 
+// Screen tints, parsed once. Color.set(string) parses a CSS string (regex + temporary strings) on every call.
+const SCREEN_COLOR_FOREVER = new Color('#a72d58');
+const SCREEN_COLOR_TRUTH = new Color('#f5d48a');
+const SCREEN_COLOR_BOOT = new Color('#fffdf0');
+const SCREEN_COLOR_COOL = new Color('#d7f8ff');
+
 function CtrScreen({ endingId, startedRef }: { endingId: EndingId; startedRef: { current: number } }) {
   const meshRef = useRef<Mesh | null>(null);
   const materialRef = useRef<MeshBasicMaterial | null>(null);
@@ -54,7 +60,7 @@ function CtrScreen({ endingId, startedRef }: { endingId: EndingId; startedRef: {
     const opacity = endingId === 'archivists-truth' ? Math.max(0.2, 0.94 - progress * 0.52) : shutdown >= 0.98 ? 0 : 0.92;
     mesh.scale.set(horizontal, vertical, 1);
     material.opacity = opacity;
-    material.color.set(endingId === 'forever-1998' ? '#a72d58' : endingId === 'archivists-truth' ? '#f5d48a' : shutdown < 0.08 ? '#fffdf0' : '#d7f8ff');
+    material.color.copy(endingId === 'forever-1998' ? SCREEN_COLOR_FOREVER : endingId === 'archivists-truth' ? SCREEN_COLOR_TRUTH : shutdown < 0.08 ? SCREEN_COLOR_BOOT : SCREEN_COLOR_COOL);
   });
 
   return (
@@ -90,8 +96,12 @@ export function EndingCinematic({ endingId, onDone }: EndingCinematicProps) {
     return () => window.clearTimeout(timer);
   }, [endingId, onDone]);
 
+  // Persistent camera target, written in place each frame (no per-frame allocation).
+  const targetRef = useRef({ x: 0, y: 1.25, z: -0.95 });
+
   useFrame(() => {
-    const target = { x: 0, y: 1.25, z: endingId === 'bittersweet-dawn' ? -0.85 : -0.95 };
+    const target = targetRef.current;
+    target.z = endingId === 'bittersweet-dawn' ? -0.85 : -0.95;
     camera.position.x += (target.x - camera.position.x) * 0.035;
     camera.position.y += (target.y - camera.position.y) * 0.035;
     camera.position.z += (target.z - camera.position.z) * 0.035;

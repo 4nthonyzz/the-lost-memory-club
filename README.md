@@ -19,7 +19,7 @@
 **Resurrecting Obsolete 1990s Tech in the Browser:** Players step into a late-night, abandoned VHS and arcade media archive in first person—flipping through physical two-page arcade manuals, spinning eerie vinyl tracks on a working 1990s Hi-Fi turntable, uncovering clues hidden on a cursed VHS tape, and beating a haunted arcade game to witness how recovered memories permanently alter the room around them.
 
 ### Why It Stands Out
-- **"Scare Me, Then Make It Easy" UX:** Combines unsettling 1990s late-night atmosphere (CRT hum, eerie archive liner notes, flickering attract screens, and dynamic room lighting) with immediate, frictionless controls (`WASD` + 1:1 mouse aim, `E` to inspect, `1–5` turntable track hotkeys, `M` mute toggle, and a live `NOTES READ: X / 7` progress counter).
+- **"Scare Me, Then Make It Easy" UX:** Combines unsettling 1990s late-night atmosphere (CRT hum, eerie archive liner notes, flickering attract screens, and dynamic room lighting) with immediate, frictionless controls (`WASD` + lightly smoothed mouse aim, `E` to inspect, `1–5` turntable track hotkeys, `M` mute toggle, and a live `NOTES READ: X / 7` progress counter).
 - **Zero-Asset Procedural Craft:** Every texture (32 procedural canvases), 3D prop, 24 Hz arcade attract screen, and Web Audio synthesizer track/SFX is generated procedurally in code—eliminating external `.glb` or `.mp3` dependencies and ensuring 100% copyright-safe audio.
 - **Reusable Open-Source Architecture:** Built with strict module isolation (`src/world/`, `src/arcade/`, `src/memories/`, `src/core/`) under the MIT License so other web developers can reuse the zero-asset Web Audio synth, procedural texture pipeline, and budget-tested React Three Fiber exploration harness.
 
@@ -60,7 +60,7 @@ The visual identity of **The Lost Memory Club** draws inspiration from late-nigh
 
 ### Implemented Features in the Current `main` Build
 
-- **1990s Archive Room & Lighting (`src/world/scene/`, `src/world/layout/`):** First-person navigation with substep collision detection, frame-rate-independent movement + 1:1 mouse look, interactive desk lamps coupled to scene lighting, and a `?worldPerf=1` runtime overlay.
+- **1990s Archive Room & Lighting (`src/world/scene/`, `src/world/layout/`):** First-person navigation with substep collision detection, frame-rate-independent movement + lightly smoothed mouse look (about 38 ms settle), interactive desk lamps coupled to scene lighting, and a `?worldPerf=1` runtime overlay.
 - **Interactive Clues & Two-Page Arcade Manuals (`src/world/overlay/`):** 7 readable archive documents (`NOTES READ: X / 7`), including illustrated two-page spread manuals (`SNAKE.EXE`, `LAST EXIT`, `DEAD FREQUENCY`) with `1` / `2` page switching.
 - **Animated Arcade Cabinets (24 Hz):** Live procedural canvas attract loops running across all 3 arcade machines (automatically pauses while inspecting stations and respects `prefers-reduced-motion`).
 - **Two-Tier 1990s Hi-Fi Turntable & Procedural Web Audio (`src/world/audio/`):** Walnut/steel audio console and 3-way floor loudspeaker featuring a 33 1/3 RPM spinning platter, pivoting tonearm, dynamic *NOW PLAYING* LP jacket, 4 selectable procedural 1990s synth tracks + stop (`1`–`5`), needle-drop/VHS/coin/lamp SFX, automatic station panel audio ducking, and `M` mute toggle (`AudioBadge`).

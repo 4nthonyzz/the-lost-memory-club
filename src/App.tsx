@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   FIRST_CLUE_ID,
   FIRST_TAPE_ID,
@@ -220,7 +220,11 @@ export function App() {
     [rescuedFriends, state.capturedPhotos],
   );
   const worldHudStrings = useMemo(() => ({ ...flow.hud, language }), [flow, language]);
-  const availableWorldTapes = ACT_LINKS.filter((link) => canCollectTape(state, link.tapeId)).map((link) => link.tapeId);
+  // Keep the array identity while its contents are unchanged: a fresh array each render would defeat the memoized WorldScene.
+  const availableWorldTapesNext = ACT_LINKS.filter((link) => canCollectTape(state, link.tapeId)).map((link) => link.tapeId);
+  const availableWorldTapesRef = useRef(availableWorldTapesNext);
+  if (availableWorldTapesRef.current.join('|') !== availableWorldTapesNext.join('|')) availableWorldTapesRef.current = availableWorldTapesNext;
+  const availableWorldTapes = availableWorldTapesRef.current;
   // Beacon target: first collectable tape in ACT_LINKS order. It only depends on collected tapes and won arcades, so it keeps its value between other updates.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const activeTapeId = useMemo(() => getActiveTapeId(state), [state.collectedTapes, state.completedArcades]);
@@ -532,7 +536,7 @@ export function App() {
   }
 
   /** The TV opens a menu of tapes already collected from the room; collecting always happens in the world. */
-  function handleArcadeInspect(kind: 'snake' | 'maze' | 'frequency'): void {
+  function handleArcadeInspectLatest(kind: 'snake' | 'maze' | 'frequency'): void {
     const gameId = kind === 'snake' ? SNAKE_GAME_ID : kind === 'maze' ? SHADOW_FIGHT_GAME_ID : DEAD_FREQUENCY_GAME_ID;
     const link = ACT_LINKS.find((entry) => entry.gameId === gameId);
     if (!link || !unlockedGames.includes(gameId)) {
@@ -591,7 +595,7 @@ export function App() {
     focusWorld();
     window.setTimeout(focusWorld, 0);
   }
-  function interact(next: StationId) {
+  function interactLatest(next: StationId) {
     if (next === 'arcade') {
       if (unlockedGames.length === 0) {
         setNotice('arcadeLocked');
@@ -659,7 +663,7 @@ export function App() {
     }
   }
 
-  function handleWorldPropInteract(propId: string) {
+  function handleWorldPropInteractLatest(propId: string) {
     // Defense in depth (task 39.1): a token pickup, a tape pickup or the FOR J. box must never leave the
     // hand gesture, the save dispatch or the notice half-applied. Any unexpected throw here (a malformed
     // save, a reducer edge case) is caught, the hand/notice state is forced back to idle, and the world
@@ -703,6 +707,20 @@ export function App() {
       setHandAction('idle');
     }
   }
+
+  /* ── Stable world callbacks (arcade-input-and-frame-pacing 12.1). The three handlers above read many values that
+        change every render (state, language, derived lists, timers), so each is reached through a ref that always
+        holds the handler from the latest render. The useCallback wrappers never change identity, which lets the
+        memoized WorldScene skip renders, and a call always runs the newest closure, so nothing is stale. ── */
+  const interactRef = useRef(interactLatest);
+  const arcadeInspectRef = useRef(handleArcadeInspectLatest);
+  const worldPropInteractRef = useRef(handleWorldPropInteractLatest);
+  interactRef.current = interactLatest;
+  arcadeInspectRef.current = handleArcadeInspectLatest;
+  worldPropInteractRef.current = handleWorldPropInteractLatest;
+  const interact = useCallback((next: StationId) => interactRef.current(next), []);
+  const handleArcadeInspect = useCallback((kind: 'snake' | 'maze' | 'frequency'): void => arcadeInspectRef.current(kind), []);
+  const handleWorldPropInteract = useCallback((propId: string) => worldPropInteractRef.current(propId), []);
 
   function captureEvidence(detection: ClueDetection, image: string) {
     setEvidence((current) => ({ ...current, [`${detection.tapeId}:${detection.clueId}`]: image }));

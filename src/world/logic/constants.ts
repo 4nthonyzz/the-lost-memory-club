@@ -40,8 +40,13 @@ export const DT_MAX = 0.1;
 export const MAX_STEP = 0.1;
 /** Constant camera eye height above the floor, in world units. */
 export const EYE_HEIGHT = 1.6;
-/** Look smoothing rate (1/s) for the exponential approach of the rendered look to the target (keyboard look only; mouse look is applied 1:1). Initial value, validated in testing. */
+/** Look smoothing rate (1/s) for the exponential approach of the rendered look to the target (used on frames without a mouse delta; frames with a mouse delta use MOUSE_LOOK_LAMBDA). Initial value, validated in testing. */
 export const LOOK_SMOOTHING_LAMBDA = 42;
+/**
+ * Damping rate (1/s) of the rendered look toward the target look on frames where a nonzero mouse delta arrived.
+ * 90% of a gap settles in ln(10) / 60, about 38 ms. Allowed range 46 to 92 (arcade-input-and-frame-pacing R6).
+ */
+export const MOUSE_LOOK_LAMBDA = 60;
 /**
  * Movement feel (movement-feel-attract 4.1; replaces the single MOVE_SMOOTHING_LAMBDA = 28). The velocity approaches the target velocity
  * exponentially, v' = target + (v - target) * exp(-lambda * dt), which is exact for any dt. There are TWO rates: one to speed up and a

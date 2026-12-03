@@ -23,7 +23,7 @@ import { fillText, snakeTextFor, type SnakeLanguage } from './snakeText';
 export type SnakeKeyAction = Dir | 'start';
 
 /**
- * Game key bindings (KeyboardEvent.code). Escape is a shell binding owned by the panel and is
+ * Game key bindings (KeyboardEvent.code). WASD mirrors the arrows. Escape is a shell binding owned by the panel and is
  * deliberately absent here.
  */
 export const SNAKE_KEY_BINDINGS: Readonly<Record<string, SnakeKeyAction>> = Object.freeze({
@@ -31,6 +31,10 @@ export const SNAKE_KEY_BINDINGS: Readonly<Record<string, SnakeKeyAction>> = Obje
   ArrowDown: 'down',
   ArrowLeft: 'left',
   ArrowRight: 'right',
+  KeyW: 'up',
+  KeyS: 'down',
+  KeyA: 'left',
+  KeyD: 'right',
   Enter: 'start',
 });
 

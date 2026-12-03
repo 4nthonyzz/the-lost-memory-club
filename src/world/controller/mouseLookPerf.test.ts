@@ -80,4 +80,43 @@ describe('mouse look causes no React re-render while active (task 6.3, Property 
     expect(renders).toBe(before);
     expect(api!.mouseDeltaRef.current).toEqual({ x: sx, y: sy });
   });
+
+  it('a deterministic I/J/K/L keydown/keyup sequence leaves the render count unchanged and only updates the held-keys ref', () => {
+    let renders = 0;
+    let api: ReturnType<typeof useWorldInput> | null = null;
+    function Harness() {
+      renders += 1;
+      const wrapperRef = useRef<HTMLDivElement | null>(null);
+      api = useWorldInput({ wrapperRef, onInspect: () => undefined, getTarget: () => null });
+      return createElement('div', { ref: wrapperRef, tabIndex: 0, 'data-testid': 'wrapper' });
+    }
+    const { getByTestId } = render(createElement(Harness));
+    const wrapper = getByTestId('wrapper');
+
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => document.body });
+    act(() => {
+      document.dispatchEvent(new Event('pointerlockchange'));
+    });
+    expect(api!.getMode()).toBe('active');
+    const before = renders;
+
+    const codes = ['KeyI', 'KeyJ', 'KeyK', 'KeyL'] as const;
+    let sawHeld = false;
+    for (let round = 0; round < 25; round += 1) {
+      for (const code of codes) {
+        wrapper.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+        const roles = api!.heldKeysRef.current.roles;
+        if (roles.has('yawLeft') || roles.has('yawRight') || roles.has('pitchUp') || roles.has('pitchDown')) sawHeld = true;
+      }
+      expect(api!.heldKeysRef.current.roles.size).toBe(4);
+      for (const code of [...codes].reverse()) {
+        wrapper.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true, cancelable: true }));
+      }
+      expect(api!.heldKeysRef.current.roles.size).toBe(0);
+    }
+
+    expect(sawHeld).toBe(true);
+    expect(renders).toBe(before);
+    expect(api!.getMode()).toBe('active');
+  });
 });

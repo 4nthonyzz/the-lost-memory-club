@@ -3,6 +3,7 @@ import type { Aabb } from '../worldTypes';
 import {
   DT_MAX,
   LOOK_SMOOTHING_LAMBDA,
+  MOUSE_LOOK_LAMBDA,
   MOUSE_SENSITIVITY,
   MOVE_ACCEL_LAMBDA,
   PITCH_LIMIT_DEG,
@@ -11,7 +12,7 @@ import {
 } from './constants';
 import type { InputMode } from './inputMode';
 import type { HeldKeys, KeyRole } from './inputState';
-import { stepPlayer, type PlayerStepInput } from './playerStep';
+import { stepPlayer, stepPlayerInto, type PlayerStepBuffers, type PlayerStepInput } from './playerStep';
 
 const BOUNDS: Aabb = { minX: -10, maxX: 10, minZ: -10, maxZ: 10 };
 
@@ -146,29 +147,41 @@ describe('stepPlayer smoothing', () => {
     expect(Math.hypot(r.velocity.x, r.velocity.z)).toBeCloseTo(WALK_SPEED, 3);
   });
 
-  it('applies a mouse delta 1:1 to the rendered and target look for any dt', () => {
+  it('applies a mouse delta to the target look only and damps the rendered look at MOUSE_LOOK_LAMBDA for any dt', () => {
     for (const dt of [1 / 30, 1 / 60, 1 / 144]) {
       const start = { yaw: 0.4, pitch: 0.1 };
       const r = stepPlayer(input({ look: start, targetLook: start, mouseDelta: { x: 50, y: -30 }, dt }));
-      expect(r.look.yaw - start.yaw).toBeCloseTo(-50 * MOUSE_SENSITIVITY, 12);
-      expect(r.look.pitch - start.pitch).toBeCloseTo(30 * MOUSE_SENSITIVITY, 12);
-      expect(r.look).toEqual(r.targetLook);
+      const dyaw = -50 * MOUSE_SENSITIVITY;
+      const dpitch = 30 * MOUSE_SENSITIVITY;
+      const alpha = 1 - Math.exp(-MOUSE_LOOK_LAMBDA * dt);
+      // The target takes the full delta (replaces the old 1:1 target assertion).
+      expect(r.targetLook.yaw - start.yaw).toBeCloseTo(dyaw, 12);
+      expect(r.targetLook.pitch - start.pitch).toBeCloseTo(dpitch, 12);
+      // The rendered look moves only the damped fraction of it (replaces the old 1:1 rendered assertion).
+      expect(r.look.yaw - start.yaw).toBeCloseTo(alpha * dyaw, 12);
+      expect(r.look.pitch - start.pitch).toBeCloseTo(alpha * dpitch, 12);
+      // The rendered look lags the target, without overshooting (replaces `look toEqual targetLook`).
+      expect(Math.abs(r.targetLook.yaw - r.look.yaw)).toBeCloseTo((1 - alpha) * Math.abs(dyaw), 12);
+      expect(r.look).not.toEqual(r.targetLook);
     }
   });
 
-  it('keeps a keyboard-look difference in flight when a mouse delta arrives', () => {
+  it('keeps a keyboard-look difference in flight and damps both contributions when a mouse delta arrives', () => {
     const look = { yaw: 0, pitch: 0 };
     const targetLook = { yaw: 0.5, pitch: 0.2 };
     const dt = 1 / 60;
-    const alpha = 1 - Math.exp(-LOOK_SMOOTHING_LAMBDA * dt);
+    const alpha = 1 - Math.exp(-MOUSE_LOOK_LAMBDA * dt);
     const r = stepPlayer(input({ look, targetLook, mouseDelta: { x: 20, y: 10 }, dt }));
     const dyaw = -20 * MOUSE_SENSITIVITY;
     const dpitch = -10 * MOUSE_SENSITIVITY;
+    // The target holds the in-flight keyboard target plus the mouse delta.
     expect(r.targetLook.yaw).toBeCloseTo(0.5 + dyaw, 12);
-    // Remaining gap is (1 - alpha) of the original gap: the difference was not discarded.
-    expect(r.targetLook.yaw - r.look.yaw).toBeCloseTo((1 - alpha) * 0.5, 12);
-    expect(r.targetLook.pitch - r.look.pitch).toBeCloseTo((1 - alpha) * 0.2, 12);
-    expect(r.look.pitch).toBeCloseTo(dpitch + alpha * 0.2, 12);
+    expect(r.targetLook.pitch).toBeCloseTo(0.2 + dpitch, 12);
+    // The rendered look moves alpha of the way to the combined target, so the in-flight difference is not discarded.
+    expect(r.look.yaw).toBeCloseTo(alpha * (0.5 + dyaw), 12);
+    expect(r.look.pitch).toBeCloseTo(alpha * (0.2 + dpitch), 12);
+    expect(r.targetLook.yaw - r.look.yaw).toBeCloseTo((1 - alpha) * (0.5 + dyaw), 12);
+    expect(r.targetLook.pitch - r.look.pitch).toBeCloseTo((1 - alpha) * (0.2 + dpitch), 12);
   });
 
   it('walls are never penetrated at the walking speed with dt = DT_MAX', () => {
@@ -301,5 +314,77 @@ describe('stepPlayer smoothing', () => {
       expect(Number.isFinite(look.yaw)).toBe(true);
     }
     void L;
+  });
+});
+
+describe('stepPlayerInto', () => {
+  const WALL: Aabb = { minX: 0.5, maxX: 1, minZ: -5, maxZ: 5 };
+
+  function scenarios(): Array<[string, PlayerStepInput]> {
+    const moving = { velocity: { x: 0.4, z: -0.9 }, look: { yaw: 0.7, pitch: -0.2 }, targetLook: { yaw: 1.1, pitch: 0.3 } };
+    return [
+      ['idle', input({ pos: { x: 1, z: 2 }, look: { yaw: 0.3, pitch: 0.1 } })],
+      ['idle with residual velocity', input({ velocity: { x: 0.8, z: 0.2 } })],
+      ['walk', input({ keys: keys('forward', 'right'), ...moving })],
+      ['walk into a wall', input({ keys: keys('right'), pos: { x: 0.2, z: 0 }, colliders: [WALL], velocity: { x: 2, z: 0 } })],
+      ['keyboard look', input({ keys: keys('yawLeft', 'pitchUp'), ...moving })],
+      ['mouse look', input({ mouseDelta: { x: 14, y: -9 }, ...moving })],
+      ['snap', input({ snap: true, keys: keys('forward'), ...moving })],
+      ['inspecting', input({ mode: 'inspecting', keys: keys('forward', 'yawLeft'), mouseDelta: { x: 5, y: 5 }, ...moving })],
+      ['reduced motion walk', input({ reducedMotion: true, keys: keys('forward', 'left'), ...moving })],
+      ['reduced motion look', input({ reducedMotion: true, keys: keys('yawRight'), mouseDelta: { x: 3, y: 2 }, ...moving })],
+    ];
+  }
+
+  function dirty(): PlayerStepBuffers {
+    return { pos: { x: 99, z: -99 }, look: { yaw: 9, pitch: 9 }, targetLook: { yaw: -9, pitch: -9 }, velocity: { x: 7, z: 7 } };
+  }
+
+  for (const [name] of scenarios()) {
+    it(`deep-equals stepPlayer: ${name}`, () => {
+      const pick = () => scenarios().find(([n]) => n === name)![1];
+      const expected = stepPlayer(pick());
+      const out = dirty();
+      stepPlayerInto(pick(), out);
+      expect(out).toEqual(expected);
+    });
+
+    it(`is safe when out aliases the input objects: ${name}`, () => {
+      const pick = () => scenarios().find(([n]) => n === name)![1];
+      const expected = stepPlayer(pick());
+      const i = pick();
+      // Give every optional aliased field an object so each can be shared with `out`.
+      const targetLook = i.targetLook ?? { yaw: i.look.yaw, pitch: i.look.pitch };
+      const velocity = i.velocity ?? { x: 0, z: 0 };
+      const aliasedInput: PlayerStepInput = { ...i, targetLook, velocity };
+      const expectedAliased = stepPlayer({ ...pick(), targetLook: { ...targetLook }, velocity: { ...velocity } });
+      const out: PlayerStepBuffers = { pos: i.pos, look: i.look, targetLook, velocity };
+      stepPlayerInto(aliasedInput, out);
+      expect(out).toEqual(expectedAliased);
+      // When the scenario already supplied every optional field, it must also match the plain expected result.
+      if (i.targetLook !== undefined && i.velocity !== undefined) expect(out).toEqual(expected);
+    });
+  }
+
+  it('never replaces the buffer objects', () => {
+    const out = dirty();
+    const { pos, look, targetLook, velocity } = out;
+    for (const [, i] of scenarios()) stepPlayerInto(i, out);
+    expect(out.pos).toBe(pos);
+    expect(out.look).toBe(look);
+    expect(out.targetLook).toBe(targetLook);
+    expect(out.velocity).toBe(velocity);
+  });
+
+  it('reuses the same buffers across frames like repeated stepPlayer calls', () => {
+    const out = dirty();
+    let ref = stepPlayer(input({ keys: keys('forward') }));
+    stepPlayerInto(input({ keys: keys('forward') }), out);
+    for (let n = 0; n < 30; n++) {
+      const next = { keys: keys('forward', 'yawLeft'), mouseDelta: { x: 2, y: 1 } };
+      ref = stepPlayer(input({ ...next, pos: ref.pos, look: ref.look, targetLook: ref.targetLook, velocity: ref.velocity }));
+      stepPlayerInto(input({ ...next, pos: out.pos, look: out.look, targetLook: out.targetLook, velocity: out.velocity }), out);
+    }
+    expect(out).toEqual(ref);
   });
 });

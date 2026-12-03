@@ -197,7 +197,32 @@ export const COLORS = Object.freeze({
 });
 
 /** Controls hint shown on the ready screen (and during play only when `view.showControlsHint` is set). */
-export const CONTROLS_HINT = 'A/D move · W jump · J quick · K heavy · L block · Esc exit';
+export const CONTROLS_HINT = 'A/D or ←/→ move · W or ↑ jump · J/Z/1 quick · K/X/2 heavy · L/C/3 block · Esc exit';
+
+/** Approximate advance of one glyph in a monospace font, as a fraction of the font size (0.6 em). */
+export const MONOSPACE_ADVANCE_EM = 0.6;
+
+/**
+ * Splits a ` · `-separated hint into the fewest lines that each fit `maxWidthPx` at `fontPx` monospace
+ * (width estimated as `chars * fontPx * 0.6`). Breaks only between segments, so no key group is cut. A single
+ * segment wider than the limit stays on its own line (the draw call's maxWidth then compresses it).
+ */
+export function wrapHint(hint: string, maxWidthPx: number, fontPx: number): string[] {
+  const maxChars = Math.max(1, Math.floor(maxWidthPx / (fontPx * MONOSPACE_ADVANCE_EM)));
+  const lines: string[] = [];
+  let current = '';
+  for (const segment of hint.split(' \u00b7 ')) {
+    const joined = current === '' ? segment : `${current} \u00b7 ${segment}`;
+    if (current !== '' && joined.length > maxChars) {
+      lines.push(current);
+      current = segment;
+    } else {
+      current = joined;
+    }
+  }
+  if (current !== '') lines.push(current);
+  return lines;
+}
 
 /** Telegraph labels of the enemy attack categories, shown above the enemy during Windup. */
 export const CATEGORY_LABELS: Readonly<Record<AttackCategory, string>> = Object.freeze({
@@ -698,9 +723,14 @@ function drawScreens(ctx: Canvas2DLike, state: Readonly<UnknownOpponentState>, v
   const tx = uoText(view.language);
   if (state.session === 'ready') {
     drawOverlay(ctx, w, h, 0.8);
-    text(ctx, tx.title, w / 2, mid - 30, 'bold 26px monospace', COLORS.text, 'center', w - 24);
-    text(ctx, tx.controlsHint, w / 2, mid + 6, '14px monospace', COLORS.dim, 'center', w - 24);
-    text(ctx, tx.pressEnter, w / 2, mid + 36, 'bold 16px monospace', COLORS.telegraph, 'center', w - 24);
+    // The long hint is wrapped (the 600 px canvas fits about 68 characters at 14px monospace).
+    const hintLines = wrapHint(tx.controlsHint, w - 24, 14);
+    const hintTop = mid - 8 - (hintLines.length - 1) * 6;
+    text(ctx, tx.title, w / 2, hintTop - 26, 'bold 26px monospace', COLORS.text, 'center', w - 24);
+    hintLines.forEach((line, i) => {
+      text(ctx, line, w / 2, hintTop + i * 17, '14px monospace', COLORS.dim, 'center', w - 24);
+    });
+    text(ctx, tx.pressEnter, w / 2, hintTop + (hintLines.length - 1) * 17 + 30, 'bold 16px monospace', COLORS.telegraph, 'center', w - 24);
   } else if (state.session === 'won') {
     drawVictory(ctx, state, view);
   } else if (state.session === 'lost') {

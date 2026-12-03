@@ -98,6 +98,11 @@ export interface PointerLockApi {
   /** Returns the accumulated delta and resets it. */
   consumeMouseDelta: () => MouseDelta;
   clearMouseDelta: () => void;
+  /**
+   * Allocation-free variant of `consumeMouseDelta`. Writes the accumulated delta
+   * into `out`, resets the accumulator and returns `out`.
+   */
+  readMouseDeltaInto: (out: MouseDelta) => MouseDelta;
 }
 
 /** Owns the mouse delta accumulator. Stable identities across renders. */
@@ -113,5 +118,13 @@ export function usePointerLock(): PointerLockApi {
     mouseDeltaRef.current.x = 0;
     mouseDeltaRef.current.y = 0;
   }, []);
-  return { mouseDeltaRef, consumeMouseDelta, clearMouseDelta };
+  const readMouseDeltaInto = useCallback((out: MouseDelta): MouseDelta => {
+    const acc = mouseDeltaRef.current;
+    out.x = acc.x;
+    out.y = acc.y;
+    acc.x = 0;
+    acc.y = 0;
+    return out;
+  }, []);
+  return { mouseDeltaRef, consumeMouseDelta, clearMouseDelta, readMouseDeltaInto };
 }

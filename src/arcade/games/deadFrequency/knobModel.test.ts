@@ -6,6 +6,7 @@ import {
   beginKnobDrag,
   dragAngleToDelta,
   keyboardStep,
+  knobKeyDelta,
   knobRotationFor,
   moveKnobDrag,
   wrapDelta,
@@ -65,5 +66,43 @@ describe('knobModel', () => {
     }
     expect(knobRotationFor(100) - knobRotationFor(0)).toBeLessThan(2 * Math.PI);
     expect(knobRotationFor(-10)).toBe(knobRotationFor(0));
+  });
+});
+
+describe('knobKeyDelta (focused knob keys)', () => {
+  const fine = CFG.knob.fineStep;
+  const coarse = CFG.knob.coarseStep;
+
+  it('A/D and Left/Right step one unit, or the coarse step with Shift', () => {
+    for (const code of ['KeyD', 'ArrowRight']) {
+      expect(knobKeyDelta(50, { code })).toBe(fine);
+      expect(knobKeyDelta(50, { code, shiftKey: true })).toBe(coarse);
+    }
+    for (const code of ['KeyA', 'ArrowLeft']) {
+      expect(knobKeyDelta(50, { code })).toBe(-fine);
+      expect(knobKeyDelta(50, { code, shiftKey: true })).toBe(-coarse);
+    }
+  });
+
+  // CHANGED (task 4.2): Shift+ArrowUp / Shift+ArrowDown used to be a coarse step. They are now always fine (Assumption A6).
+  it('W/S and Up/Down always step exactly one fine unit, Shift never enlarges them', () => {
+    for (const code of ['KeyW', 'ArrowUp']) {
+      expect(knobKeyDelta(50, { code })).toBe(fine);
+      expect(knobKeyDelta(50, { code, shiftKey: true })).toBe(fine);
+    }
+    for (const code of ['KeyS', 'ArrowDown']) {
+      expect(knobKeyDelta(50, { code })).toBe(-fine);
+      expect(knobKeyDelta(50, { code, shiftKey: true })).toBe(-fine);
+    }
+  });
+
+  it('falls back to event.key, keeps Page keys coarse, ignores other keys and clamps at the ends', () => {
+    expect(knobKeyDelta(50, { key: 'ArrowUp', shiftKey: true })).toBe(fine);
+    expect(knobKeyDelta(50, { code: '', key: 'ArrowRight' })).toBe(fine);
+    expect(knobKeyDelta(50, { code: 'PageUp' })).toBe(coarse);
+    expect(knobKeyDelta(50, { code: 'PageDown' })).toBe(-coarse);
+    expect(knobKeyDelta(50, { code: 'Digit1', key: '1' })).toBeNull();
+    expect(knobKeyDelta(100, { code: 'KeyW' })).toBe(0);
+    expect(knobKeyDelta(0, { code: 'KeyS' })).toBe(0);
   });
 });

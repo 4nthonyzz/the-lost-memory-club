@@ -18,21 +18,36 @@ function sameBox(a: Aabb, b: Aabb): boolean {
  * touching its boundary counts as an intersection.
  */
 export function segmentIntersectsAabb(a: Vec2, b: Vec2, box: Aabb): boolean {
+  // Allocation-free: the two slab axes (x, then z) are unrolled instead of iterating an array of tuples.
   let tMin = 0;
   let tMax = 1;
 
-  const axes: Array<[number, number, number, number]> = [
-    [a.x, b.x - a.x, box.minX, box.maxX],
-    [a.z, b.z - a.z, box.minZ, box.maxZ],
-  ];
-
-  for (const [origin, delta, lo, hi] of axes) {
-    if (delta === 0) {
-      if (origin < lo || origin > hi) return false;
-      continue;
+  // x axis
+  let origin = a.x;
+  let delta = b.x - a.x;
+  if (delta === 0) {
+    if (origin < box.minX || origin > box.maxX) return false;
+  } else {
+    let t1 = (box.minX - origin) / delta;
+    let t2 = (box.maxX - origin) / delta;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
     }
-    let t1 = (lo - origin) / delta;
-    let t2 = (hi - origin) / delta;
+    if (t1 > tMin) tMin = t1;
+    if (t2 < tMax) tMax = t2;
+    if (tMin > tMax) return false;
+  }
+
+  // z axis
+  origin = a.z;
+  delta = b.z - a.z;
+  if (delta === 0) {
+    if (origin < box.minZ || origin > box.maxZ) return false;
+  } else {
+    let t1 = (box.minZ - origin) / delta;
+    let t2 = (box.maxZ - origin) / delta;
     if (t1 > t2) {
       const tmp = t1;
       t1 = t2;
@@ -148,69 +163,56 @@ export function selectInteractionTargetAll(
   colliders: readonly Aabb[],
   coneDeg: number = INTERACTION_CONE_DEG,
   memoryShifted = false,
-  friends: readonly FriendTargetDef[] = [],
+  friends: readonly FriendTargetDef[] = EMPTY_FRIENDS,
 ): InteractionTarget | null {
-  const fx = -Math.sin(yaw);
-  const fz = -Math.cos(yaw);
-
-  const distanceIfEligible = (anchor: Vec2, range: number, own: Aabb | undefined, localConeDeg = coneDeg, halfWidth = 0): number | null => {
-    const dx = anchor.x - pos.x;
-    const dz = anchor.z - pos.z;
-    const dist = Math.hypot(dx, dz);
-    // Range is measured to the object's nearest edge (halfWidth is 0 for point targets).
-    if (!(dist - halfWidth <= range + EPS)) return null;
-    if (dist > EPS) {
-      // Close to a wide object the anchor is far off-axis even while the object fills the view: widen the cone by
-      // the angle the half-width subtends at this distance. Point targets (halfWidth 0) are unchanged.
-      const widened = halfWidth > 0 ? Math.min(localConeDeg + (Math.atan(halfWidth / dist) * 180) / Math.PI, MAX_WIDENED_CONE_DEG) : localConeDeg;
-      const cosAngle = (fx * dx + fz * dz) / dist;
-      if (cosAngle < Math.cos((Math.max(widened, localConeDeg) * Math.PI) / 180) - EPS) return null;
-    }
-    for (const box of colliders) {
-      if (own && sameBox(box, own)) continue;
-      if (segmentIntersectsAabb(pos, anchor, box)) return null;
-    }
-    return dist;
-  };
+  // Allocation-free in steady state: scratch state lives at module level, the eligibility test is a module-level
+  // function (no closure), props are walked in a cached order, and result objects are cached per definition.
+  scratchPos = pos;
+  scratchFx = -Math.sin(yaw);
+  scratchFz = -Math.cos(yaw);
+  scratchColliders = colliders;
 
   let best: InteractionTarget | null = null;
   let bestDist = Infinity;
-  for (const station of stations) {
-    const d = distanceIfEligible(station.anchor, INTERACTION_RANGE, station.collider);
-    if (d !== null && d < bestDist) {
+  for (let i = 0; i < stations.length; i++) {
+    const station = stations[i];
+    const d = eligibleDistance(station.anchor, INTERACTION_RANGE, station.collider, coneDeg, 0);
+    if (d >= 0 && d < bestDist) {
       bestDist = d;
-      best = { type: 'station', station };
+      best = cachedResult(stationResults, station, 'station');
     }
   }
-  const orderedProps = [...props].sort((a, b) => ((a.kind === 'token' || a.kind === 'tape' || a.kind === 'box' ? -1 : 0) - (b.kind === 'token' || b.kind === 'tape' || b.kind === 'box' ? -1 : 0)));
+  const orderedProps = collectiblesFirst(props);
   let nearestLampDist = Infinity;
-  for (const prop of props) {
+  for (let i = 0; i < props.length; i++) {
+    const prop = props[i];
     if (prop.kind !== 'lamp') continue;
-    const dl = distanceIfEligible(prop.anchor, prop.range, prop.collider, prop.coneDeg ?? coneDeg, prop.halfWidth);
-    if (dl !== null && dl < nearestLampDist) nearestLampDist = dl;
+    const dl = eligibleDistance(prop.anchor, prop.range, prop.collider, prop.coneDeg ?? coneDeg, prop.halfWidth ?? 0);
+    if (dl >= 0 && dl < nearestLampDist) nearestLampDist = dl;
   }
-  for (const prop of orderedProps) {
+  for (let i = 0; i < orderedProps.length; i++) {
+    const prop = orderedProps[i];
     if (prop.requiresShift && !memoryShifted) continue;
     // A collectible (token, tape or FOR J. box) is detected within its own declared range/cone, capped at
     // COLLECTIBLE_RANGE_M / COLLECTIBLE_CONE_DEG (the Station values).
-    const isCollectible = prop.kind === 'token' || prop.kind === 'tape' || prop.kind === 'box';
+    const isCollectible = isCollectibleKind(prop);
     // Gameplay-polish 3.3/3.4: the collectible constants are now a CEILING (min), not a floor (max), so a declared
     // 70 deg cone or 2.2 m range can never reach further than a Station does.
     const effectiveRange = isCollectible ? Math.min(prop.range, COLLECTIBLE_RANGE_M) : prop.range;
     const effectiveCone = isCollectible ? Math.min(prop.coneDeg ?? coneDeg, COLLECTIBLE_CONE_DEG) : (prop.coneDeg ?? coneDeg);
-    const d = distanceIfEligible(prop.anchor, effectiveRange, prop.collider, effectiveCone, prop.halfWidth);
-    if (d === null) continue;
+    const d = eligibleDistance(prop.anchor, effectiveRange, prop.collider, effectiveCone, prop.halfWidth ?? 0);
+    if (d < 0) continue;
     if (isCollectible) {
       // A strictly nearer eligible lamp keeps priority over the collectible (gameplay-polish 3.5); otherwise the
       // collectible wins over everything else, as before.
       if (d > nearestLampDist) continue;
       bestDist = -1;
-      best = { type: 'prop', prop };
+      best = cachedResult(propResults, prop, 'prop');
       break;
     }
     if (d < bestDist) {
       bestDist = d;
-      best = { type: 'prop', prop };
+      best = cachedResult(propResults, prop, 'prop');
     }
   }
   // Rescued-friend figures have the lowest priority: they are considered only when no Station or prop qualified,
@@ -218,15 +220,85 @@ export function selectInteractionTargetAll(
   // skipped for its own test (sameBox), so neither itself nor an unrelated neighbour blocks a direct aim; a
   // neighbour still blocks when it is genuinely between the player and the target.
   if (best === null) {
-    for (const friend of friends) {
-      const d = distanceIfEligible(friend.anchor, INTERACTION_RANGE, friend.collider);
-      if (d !== null && d < bestDist) {
+    for (let i = 0; i < friends.length; i++) {
+      const friend = friends[i];
+      const d = eligibleDistance(friend.anchor, INTERACTION_RANGE, friend.collider, coneDeg, 0);
+      if (d >= 0 && d < bestDist) {
         bestDist = d;
-        best = { type: 'friend', friend };
+        best = cachedResult(friendResults, friend, 'friend');
       }
     }
   }
+  scratchPos = ZERO_POS;
+  scratchColliders = NO_COLLIDERS;
   return best;
+}
+
+const EMPTY_FRIENDS: readonly FriendTargetDef[] = [];
+const NO_COLLIDERS: readonly Aabb[] = [];
+const ZERO_POS: Vec2 = { x: 0, z: 0 };
+
+// Per-call scratch state for eligibleDistance (the function is synchronous and not re-entrant).
+let scratchPos: Vec2 = ZERO_POS;
+let scratchFx = 0;
+let scratchFz = 0;
+let scratchColliders: readonly Aabb[] = NO_COLLIDERS;
+
+/**
+ * Distance from the scratch position to `anchor` when the target is in range, inside its cone and not occluded,
+ * otherwise -1 (a real distance is never negative). `halfWidth` is 0 for point targets.
+ */
+function eligibleDistance(anchor: Vec2, range: number, own: Aabb | undefined, localConeDeg: number, halfWidth: number): number {
+  const dx = anchor.x - scratchPos.x;
+  const dz = anchor.z - scratchPos.z;
+  const dist = Math.hypot(dx, dz);
+  // Range is measured to the object's nearest edge (halfWidth is 0 for point targets).
+  if (!(dist - halfWidth <= range + EPS)) return -1;
+  if (dist > EPS) {
+    // Close to a wide object the anchor is far off-axis even while the object fills the view: widen the cone by
+    // the angle the half-width subtends at this distance. Point targets (halfWidth 0) are unchanged.
+    const widened = halfWidth > 0 ? Math.min(localConeDeg + (Math.atan(halfWidth / dist) * 180) / Math.PI, MAX_WIDENED_CONE_DEG) : localConeDeg;
+    const cosAngle = (scratchFx * dx + scratchFz * dz) / dist;
+    if (cosAngle < Math.cos((Math.max(widened, localConeDeg) * Math.PI) / 180) - EPS) return -1;
+  }
+  const boxes = scratchColliders;
+  for (let i = 0; i < boxes.length; i++) {
+    const box = boxes[i];
+    if (own && sameBox(box, own)) continue;
+    if (segmentIntersectsAabb(scratchPos, anchor, box)) return -1;
+  }
+  return dist;
+}
+
+function isCollectibleKind(prop: InteractableDef): boolean {
+  return prop.kind === 'token' || prop.kind === 'tape' || prop.kind === 'box';
+}
+
+/** Prop walk order: collectibles first, then the rest, each group in list order (a stable partition). Cached by array identity. */
+const orderedPropsCache = new WeakMap<readonly InteractableDef[], readonly InteractableDef[]>();
+function collectiblesFirst(props: readonly InteractableDef[]): readonly InteractableDef[] {
+  let ordered = orderedPropsCache.get(props);
+  if (ordered === undefined || ordered.length !== props.length) {
+    const next: InteractableDef[] = [];
+    for (let i = 0; i < props.length; i++) if (isCollectibleKind(props[i])) next.push(props[i]);
+    for (let i = 0; i < props.length; i++) if (!isCollectibleKind(props[i])) next.push(props[i]);
+    orderedPropsCache.set(props, next);
+    ordered = next;
+  }
+  return ordered;
+}
+
+/** Result objects are created once per definition and reused, so a steady-state call allocates nothing. */
+const stationResults = new WeakMap<StationDef, InteractionTarget>();
+const propResults = new WeakMap<InteractableDef, InteractionTarget>();
+const friendResults = new WeakMap<FriendTargetDef, InteractionTarget>();
+function cachedResult(cache: WeakMap<any, InteractionTarget>, def: StationDef | InteractableDef | FriendTargetDef, type: 'station' | 'prop' | 'friend'): InteractionTarget {
+  let result = cache.get(def);
+  if (result === undefined) {
+    result = (type === 'station' ? { type, station: def } : type === 'prop' ? { type, prop: def } : { type, friend: def }) as InteractionTarget;
+    cache.set(def, result);
+  }
+  return result;
 }
 
 /** Upper bound for a cone widened by an object's angular half-width, in degrees. */

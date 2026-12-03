@@ -78,6 +78,7 @@ function clampAxis(v: number, lo: number, hi: number): number {
 /**
  * Moves by `displacement` in substeps of at most MAX_STEP. Each substep moves X,
  * resolves, then moves Z and resolves, which gives wall sliding.
+ * Allocating wrapper over `moveWithCollisionInto`; returns `pos` itself when there is no movement.
  */
 export function moveWithCollision(
   pos: Vec2,
@@ -87,27 +88,138 @@ export function moveWithCollision(
   bounds: Aabb,
 ): Vec2 {
   if (!Number.isFinite(displacement.x) || !Number.isFinite(displacement.z)) return pos;
-  const len = Math.hypot(displacement.x, displacement.z);
-  if (len === 0) return pos;
-  const n = Math.max(1, Math.ceil(len / MAX_STEP));
-  const sx = displacement.x / n;
-  const sz = displacement.z / n;
-  let cur = pos;
-  for (let i = 0; i < n; i++) {
-    cur = settle(cur, { x: cur.x + sx, z: cur.z }, r, boxes, bounds);
-    cur = settle(cur, { x: cur.x, z: cur.z + sz }, r, boxes, bounds);
+  if (Math.hypot(displacement.x, displacement.z) === 0) return pos;
+  const out: Vec2 = { x: 0, z: 0 };
+  moveWithCollisionInto(pos, displacement, r, boxes, bounds, out);
+  return out;
+}
+
+/** Scratch positions for the allocation-free path (module-level, never exposed; the function is not re-entrant). */
+const CUR: Vec2 = { x: 0, z: 0 };
+const NUDGE: Vec2 = { x: 0, z: 0 };
+
+/**
+ * Allocation-free `moveWithCollision`: same result, written into `out`. `out` may be the same object as `pos`
+ * (or `displacement`); both are read before anything is written. Creates no objects, arrays or closures.
+ */
+export function moveWithCollisionInto(
+  pos: Vec2,
+  displacement: Vec2,
+  r: number,
+  boxes: readonly Aabb[],
+  bounds: Aabb,
+  out: Vec2,
+): void {
+  const startX = pos.x;
+  const startZ = pos.z;
+  const dispX = displacement.x;
+  const dispZ = displacement.z;
+  if (!Number.isFinite(dispX) || !Number.isFinite(dispZ)) {
+    out.x = startX;
+    out.z = startZ;
+    return;
   }
-  return cornerSlide(pos, cur, displacement, len, r, boxes, bounds);
+  const len = Math.hypot(dispX, dispZ);
+  if (len === 0) {
+    out.x = startX;
+    out.z = startZ;
+    return;
+  }
+  const n = Math.max(1, Math.ceil(len / MAX_STEP));
+  const sx = dispX / n;
+  const sz = dispZ / n;
+  CUR.x = startX;
+  CUR.z = startZ;
+  for (let i = 0; i < n; i++) {
+    settleInPlace(CUR, CUR.x + sx, CUR.z, r, boxes, bounds);
+    settleInPlace(CUR, CUR.x, CUR.z + sz, r, boxes, bounds);
+  }
+  cornerSlideInto(startX, startZ, dispX, dispZ, len, r, boxes, bounds, out);
+}
+
+/** Pushes the circle at (x, z) out of every box, repeating up to RESOLVE_PASSES passes, in place in `p`. */
+function resolveAllInPlace(p: Vec2, x: number, z: number, r: number, boxes: readonly Aabb[]): void {
+  p.x = x;
+  p.z = z;
+  for (let pass = 0; pass < RESOLVE_PASSES; pass++) {
+    let changed = false;
+    for (let b = 0; b < boxes.length; b++) {
+      if (resolveCircleAabbInPlace(p, r, boxes[b])) changed = true;
+    }
+    if (!changed) break;
+  }
+}
+
+/** In-place `resolveCircleAabb`: returns true when `p` was moved (the allocating version returns a new object exactly then). */
+function resolveCircleAabbInPlace(p: Vec2, r: number, box: Aabb): boolean {
+  const px = p.x;
+  const pz = p.z;
+  const cx = Math.min(Math.max(px, box.minX), box.maxX);
+  const cz = Math.min(Math.max(pz, box.minZ), box.maxZ);
+  const dx = px - cx;
+  const dz = pz - cz;
+  const d2 = dx * dx + dz * dz;
+  if (d2 === 0) {
+    const toMinX = px - box.minX;
+    const toMaxX = box.maxX - px;
+    const toMinZ = pz - box.minZ;
+    const toMaxZ = box.maxZ - pz;
+    const m = Math.min(toMinX, toMaxX, toMinZ, toMaxZ);
+    if (m === toMinX) p.x = box.minX - r;
+    else if (m === toMaxX) p.x = box.maxX + r;
+    else if (m === toMinZ) p.z = box.minZ - r;
+    else p.z = box.maxZ + r;
+    return true;
+  }
+  const limit = r - EPS;
+  if (limit <= 0 || d2 >= limit * limit) return false;
+  const k = r / Math.sqrt(d2);
+  p.x = cx + dx * k;
+  p.z = cz + dz * k;
+  return true;
+}
+
+/** In-place `clampToBounds`. */
+function clampInPlace(p: Vec2, r: number, bounds: Aabb): void {
+  p.x = clampAxis(p.x, bounds.minX + r, bounds.maxX - r);
+  p.z = clampAxis(p.z, bounds.minZ + r, bounds.maxZ - r);
+}
+
+/** Scalar `overlapsAny`: same decision as `resolveCircleAabb(p, r, box) !== p` for any box. */
+function overlapsAnyAt(x: number, z: number, r: number, boxes: readonly Aabb[]): boolean {
+  const limit = r - EPS;
+  for (let b = 0; b < boxes.length; b++) {
+    const box = boxes[b];
+    const dx = x - Math.min(Math.max(x, box.minX), box.maxX);
+    const dz = z - Math.min(Math.max(z, box.minZ), box.maxZ);
+    const d2 = dx * dx + dz * dz;
+    if (d2 === 0 || (limit > 0 && d2 < limit * limit)) return true;
+  }
+  return false;
+}
+
+function isValidAt(x: number, z: number, r: number, boxes: readonly Aabb[], bounds: Aabb): boolean {
+  return (
+    x >= bounds.minX + r - EPS &&
+    x <= bounds.maxX - r + EPS &&
+    z >= bounds.minZ + r - EPS &&
+    z <= bounds.maxZ - r + EPS &&
+    !overlapsAnyAt(x, z, r, boxes)
+  );
 }
 
 /**
- * Resolves one axis move. If the push-out cannot find a clear spot (a pinch narrower than the circle) the move is dropped and the
- * circle stays where it was, so a valid circle never ends a step overlapping a box or outside the bounds.
+ * Resolves one axis move of `cur` to (toX, toZ), in place. If the push-out cannot find a clear spot (a pinch narrower than the circle)
+ * the move is dropped and the circle stays where it was, so a valid circle never ends a step overlapping a box or outside the bounds.
  */
-function settle(from: Vec2, to: Vec2, r: number, boxes: readonly Aabb[], bounds: Aabb): Vec2 {
-  const next = clampToBounds(resolveAll(to, r, boxes), r, bounds);
-  if (isValid(next, r, boxes, bounds) || !isValid(from, r, boxes, bounds)) return next;
-  return from;
+function settleInPlace(cur: Vec2, toX: number, toZ: number, r: number, boxes: readonly Aabb[], bounds: Aabb): void {
+  const fromX = cur.x;
+  const fromZ = cur.z;
+  resolveAllInPlace(cur, toX, toZ, r, boxes);
+  clampInPlace(cur, r, bounds);
+  if (isValidAt(cur.x, cur.z, r, boxes, bounds) || !isValidAt(fromX, fromZ, r, boxes, bounds)) return;
+  cur.x = fromX;
+  cur.z = fromZ;
 }
 
 /** When the circle is pushed against a box CORNER and keeps less than this fraction of the intended step, it is nudged around the corner. */
@@ -120,46 +232,66 @@ const CORNER_MIN_PROGRESS = 0.4;
  * step survived, add the missing progress along the tangent, on the side the input leans towards. The result
  * goes through the normal resolution again, so it can never end inside a box or outside the bounds, and a
  * flat face, a concave pocket or a zero step is left exactly as it was.
+ * The step's end position is in CUR; the result is written to `out`.
  */
-function cornerSlide(
-  start: Vec2,
-  end: Vec2,
-  displacement: Vec2,
+function cornerSlideInto(
+  startX: number,
+  startZ: number,
+  dispX: number,
+  dispZ: number,
   len: number,
   r: number,
   boxes: readonly Aabb[],
   bounds: Aabb,
-): Vec2 {
-  const moved = Math.hypot(end.x - start.x, end.z - start.z);
-  if (moved >= CORNER_MIN_PROGRESS * len) return end;
+  out: Vec2,
+): void {
+  const endX = CUR.x;
+  const endZ = CUR.z;
+  const moved = Math.hypot(endX - startX, endZ - startZ);
+  if (moved >= CORNER_MIN_PROGRESS * len) {
+    out.x = endX;
+    out.z = endZ;
+    return;
+  }
   let nx = 0;
   let nz = 0;
   let found = false;
-  for (const box of boxes) {
-    const outsideX = end.x < box.minX || end.x > box.maxX;
-    const outsideZ = end.z < box.minZ || end.z > box.maxZ;
+  for (let b = 0; b < boxes.length; b++) {
+    const box = boxes[b];
+    const outsideX = endX < box.minX || endX > box.maxX;
+    const outsideZ = endZ < box.minZ || endZ > box.maxZ;
     if (!outsideX || !outsideZ) continue; // inside a face span: a flat-face contact, not a corner
-    const vx = end.x < box.minX ? box.minX : box.maxX;
-    const vz = end.z < box.minZ ? box.minZ : box.maxZ;
-    const d = Math.hypot(end.x - vx, end.z - vz);
+    const vx = endX < box.minX ? box.minX : box.maxX;
+    const vz = endZ < box.minZ ? box.minZ : box.maxZ;
+    const d = Math.hypot(endX - vx, endZ - vz);
     if (d > r + 1e-6) continue;
-    nx = (end.x - vx) / d;
-    nz = (end.z - vz) / d;
+    nx = (endX - vx) / d;
+    nz = (endZ - vz) / d;
     found = true;
     break;
   }
-  if (!found) return end;
-  const ux = displacement.x / len;
-  const uz = displacement.z / len;
-  if (ux * nx + uz * nz >= 0) return end; // not driving into the corner
+  const ux = dispX / len;
+  const uz = dispZ / len;
+  if (!found || ux * nx + uz * nz >= 0) {
+    // No corner contact, or not driving into the corner.
+    out.x = endX;
+    out.z = endZ;
+    return;
+  }
   const cross = nx * uz - nz * ux;
   const side = cross >= 0 ? 1 : -1;
   const amount = CORNER_MIN_PROGRESS * len - moved;
-  const nudged = clampToBounds(resolveAll({ x: end.x - nz * side * amount, z: end.z + nx * side * amount }, r, boxes), r, bounds);
-  // Keep the nudge only when it gained ground along the step and left the circle clear.
-  return overlapsAny(nudged, r, boxes) ? end : nudged;
+  resolveAllInPlace(NUDGE, endX - nz * side * amount, endZ + nx * side * amount, r, boxes);
+  clampInPlace(NUDGE, r, bounds);
+  // Keep the nudge only when it left the circle clear.
+  if (overlapsAnyAt(NUDGE.x, NUDGE.z, r, boxes)) {
+    out.x = endX;
+    out.z = endZ;
+  } else {
+    out.x = NUDGE.x;
+    out.z = NUDGE.z;
+  }
 }
-
 /** True when the circle (p, r) overlaps any box (touching is not overlap). */
 export function overlapsAny(p: Vec2, r: number, boxes: readonly Aabb[]): boolean {
   for (const box of boxes) {

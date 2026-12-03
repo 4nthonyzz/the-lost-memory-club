@@ -27,6 +27,8 @@
 /* Integrated cabinet: one compact line of control help next to the subtitles toggle. */
 .df-view .df-view__bar .df-view__help {
   flex: 1 1 18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   opacity: 0.85;
   font-size: 0.78rem;

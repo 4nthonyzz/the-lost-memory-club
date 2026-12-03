@@ -148,7 +148,7 @@ describe('panel buttons', () => {
       ['heavy', 'K', 'HEAVY', 'square'],
       ['block', 'L', 'BLOCK', 'shield'],
     ]);
-    expect(PANEL_BUTTONS.map((b) => b.ariaLabel)).toEqual(['Quick attack (J)', 'Heavy attack (K)', 'Block (L)']);
+    expect(PANEL_BUTTONS.map((b) => b.ariaLabel)).toEqual(['Quick attack (J, Z or 1)', 'Heavy attack (K, X or 2)', 'Block (L, C or 3)']);
     expect(new Set(PANEL_BUTTONS.map((b) => b.marker)).size).toBe(3);
   });
 });

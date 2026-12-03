@@ -26,7 +26,8 @@ export function wrapYaw(yaw: number): number {
   return y;
 }
 
-function validDelta(d: number): boolean {
+/** True when a mouse delta axis is finite and within MOUSE_DELTA_MAX. */
+export function validDelta(d: number): boolean {
   return Number.isFinite(d) && Math.abs(d) <= MOUSE_DELTA_MAX;
 }
 

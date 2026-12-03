@@ -311,7 +311,8 @@ describe('task 1.1: back-facing face cull of the rescued-friends triangle reclai
     expect(EYE_HEIGHT).toBeGreaterThanOrEqual(CAMERA_MIN_Y)
     expect(rigSource).not.toMatch(/crouch/i)
     // Ending: the camera approaches the target y by a fraction per frame, so it stays between 1.6 m and the 1.25 m target.
-    expect(cinematicSource).toMatch(/const target = \{ x: 0, y: 1\.25, z:/)
+    expect(cinematicSource).toMatch(/useRef\(\{ x: 0, y: 1\.25, z: -0\.95 \}\)/)
+    expect(cinematicSource).not.toMatch(/const target = \{/)
     expect(cinematicSource).toMatch(/camera\.position\.y \+= \(target\.y - camera\.position\.y\) \* 0\.035/)
     // Nothing else in the world module moves the camera.
     const movers = Object.entries(worldSources)

@@ -179,7 +179,7 @@ function ReadyScreen(props: {
       <div className="arcade-df__ready">
         <h2 className="arcade-df__title">DEAD FREQUENCY - The Lost Signal</h2>
         <ul className="arcade-df__howto">
-          <li>Gira el dial: arrástralo o usa las flechas izquierda y derecha (Mayús para pasos grandes).</li>
+          <li>Gira el dial: arrástralo o usa A/D o las flechas izquierda y derecha (Mayús para pasos grandes). W/S o las flechas arriba y abajo hacen un ajuste fino de 0,1 MHz.</li>
           <li>Escucha la voz. Cuanto más clara, más cerca estás. Mantén la señal {holdSeconds} s.</li>
           <li>Si la señal se desplaza, síguela antes de que falle la conexión.</li>
           <li>Después escucha el patrón. Cada tono enciende su botón.</li>
@@ -197,7 +197,7 @@ function ReadyScreen(props: {
     <div className="arcade-df__ready">
       <h2 className="arcade-df__title">DEAD FREQUENCY - The Lost Signal</h2>
       <ul className="arcade-df__howto">
-        <li>Turn the knob: drag it, or use the Left and Right arrow keys (hold Shift for big steps).</li>
+        <li>Turn the knob: drag it, or use A/D or the Left and Right arrow keys (hold Shift for big steps). W/S or the Up and Down arrow keys make a fine 0.1 MHz step.</li>
         <li>Listen to the voice. The clearer it gets, the closer you are. Hold the signal for {holdSeconds} s.</li>
         <li>If the signal drifts, follow it before the connection fails.</li>
         <li>Then listen to the pattern. Each tone lights its button.</li>

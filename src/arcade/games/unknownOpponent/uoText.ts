@@ -50,7 +50,8 @@ export interface UoTextTable {
 const EN: UoTextTable = Object.freeze<UoTextTable>({
   title: 'UNKNOWN OPPONENT',
   pressEnter: 'Press Enter to start',
-  controlsHint: 'A/D move \u00b7 W jump \u00b7 J quick \u00b7 K heavy \u00b7 L block \u00b7 Esc exit',
+  controlsHint:
+    'A/D or \u2190/\u2192 move \u00b7 W or \u2191 jump \u00b7 J/Z/1 quick \u00b7 K/X/2 heavy \u00b7 L/C/3 block \u00b7 Esc exit',
   paused: 'Paused',
   player: 'PLAYER',
   unknown: 'UNKNOWN',
@@ -81,18 +82,19 @@ const EN: UoTextTable = Object.freeze<UoTextTable>({
   canvasLabel:
     'Unknown Opponent arena. Press Enter to start. A and D move, W jump, J quick attack, K heavy attack, L block, Escape exits. Health, phase and status are announced below.',
   controlPanel: 'Control panel',
-  joystick: 'Joystick: A left, D right, W jump',
+  joystick: 'Joystick: A or left arrow left, D or right arrow right, W or up arrow jump',
   buttons: Object.freeze({
-    quick: { name: 'QUICK', aria: 'Quick attack (J)' },
-    heavy: { name: 'HEAVY', aria: 'Heavy attack (K)' },
-    block: { name: 'BLOCK', aria: 'Block (L)' },
+    quick: { name: 'QUICK', aria: 'Quick attack (J, Z or 1)' },
+    heavy: { name: 'HEAVY', aria: 'Heavy attack (K, X or 2)' },
+    block: { name: 'BLOCK', aria: 'Block (L, C or 3)' },
   }),
 });
 
 const ES: UoTextTable = Object.freeze<UoTextTable>({
   title: 'UNKNOWN OPPONENT',
   pressEnter: 'Pulsa Enter para empezar',
-  controlsHint: 'A/D mover \u00b7 W saltar \u00b7 J r\u00e1pido \u00b7 K fuerte \u00b7 L bloquear \u00b7 Esc salir',
+  controlsHint:
+    'A/D o \u2190/\u2192 mover \u00b7 W o \u2191 saltar \u00b7 J/Z/1 r\u00e1pido \u00b7 K/X/2 fuerte \u00b7 L/C/3 bloquear \u00b7 Esc salir',
   paused: 'En pausa',
   player: 'JUGADOR',
   unknown: 'DESCONOCIDO',
@@ -123,11 +125,11 @@ const ES: UoTextTable = Object.freeze<UoTextTable>({
   canvasLabel:
     'Arena de Oponente Desconocido. Pulsa Enter para empezar. A y D mueven, W salta, J ataque r\u00e1pido, K ataque fuerte, L bloquea, Escape sale. La salud, la fase y el estado se anuncian debajo.',
   controlPanel: 'Panel de control',
-  joystick: 'Palanca: A izquierda, D derecha, W salto',
+  joystick: 'Palanca: A o flecha izquierda, D o flecha derecha, W o flecha arriba para saltar',
   buttons: Object.freeze({
-    quick: { name: 'R\u00c1PIDO', aria: 'Ataque r\u00e1pido (J)' },
-    heavy: { name: 'FUERTE', aria: 'Ataque fuerte (K)' },
-    block: { name: 'BLOQUEO', aria: 'Bloquear (L)' },
+    quick: { name: 'R\u00c1PIDO', aria: 'Ataque r\u00e1pido (J, Z o 1)' },
+    heavy: { name: 'FUERTE', aria: 'Ataque fuerte (K, X o 2)' },
+    block: { name: 'BLOQUEO', aria: 'Bloquear (L, C o 3)' },
   }),
 });
 

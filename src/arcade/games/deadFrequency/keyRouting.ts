@@ -14,6 +14,10 @@ export const KNOB_OWNED_KEYS: ReadonlySet<string> = new Set([
   'ArrowRight',
   'ArrowUp',
   'ArrowDown',
+  'KeyA',
+  'KeyD',
+  'KeyW',
+  'KeyS',
   'PageUp',
   'PageDown',
 ]);

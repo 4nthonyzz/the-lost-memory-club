@@ -5,7 +5,7 @@
  * the presentation clock, the start/win/lost callbacks and status text. No React, no DOM access and no timers of its
  * own: every browser target is injected. The engine (engine.ts) stays the only rule owner.
  *
- * Input: A/D move, W jump, J quick, K heavy, L block, Enter starts (only while `ready`). One `createControlInput()`
+ * Input: A/D or arrows move, W or ArrowUp jump, J/Z/1 quick, K/X/2 heavy, L/C/3 block (Digit and Numpad), Enter starts (only while `ready`). One `createControlInput()`
  * merges two sources by logical OR: the keyboard handlers below call `setAction('keyboard', ...)` and the control
  * panel (through `setPointerAction`) calls `setAction('pointer', ...)`. The engine receives `controlInput.snapshot()`
  * on every fixed step, which is the single input path, so pointer input cannot bypass a combat rule. Attacks and
@@ -95,11 +95,23 @@ type KeyAction = ControlAction | 'start';
 
 const KEY_ACTIONS: Readonly<Record<string, KeyAction>> = Object.freeze({
   KeyA: 'left',
+  ArrowLeft: 'left',
   KeyD: 'right',
+  ArrowRight: 'right',
   KeyW: 'jump',
+  ArrowUp: 'jump',
   KeyJ: 'quick',
+  KeyZ: 'quick',
+  Digit1: 'quick',
+  Numpad1: 'quick',
   KeyK: 'heavy',
+  KeyX: 'heavy',
+  Digit2: 'heavy',
+  Numpad2: 'heavy',
   KeyL: 'block',
+  KeyC: 'block',
+  Digit3: 'block',
+  Numpad3: 'block',
   Enter: 'start',
 });
 
@@ -234,7 +246,24 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
     lastPressed = next;
     swallow(() => deps.onPressedChange?.(next));
   };
+  // Physical key codes currently holding each action from the keyboard source (several keys can share one action).
+  const keyboardHeldCodes = new Map<ControlAction, Set<string>>();
+  const pressKeyboard = (action: ControlAction, code: string): void => {
+    let held = keyboardHeldCodes.get(action);
+    if (held === undefined) {
+      held = new Set<string>();
+      keyboardHeldCodes.set(action, held);
+    }
+    held.add(code);
+    controlInput.setAction('keyboard', action, true);
+  };
+  const releaseKeyboard = (action: ControlAction, code: string): void => {
+    const held = keyboardHeldCodes.get(action);
+    held?.delete(code);
+    if (held === undefined || held.size === 0) controlInput.setAction('keyboard', action, false);
+  };
   const releaseAll = (): void => {
+    keyboardHeldCodes.clear();
     controlInput.releaseAll();
     publishPressed();
   };
@@ -474,8 +503,8 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
         return;
       }
       // Auto-repeat never creates a press, and never re-holds a key that was cleared.
-      if (e.repeat === true && !controlInput.sourcesOf(action).includes('keyboard')) return;
-      controlInput.setAction('keyboard', action, true);
+      if (e.repeat === true && keyboardHeldCodes.get(action)?.has(e.code) !== true) return;
+      pressKeyboard(action, e.code);
       publishPressed();
     };
     const onKeyUp = (e: KeyEventLike): void => {
@@ -483,7 +512,7 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
       const action = actionFor(e.code);
       if (action === undefined) return;
       if (action !== 'start') {
-        controlInput.setAction('keyboard', action, false);
+        releaseKeyboard(action, e.code);
         publishPressed();
       }
       if (!hasModifier(e)) e.preventDefault();

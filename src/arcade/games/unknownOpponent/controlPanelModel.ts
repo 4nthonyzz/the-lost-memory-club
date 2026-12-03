@@ -96,13 +96,13 @@ export interface PanelButton {
 }
 
 export const PANEL_BUTTONS: readonly PanelButton[] = Object.freeze([
-  Object.freeze({ action: 'quick', key: 'J', name: 'QUICK', marker: 'circle', ariaLabel: 'Quick attack (J)' }),
-  Object.freeze({ action: 'heavy', key: 'K', name: 'HEAVY', marker: 'square', ariaLabel: 'Heavy attack (K)' }),
-  Object.freeze({ action: 'block', key: 'L', name: 'BLOCK', marker: 'shield', ariaLabel: 'Block (L)' }),
+  Object.freeze({ action: 'quick', key: 'J', name: 'QUICK', marker: 'circle', ariaLabel: 'Quick attack (J, Z or 1)' }),
+  Object.freeze({ action: 'heavy', key: 'K', name: 'HEAVY', marker: 'square', ariaLabel: 'Heavy attack (K, X or 2)' }),
+  Object.freeze({ action: 'block', key: 'L', name: 'BLOCK', marker: 'shield', ariaLabel: 'Block (L, C or 3)' }),
 ] as PanelButton[]);
 
 /** Accessible name of the joystick. */
-export const JOYSTICK_ARIA_LABEL = 'Joystick: A left, D right, W jump';
+export const JOYSTICK_ARIA_LABEL = 'Joystick: A or left arrow left, D or right arrow right, W or up arrow jump';
 
 /** Visible key labels around the joystick. */
 export const JOYSTICK_KEY_LABELS: Readonly<Record<'up' | 'left' | 'right', string>> = Object.freeze({

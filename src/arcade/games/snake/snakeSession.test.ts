@@ -12,10 +12,17 @@ import {
 } from './snakeSession';
 
 describe('snakeSession', () => {
-  it('binds only arrows and Enter (Escape stays a shell key)', () => {
+  it('binds only arrows, WASD and Enter (Escape stays a shell key)', () => {
     expect(Object.keys(SNAKE_KEY_BINDINGS).sort()).toEqual(
-      ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'Enter'].sort(),
+      [
+        'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp',
+        'KeyA', 'KeyD', 'KeyS', 'KeyW', 'Enter',
+      ].sort(),
     );
+    expect(SNAKE_KEY_BINDINGS.KeyW).toBe(SNAKE_KEY_BINDINGS.ArrowUp);
+    expect(SNAKE_KEY_BINDINGS.KeyA).toBe(SNAKE_KEY_BINDINGS.ArrowLeft);
+    expect(SNAKE_KEY_BINDINGS.KeyS).toBe(SNAKE_KEY_BINDINGS.ArrowDown);
+    expect(SNAKE_KEY_BINDINGS.KeyD).toBe(SNAKE_KEY_BINDINGS.ArrowRight);
     expect(inputForAction('start')).toEqual({ kind: 'start' });
     expect(inputForAction('left')).toEqual({ kind: 'turn', dir: 'left' });
   });

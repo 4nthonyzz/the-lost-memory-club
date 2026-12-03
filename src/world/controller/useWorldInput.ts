@@ -90,6 +90,8 @@ export interface WorldInput {
   heldKeysRef: { current: HeldKeys };
   mouseDeltaRef: { current: MouseDelta };
   consumeMouseDelta: () => MouseDelta;
+  /** Allocation-free variant of consumeMouseDelta: writes into out, resets the accumulator, returns out. */
+  readMouseDeltaInto: (out: MouseDelta) => MouseDelta;
   /** Incremented every time input is cleared (CLEAR_INPUT, blur). The rig snaps its smoothing state when it changes. */
   clearEpochRef: { current: number };
   /** Stops forward / backward movement that comes only from ArrowUp / ArrowDown. Call when a card opens. */
@@ -98,7 +100,7 @@ export interface WorldInput {
 
 export function useWorldInput(options: UseWorldInputOptions): WorldInput {
   const { wrapperRef, lockElementRef } = options;
-  const { mouseDeltaRef, consumeMouseDelta, clearMouseDelta } = usePointerLock();
+  const { mouseDeltaRef, consumeMouseDelta, clearMouseDelta, readMouseDeltaInto } = usePointerLock();
 
   const stateRef = useRef<ModeState>(initialModeState(options.inputEnabled));
   // Set by the listener effect; lets the prop effect run the reducer and its effects.
@@ -373,5 +375,5 @@ export function useWorldInput(options: UseWorldInputOptions): WorldInput {
 
   const releaseCardArrows = useCallback(() => releaseArrowsRef.current(), []);
 
-  return { mode, keyboardLookHint, getMode, heldKeysRef, mouseDeltaRef, consumeMouseDelta, clearEpochRef, releaseCardArrows };
+  return { mode, keyboardLookHint, getMode, heldKeysRef, mouseDeltaRef, consumeMouseDelta, readMouseDeltaInto, clearEpochRef, releaseCardArrows };
 }

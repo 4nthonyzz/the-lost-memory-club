@@ -108,6 +108,8 @@ export function FirstPersonHand({ action, nonce, reducedDistortion = false }: Fi
   const coinRef = useRef<Mesh | null>(null);
   const slotRef = useRef<Mesh | null>(null);
   const startedRef = useRef(0);
+  // Reused every frame instead of building a { root, hand, coin, slot } literal per frame.
+  const partsRef = useRef<Partial<HandFrameParts>>({});
   const camera = useThree((state) => state.camera);
 
   useEffect(() => {
@@ -120,7 +122,12 @@ export function FirstPersonHand({ action, nonce, reducedDistortion = false }: Fi
     const coin = coinRef.current;
     const slot = slotRef.current;
     if (!root || !hand || !coin || !slot) return;
-    updateHandFrame(camera, { root, hand, coin, slot }, action, performance.now() - startedRef.current, reducedDistortion);
+    const parts = partsRef.current as HandFrameParts;
+    parts.root = root;
+    parts.hand = hand;
+    parts.coin = coin;
+    parts.slot = slot;
+    updateHandFrame(camera, parts, action, performance.now() - startedRef.current, reducedDistortion);
   });
 
   return (
