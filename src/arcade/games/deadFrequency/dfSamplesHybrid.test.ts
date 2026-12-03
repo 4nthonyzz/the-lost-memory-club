@@ -90,7 +90,6 @@ function englishOnlyConfig(): DfPresentationConfig['audio'] {
 const SHIPPED_SFX_FILES: Readonly<Partial<Record<(typeof DF_SFX_IDS)[number], string>>> = {
   breathing: 'dead-frequency/sfx/breathing.wav',
   disconnect: 'dead-frequency/sfx/disconnect.wav',
-  'distant-laugh': 'dead-frequency/sfx/distant-laugh.wav',
   'door-creak': 'dead-frequency/sfx/door-creak.wav',
   'entity-breathing': 'shared/entity-breathing.wav',
   'final-tone': 'dead-frequency/sfx/final-tone.wav',
@@ -116,6 +115,8 @@ describe('manifest release state, and a manifest with every entry disabled reque
     const enabledSfx = DF_SFX_IDS.filter((id) => DF_SFX_MANIFEST[id].enabled).sort();
     expect(enabledSfx).toEqual(Object.keys(SHIPPED_SFX_FILES).sort());
     expect(DF_SFX_MANIFEST.footsteps.enabled).toBe(false);
+    expect(DF_SFX_MANIFEST['distant-laugh'].enabled).toBe(false);
+    expect(DF_SFX_MANIFEST['distant-laugh'].provenanceHold).toBe(true);
     for (const lang of ['en', 'es'] as const) {
       for (const id of DF_VOICE_IDS) {
         expect(DF_VOICE_MANIFEST[lang][id].enabled).toBe(false);
@@ -168,7 +169,7 @@ describe('shipped manifest on a fresh clone (no WAV on disk)', () => {
       await flush();
       const expected = Object.values(SHIPPED_SFX_FILES).map((file) => `/arcade-audio-local/${file}`).sort();
       expect([...new Set(urls)].sort()).toEqual(expected);
-      expect(urls.some((url) => url.includes('/voices/') || url.includes('footsteps'))).toBe(false);
+      expect(urls.some((url) => url.includes('/voices/') || url.includes('footsteps') || url.includes('distant-laugh'))).toBe(false);
       samples.dispose();
       await flush();
       expect(rig.closedCount()).toBe(1);

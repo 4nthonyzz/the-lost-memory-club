@@ -130,7 +130,8 @@ export const DF_VOICE_MANIFEST: Readonly<Record<DfAudioLanguage, Readonly<Record
 export const DF_SFX_MANIFEST: Readonly<Record<DfSfxId, DfAudioFileEntry>> = Object.freeze({
   breathing: { file: `${DF_AUDIO_FOLDER}sfx/breathing.wav`, enabled: true },
   disconnect: { file: `${DF_AUDIO_FOLDER}sfx/disconnect.wav`, enabled: true },
-  'distant-laugh': { file: `${DF_AUDIO_FOLDER}sfx/distant-laugh.wav`, enabled: true },
+  // Provenance unresolved (one underlying CC0 component source is no longer accessible): must stay disabled.
+  'distant-laugh': { file: `${DF_AUDIO_FOLDER}sfx/distant-laugh.wav`, enabled: false, provenanceHold: true },
   'door-creak': { file: `${DF_AUDIO_FOLDER}sfx/door-creak.wav`, enabled: true },
   'entity-breathing': SHARED_AUDIO['entity-breathing'],
   'final-tone': { file: `${DF_AUDIO_FOLDER}sfx/final-tone.wav`, enabled: true },

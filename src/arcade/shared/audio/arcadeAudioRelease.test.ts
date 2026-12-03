@@ -1,5 +1,5 @@
 /**
- * Block 09-B release state of the optional local arcade recordings, across the shared manifest and both game
+ * Block 09 final release state (11 enabled recordings, four effects on provenance hold, no voices) of the optional local arcade recordings, across the shared manifest and both game
  * manifests. Pure data checks: no DOM, no fetch, and no requirement that any WAV file exists (a fresh clone has
  * none; every recording falls back to procedural audio).
  *
@@ -35,7 +35,6 @@ const RELEASE_FILES = [
   'unknown-opponent/horror-stinger.wav',
   'dead-frequency/sfx/breathing.wav',
   'dead-frequency/sfx/disconnect.wav',
-  'dead-frequency/sfx/distant-laugh.wav',
   'dead-frequency/sfx/door-creak.wav',
   'dead-frequency/sfx/final-tone.wav',
   'dead-frequency/sfx/heavy-breathing.wav',
@@ -71,10 +70,27 @@ function enabledFileUnion(): string[] {
 }
 
 describe('arcade audio release state (Block 09-B)', () => {
-  it('enables exactly the 12 release files, each once across all manifests', () => {
+  it('enables exactly the 11 release files, each once across all manifests', () => {
     const union = [...new Set(enabledFileUnion())].sort();
     expect(union).toEqual([...RELEASE_FILES].sort());
-    expect(union).toHaveLength(12);
+    expect(union).toHaveLength(11);
+  });
+
+  it('holds exactly four effects: crt-glitch, dark-drone, footsteps and distant-laugh', () => {
+    const held = new Set<string>();
+    for (const [, table] of TABLES) {
+      for (const [, entry] of entries(table)) if (entry.provenanceHold === true) held.add(entry.file);
+    }
+    expect([...held].sort()).toEqual(
+      [
+        'dead-frequency/sfx/distant-laugh.wav',
+        'shared/footsteps.wav',
+        'unknown-opponent/crt-glitch.wav',
+        'unknown-opponent/dark-drone.wav',
+      ].sort(),
+    );
+    expect(DF_SFX_MANIFEST['distant-laugh'].enabled).toBe(false);
+    expect(DF_SFX_MANIFEST['distant-laugh'].provenanceHold).toBe(true);
   });
 
   it('keeps crt-glitch, dark-drone and footsteps disabled and on provenance hold, and never enables a held entry', () => {
