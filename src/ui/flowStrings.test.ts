@@ -48,11 +48,39 @@ describe('cabinet names and copy', () => {
 
   it('builds the cabinet-specific atmospheric toast', () => {
     expect(arcadeAwakenedNotice('dead-frequency-001', 'es')).toContain('DEAD FREQUENCY');
-    expect(arcadeAwakenedNotice('shadow-fight-001', 'en')).toContain('LAST EXIT / SHADOW FIGHT');
+    expect(arcadeAwakenedNotice('shadow-fight-001', 'en')).toBe('The LAST EXIT cabinet has just switched on by itself.');
+    expect(arcadeAwakenedNotice('shadow-fight-001', 'es')).toBe('La cabina LAST EXIT acaba de encenderse sola.');
+    expect(arcadeAwakenedNotice('shadow-fight-001', 'en')).not.toMatch(/SHADOW FIGHT/i);
   });
 
   it('builds the lock message from the tape number', () => {
-    expect(getFlowStrings('en').arcade.lockedBy(3)).toBe('Cabinet locked — complete SHADOW FIGHT and collect Tape 03 first.');
+    expect(getFlowStrings('en').arcade.lockedBy(3)).toBe('Cabinet locked \u2014 complete LAST EXIT and collect Tape 03 first.');
+    expect(getFlowStrings('es').arcade.lockedBy(3)).toBe('Cabina bloqueada \u2014 completa LAST EXIT y recoge primero la Cinta 03.');
+  });
+
+  it('names the second cabinet LAST EXIT in both languages', () => {
+    for (const language of ['en', 'es'] as const) {
+      expect(cabinetLabel('shadow-fight-001', language)).toBe('LAST EXIT');
+      expect(getFlowStrings(language).arcade.label.shadow).toBe('LAST EXIT');
+    }
+  });
+
+  it('lists the real control keys in help and controls for all three cabinets (EN + ES)', () => {
+    const tokens = {
+      snake: ['WASD'],
+      shadow: ['A/D', '\u2190/\u2192', 'W', '\u2191', 'J/Z/1', 'K/X/2', 'L/C/3'],
+      dead: ['A/D', '\u2190/\u2192', 'Shift', 'W/S', '\u2191/\u2193', '0.1 MHz'],
+    } as const;
+    for (const language of ['en', 'es'] as const) {
+      const arcade = getFlowStrings(language).arcade;
+      for (const kind of ['snake', 'shadow', 'dead'] as const) {
+        for (const text of [arcade.help[kind], getFlowStrings(language).cabinetMenu.controls[kind]]) {
+          for (const token of tokens[kind]) expect(text).toContain(token);
+        }
+      }
+      expect(arcade.help.snake).toMatch(language === 'es' ? /flechas/ : /Arrow keys/);
+      expect(arcade.help.dead).toMatch(/Space|Espacio/);
+    }
   });
 });
 
@@ -134,7 +162,8 @@ describe('cabinet status labels (rescue-status Property 8)', () => {
     expect(cabinetStatusLabel(at(1, 'locked', 'missing-tape'), 'es')).toBe('Maya \u2014 Bloqueada: encuentra la Cinta 01');
     expect(cabinetStatusLabel(at(2, 'locked', 'previous-cabinet'), 'en')).toBe('Leo \u2014 Locked: win SNAKE.EXE first');
     expect(cabinetStatusLabel(at(2, 'locked', 'previous-cabinet'), 'es')).toBe('Leo \u2014 Bloqueado: gana primero SNAKE.EXE');
-    expect(cabinetStatusLabel(at(3, 'locked', 'previous-cabinet'), 'en')).toBe('Sam \u2014 Locked: win LAST EXIT / SHADOW FIGHT first');
+    expect(cabinetStatusLabel(at(3, 'locked', 'previous-cabinet'), 'en')).toBe('Sam \u2014 Locked: win LAST EXIT first');
+    expect(cabinetStatusLabel(at(3, 'locked', 'previous-cabinet'), 'es')).toBe('Sam \u2014 Bloqueado: gana primero LAST EXIT');
     expect(cabinetStatusLabel(at(3, 'locked', 'missing-clue'), 'es')).toBe('Sam \u2014 Bloqueado: mira la cinta para hallar la pista');
     expect(cabinetStatusLabel(at(2, 'locked', 'missing-polaroid'), 'en')).toBe('Leo \u2014 Locked: capture the Polaroid');
     expect(cabinetStatusLabel(at(2, 'locked', 'missing-polaroid'), 'es')).toBe('Leo \u2014 Bloqueado: captura la Polaroid');

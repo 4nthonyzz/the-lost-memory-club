@@ -93,7 +93,7 @@ const WAYPOINTS = [
   { name: 'the Tape 02 shelf', anchor: INTERACTABLE_DEFS.find((d) => d.id === 'tape-002')!.anchor, range: 1.8 },
   { name: 'the Tape 03 filing cabinet', anchor: INTERACTABLE_DEFS.find((d) => d.id === 'tape-003')!.anchor, range: 1.8 },
   { name: 'SNAKE.EXE', anchor: STATION_DEFS.find((s) => s.arcadeGame === 'snake')!.anchor, range: 2.0 },
-  { name: 'SHADOW FIGHT', anchor: STATION_DEFS.find((s) => s.arcadeGame === 'maze')!.anchor, range: 2.0 },
+  { name: 'LAST EXIT', anchor: STATION_DEFS.find((s) => s.arcadeGame === 'maze')!.anchor, range: 2.0 },
   { name: 'DEAD FREQUENCY', anchor: STATION_DEFS.find((s) => s.arcadeGame === 'frequency')!.anchor, range: 2.0 },
 ];
 

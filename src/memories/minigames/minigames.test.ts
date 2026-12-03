@@ -80,7 +80,7 @@ describe('SNAKE.EXE rules', () => {
   });
 });
 
-describe('SHADOW FIGHT rules', () => {
+describe('LAST EXIT rules', () => {
   const sequenceOf = (state: ReturnType<typeof createShadowFight>): Move[] => [...state.sequence];
 
   it('wins after repeating every round in order', () => {

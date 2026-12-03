@@ -1,5 +1,5 @@
 /**
- * UNKNOWN OPPONENT victory and defeat presentation (Batch 08-B, task 4.30). All values PROVISIONAL.
+ * LAST EXIT (UNKNOWN OPPONENT) victory and defeat presentation (Batch 08-B, task 4.30). All values PROVISIONAL.
  *
  * Pure module: no DOM, React, storage, clocks, or randomness. Time is passed in by the caller.
  * PRESENTATION ONLY: nothing here reads or writes engine state, and nothing here can revoke a win that

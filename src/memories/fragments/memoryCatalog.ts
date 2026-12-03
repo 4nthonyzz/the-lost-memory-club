@@ -70,7 +70,7 @@ export const ACTS: readonly ActDefinition[] = [
     },
     clueId: SECOND_CLUE_ID,
     gameId: SHADOW_FIGHT_GAME_ID,
-    gameName: 'SHADOW FIGHT',
+    gameName: 'LAST EXIT',
     secret: { id: 'secret-shadow-self', label: 'FOR J. / The key left under the counter' },
     memoryText:
       'At 23:41, Maya comes in through the storm to return her employee key. She tells Julian the club is closed, the others are gone, and they have to stop pretending. She leaves a tape marked FOR J. on the counter. The door reflection shows headlights in the rain before the image cuts to a wall of static.',

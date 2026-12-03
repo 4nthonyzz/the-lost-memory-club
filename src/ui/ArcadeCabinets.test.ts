@@ -121,7 +121,7 @@ describe('arcade cabinets', () => {
   /** Validates: Requirements 2.8 */
   for (const language of ['en', 'es'] as const) {
     it(`labels a locked, a ready and a rescued cabinet, and names the rescued friend (${language})`, () => {
-      // Snake rescued (Maya), Shadow Fight ready, Dead Frequency locked.
+      // Snake rescued (Maya), LAST EXIT ready, Dead Frequency locked.
       renderCabinets({ language, unlocked: [SNAKE_GAME_ID, SHADOW_FIGHT_GAME_ID], completed: [SNAKE_GAME_ID] });
       const statuses = Array.from(document.querySelectorAll('.arcade-cabinet__status')).map((node) => node.textContent);
       expect(statuses).toEqual([

@@ -1,4 +1,4 @@
-# Haunted arcade
+﻿# Haunted arcade
 
 ## Status
 
@@ -6,11 +6,11 @@
 | --- | --- | --- | --- |
 | `snake-001` SNAKE.EXE | **Custom SNAKE.EXE** (ten fragments, ghost serpent, progressive corruption, procedural cabinet art, synthesized audio, finale) | `src/arcade/` | Integrated. Automated tests cover the lifecycle (see "Tests"). Manual play validation is **not done yet**. |
 | `shadow-fight-001` LAST EXIT | **Custom UNKNOWN OPPONENT** (08-B.3: adaptive fighter, four phases, three-second reflection reveal, original cabinet, procedural audio, victory and defeat sequences) | `src/arcade/` | Integrated (Block 07). Automated tests and the original balance benchmarks pass. Manual play validation is **not done yet**. |
-| `dead-frequency-001` DEAD FREQUENCY | **DEAD FREQUENCY V3 ‘The Lost Signal’** (five rounds, dynamic tuning, circular knob, CRT waveform, pattern memory, horror events while tuning, corruption, two finales, bilingual hybrid audio) | `src/arcade/` | Integrated (Block 08). Automated tests cover the lifecycle (see the section below). Manual play validation is **not done yet**. **No recorded audio is included**: every recording is optional and disabled until files are supplied and approved. |
+| `dead-frequency-001` DEAD FREQUENCY | **DEAD FREQUENCY V3 â€˜The Lost Signalâ€™** (five rounds, dynamic tuning, circular knob, CRT waveform, pattern memory, horror events while tuning, corruption, two finales, bilingual hybrid audio) | `src/arcade/` | Integrated (Block 08). Automated tests cover the lifecycle (see the section below). Manual play validation is **not done yet**. **No recorded audio is included**: every recording is optional and disabled until files are supplied and approved. |
 
 The basic Snake engine (`src/memories/minigames/snake.ts`, five apples), the basic stance game (`src/memories/minigames/shadowFight.ts`) and the basic dial game (`src/memories/minigames/deadFrequency.ts`) are kept intact as legacy implementations with their own tests. They are no longer shown.
 
-## LAST EXIT / UNKNOWN OPPONENT (integrated)
+## LAST EXIT (integrated)
 
 Exterior name LAST EXIT, internal title UNKNOWN OPPONENT, game id `shadow-fight-001`. The game is the approved 08-B.3 build of the arcade branch (commit `341474b`), migrated from `src/arcade/games/unknownOpponent/`: engine, fighter, damage, adaptive enemy (`enemyRules.ts`, `enemyScript.ts`, `playerHistory.ts`), sprites, environment, horror effects, renderer, cabinet, control panel, procedural cues and music, narrative tracker and victory/defeat presentation. The combat configuration was not changed: `enemyReactionTicks` 4, `enemyBlockCooldownTicks` 45, `blockWindowTicks` 60, `repetitionThreshold` 3, `reflectionRepetitionThreshold` 3, health 100, damage 4/10, counter 6/15, counter window 60 ticks (1 s), phases at 75/40/10 HP, reveal 180 ticks (3 s), score up to 100.
 
@@ -28,7 +28,7 @@ The App keeps unlocks, tokens, retries, Leo's rescue, memory rewards and narrati
 ### Customizing the text
 
 - Phase lines: `games/unknownOpponent/narrative.ts` (`PHASE_LINES`, EN and ES).
-- Everything else on screen (title, HUD labels UNKNOWN/YOU and DESCONOCIDO/TÚ, phase names, reveal message, victory and defeat titles, hints, status lines, accessible names): `games/unknownOpponent/uoText.ts`.
+- Everything else on screen (title, HUD labels UNKNOWN/YOU and DESCONOCIDO/TÃš, phase names, reveal message, victory and defeat titles, hints, status lines, accessible names): `games/unknownOpponent/uoText.ts`.
 - Menu objective, help and controls for LAST EXIT: `src/ui/flowStrings.ts` (`shadow` entries).
 
 The language comes from the application preference (the in-cabinet language selector is hidden when the host passes `language`). The photographic finale is drawn as a procedural visual motif only; no photograph or inventory item is passed in.
@@ -153,16 +153,16 @@ Dialogue (text is in `dialogue.ts`, `LOST_SIGNAL_LINES`):
 
 | Slot id | English | Spanish |
 | --- | --- | --- |
-| `maya-round-01` | Is anyone there? Julian, can you hear me? | ¿Hay alguien ahí? Julian, ¿puedes escucharme? |
-| `maya-round-02` | The counter line went dead. Don't lose the signal. | La línea del mostrador se cortó. No pierdas la señal. |
+| `maya-round-01` | Is anyone there? Julian, can you hear me? | Â¿Hay alguien ahÃ­? Julian, Â¿puedes escucharme? |
+| `maya-round-02` | The counter line went dead. Don't lose the signal. | La lÃ­nea del mostrador se cortÃ³. No pierdas la seÃ±al. |
 | `julian-round-03` | Something is wrong with the generator. | Hay algo mal con el generador. |
-| `sam-round-04` | Get out! The smoke is already inside! | ¡Sal de ahí! El humo ya está dentro. |
-| `maya-round-05` | Julian... hold the signal. Don't lose it. | Julian... mantén la señal. No la pierdas. |
-| `maya-response-ok` | It worked! I can hear you. | ¡Funcionó! Te escucho. |
-| `maya-error-01` | Julian? I can't hear you anymore. | ¿Julian? Ya no te escucho. |
-| `sam-error-02` | Julian, the signal is breaking up! Hurry! | ¡Julian, la señal se corta! ¡Date prisa! |
-| `maya-defeat` | Julian... the signal is gone... | Julian... la señal se ha ido... |
-| `julian-final` | Julian... I can hear you clearly now. Eighty-nine point four. Stay with me. | Julian... ahora te escucho claro. Ochenta y nueve punto cuatro. Quédate conmigo. |
+| `sam-round-04` | Get out! The smoke is already inside! | Â¡Sal de ahÃ­! El humo ya estÃ¡ dentro. |
+| `maya-round-05` | Julian... hold the signal. Don't lose it. | Julian... mantÃ©n la seÃ±al. No la pierdas. |
+| `maya-response-ok` | It worked! I can hear you. | Â¡FuncionÃ³! Te escucho. |
+| `maya-error-01` | Julian? I can't hear you anymore. | Â¿Julian? Ya no te escucho. |
+| `sam-error-02` | Julian, the signal is breaking up! Hurry! | Â¡Julian, la seÃ±al se corta! Â¡Date prisa! |
+| `maya-defeat` | Julian... the signal is gone... | Julian... la seÃ±al se ha ido... |
+| `julian-final` | Julian... I can hear you clearly now. Eighty-nine point four. Stay with me. | Julian... ahora te escucho claro. Ochenta y nueve punto cuatro. QuÃ©date conmigo. |
 | `ambient-whisper` | Julian... | Julian... |
 | `final-whisper` | You shouldn't have answered. | No debiste responder. |
 
@@ -283,7 +283,7 @@ From `ACT_LINKS` in `src/core/progression.ts` and `FRIEND_BY_ACT` in `src/ui/flo
 | Act | Game id (constant in `contracts.ts`) | Cabinet label (EN and ES) | Friend | Tape id |
 | --- | --- | --- | --- | --- |
 | 1 | `snake-001` (`SNAKE_GAME_ID`) | `SNAKE.EXE` | Maya | `tape-001` (Tape 01) |
-| 2 | `shadow-fight-001` (`SHADOW_FIGHT_GAME_ID`) | `LAST EXIT / SHADOW FIGHT` | Leo | `tape-002` (Tape 02) |
+| 2 | `shadow-fight-001` (`SHADOW_FIGHT_GAME_ID`) | `LAST EXIT` | Leo | `tape-002` (Tape 02) |
 | 3 | `dead-frequency-001` (`DEAD_FREQUENCY_GAME_ID`) | `DEAD FREQUENCY` | Sam | `tape-003` (Tape 03) |
 
 Helpers in `src/ui/flowStrings.ts` (UI layer, not importable from arcade): `friendForGame(gameId)`, `friendForTape(tapeId)`, `tapeFriendLine(tapeId, language)` and `cabinetLabel(gameId, language)`. The friend lookups return `null` for unknown ids.
@@ -301,10 +301,10 @@ Label strings, from `cabinetStatusLabel(rescue, language)` in `src/ui/flowString
 | Status | English | Spanish |
 | --- | --- | --- |
 | `locked` | existing `arcade.lockedBy(act)` text (see caveats) | existing `arcade.lockedBy(act)` text |
-| `ready` | `Not yet rescued` | `Aún sin rescatar` |
-| `rescued` | `Memory recovered — <Friend> rescued` | `Recuerdo recuperado — <Friend> rescatada` (Maya) or `rescatado` (Leo, Sam) |
+| `ready` | `Not yet rescued` | `AÃºn sin rescatar` |
+| `rescued` | `Memory recovered â€” <Friend> rescued` | `Recuerdo recuperado â€” <Friend> rescatada` (Maya) or `rescatado` (Leo, Sam) |
 
-Example: `Memory recovered — Maya rescued` / `Recuerdo recuperado — Maya rescatada`.
+Example: `Memory recovered â€” Maya rescued` / `Recuerdo recuperado â€” Maya rescatada`.
 
 ### Known caveats
 

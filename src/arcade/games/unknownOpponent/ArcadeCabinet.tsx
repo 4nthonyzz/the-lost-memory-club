@@ -27,7 +27,7 @@ export interface ArcadeCabinetProps {
 }
 
 /**
- * Original late-1990s arcade cabinet for UNKNOWN OPPONENT: a dark frame, a one-line header (marquee, small
+ * Original late-1990s arcade cabinet for LAST EXIT (UNKNOWN OPPONENT): a dark frame, a one-line header (marquee, small
  * Midnight Rentals branding, optional language selector, EXPAND toggle), a recessed screen bezel with restrained
  * scanlines (a local CRT wrapper, so the reduced modes apply), and the control panel slot. Presentation only: it
  * holds no game state and no input logic.

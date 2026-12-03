@@ -1,5 +1,5 @@
 /**
- * Terminal-result bridge between the UNKNOWN OPPONENT engine and its host (pure, no React, no DOM).
+ * Terminal-result bridge between the LAST EXIT (UNKNOWN OPPONENT) engine and its host (pure, no React, no DOM).
  *
  * The engine reports a win as soon as the opponent's health reaches zero, before the victory finale. The host
  * leaves the game when it receives a victory, so this bridge sits in between and enforces the host contract:
@@ -104,7 +104,7 @@ export function createUnknownOpponentRunBridge(options: UnknownOpponentRunBridge
     try {
       options.onWin(pendingScore);
     } catch (error) {
-      console.error('UNKNOWN OPPONENT: the host victory callback failed during unmount.', error);
+      console.error('LAST EXIT: the host victory callback failed during unmount.', error);
     }
   }
 
@@ -119,7 +119,7 @@ export function createUnknownOpponentRunBridge(options: UnknownOpponentRunBridge
     try {
       options.onLose();
     } catch (error) {
-      console.error('UNKNOWN OPPONENT: the host defeat callback failed during unmount.', error);
+      console.error('LAST EXIT: the host defeat callback failed during unmount.', error);
     }
   }
 

@@ -1,0 +1,219 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Edit `src/ui/flowStrings.ts` string tables": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301670923
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301677384
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301841349
+      }
+    ],
+    "1.3 Update `src/ui/flowStrings.test.ts` assertions": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671025
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301841464
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301901478
+      }
+    ],
+    "2.1 Edit comments and update test expectations": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671102
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301902482
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302136318
+      }
+    ],
+    "3. Checkpoint — run `src/ui` tests": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671186
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302965692
+      }
+    ],
+    "4.1 Edit memories content files and existing tests": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671321
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302136601
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302275528
+      }
+    ],
+    "4.2 Write unit tests for the memory catalog and narrative text entries": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671402
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302275723
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302397772
+      }
+    ],
+    "5.1 Edit `uoText.ts` string tables": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671483
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302398512
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302557529
+      }
+    ],
+    "6.1 Edit `ArcadeCabinet.tsx` comment and `renderer.ts` hint, update existing tests": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671568
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302557799
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302703776
+      }
+    ],
+    "6.2 Write unit tests for the renderer title and hint wrapping": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671666
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302704522
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302790329
+      }
+    ],
+    "7. Checkpoint — run `src/arcade/games/unknownOpponent` and `src/memories` tests": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671749
+      }
+    ],
+    "8. Update `src/world` test fixtures and docs/README naming": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671826
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302790921
+      },
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302964715
+      }
+    ],
+    "9. Final checkpoint — full verification gate": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301671906
+      }
+    ],
+    "1. Rename the cabinet in `src/ui/flowStrings.ts` and update its controls text (EN + ES)": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796301901609
+      }
+    ],
+    "2. Rename the cabinet in `CabinetMenu`/`ArcadeCabinets` consumers and their tests": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302136467
+      }
+    ],
+    "4. Rename the cabinet in memories content (`memoryCatalog.ts`, `narrativeText.ts`, `shadowFight.ts` doc comment) and their tests": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302397914
+      }
+    ],
+    "5. Rename the cabinet screen title and update controls text in `src/arcade/games/unknownOpponent/uoText.ts`": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302557646
+      }
+    ],
+    "6. Update the `UnknownOpponentArcade`/`ArcadeCabinet`/renderer marquee and controls-hint rendering, checking canvas width": [
+      {
+        "executionId": "7a954860-f391-4fa8-839c-0ca450dafc53",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796302790446
+      }
+    ]
+  }
+}

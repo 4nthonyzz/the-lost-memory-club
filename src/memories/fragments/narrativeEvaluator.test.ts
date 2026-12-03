@@ -16,6 +16,7 @@ import {
 } from '../../core/contracts';
 import { createInitialState, gameReducer } from '../../core/gameReducer';
 import { ACTS, ENDINGS } from './memoryCatalog';
+import { FRAGMENT_CAPTIONS } from './narrativeText';
 import { evaluateNarrativeState, narrativeFor, type ExtraProgress } from './narrativeEvaluator';
 
 function play(events: GameEvent[]): GameState {
@@ -183,7 +184,25 @@ describe('story catalog', () => {
     expect(new Set(ACTS.map((act) => act.tape.id)).size).toBe(3);
     expect(new Set(ACTS.map((act) => act.clueId)).size).toBe(3);
     expect(new Set(ACTS.map((act) => act.gameId)).size).toBe(3);
-    expect(ACTS.map((act) => act.gameName)).toEqual(['SNAKE.EXE', 'SHADOW FIGHT', 'DEAD FREQUENCY']);
+    expect(ACTS.map((act) => act.gameName)).toEqual(['SNAKE.EXE', 'LAST EXIT', 'DEAD FREQUENCY']);
+  });
+
+  it('names the act-2 cabinet LAST EXIT in the catalog and narrative captions', () => {
+    expect(ACTS.find((act) => act.act === 2)?.gameName).toBe('LAST EXIT');
+    expect(FRAGMENT_CAPTIONS['tape-002:clue']).toEqual({ en: 'LAST EXIT', es: 'LAST EXIT' });
+  });
+
+  it('has no user-visible SHADOW FIGHT text in src/memories non-test sources', () => {
+    const raw = import.meta.glob<string>(['../**/*.ts', '../**/*.tsx', '!../**/*.test.ts', '!../**/*.test.tsx'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    const sources = Object.entries(raw);
+    expect(sources.length).toBeGreaterThan(0);
+    expect(sources.some(([file]) => file.endsWith('/i18n.ts'))).toBe(true);
+    const offenders = sources.filter(([, text]) => /shadow fight/i.test(text)).map(([file]) => file);
+    expect(offenders).toEqual([]);
   });
 
   it('defines the three endings', () => {

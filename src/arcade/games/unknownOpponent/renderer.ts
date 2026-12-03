@@ -1,5 +1,5 @@
 /**
- * UNKNOWN OPPONENT canvas renderer (Batch 07 basic presentation, Batch 08-B composition, task 4.28).
+ * LAST EXIT (UNKNOWN OPPONENT) canvas renderer (Batch 07 basic presentation, Batch 08-B composition, task 4.28).
  * Pure drawing on an injected context: no React, window, document, Math.random, or Date.now.
  * Time is passed in. It holds no rules: it reads the engine state and the engine helpers only, and never
  * mutates its inputs.

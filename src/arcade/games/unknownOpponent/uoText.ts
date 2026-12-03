@@ -10,7 +10,7 @@
 import type { UoLanguage } from './languagePreference';
 
 export interface UoTextTable {
-  /** Internal title of the game (the cabinet marquee and the ready screen). */
+  /** Title of the game (the cabinet marquee and the ready screen): LAST EXIT in every language. */
   readonly title: string;
   readonly pressEnter: string;
   readonly controlsHint: string;
@@ -48,7 +48,7 @@ export interface UoTextTable {
 }
 
 const EN: UoTextTable = Object.freeze<UoTextTable>({
-  title: 'UNKNOWN OPPONENT',
+  title: 'LAST EXIT',
   pressEnter: 'Press Enter to start',
   controlsHint:
     'A/D or \u2190/\u2192 move \u00b7 W or \u2191 jump \u00b7 J/Z/1 quick \u00b7 K/X/2 heavy \u00b7 L/C/3 block \u00b7 Esc exit',
@@ -72,15 +72,15 @@ const EN: UoTextTable = Object.freeze<UoTextTable>({
   defeatHint: 'Choose Retry or Exit',
   scoreLabel: 'Score',
   statusReady:
-    'Last Exit. Unknown Opponent. Press Enter to start. A and D move, W jump, J quick attack, K heavy attack, L block, Escape exits.',
+    'LAST EXIT. Press Enter to start. A/D or arrows move, W or up arrow jumps, J/Z/1 quick attack, K/X/2 heavy attack, L/C/3 block, Escape exits.',
   statusPaused: 'Paused.',
   statusWon: (score) => `Opponent defeated. Memory recovered. Score ${score} of 100.`,
   statusLost: (score) => `The reflection remains. Score ${score} of 100.`,
   statusFighting: (phaseName) => `Fighting ${phaseName}.`,
   statusLabelYou: 'Opponent label: YOU.',
-  groupLabel: 'Last Exit, Unknown Opponent',
+  groupLabel: 'LAST EXIT',
   canvasLabel:
-    'Unknown Opponent arena. Press Enter to start. A and D move, W jump, J quick attack, K heavy attack, L block, Escape exits. Health, phase and status are announced below.',
+    'LAST EXIT arena. Press Enter to start. A/D or arrows move, W or up arrow jumps, J/Z/1 quick attack, K/X/2 heavy attack, L/C/3 block, Escape exits. Health, phase and status are announced below.',
   controlPanel: 'Control panel',
   joystick: 'Joystick: A or left arrow left, D or right arrow right, W or up arrow jump',
   buttons: Object.freeze({
@@ -91,7 +91,7 @@ const EN: UoTextTable = Object.freeze<UoTextTable>({
 });
 
 const ES: UoTextTable = Object.freeze<UoTextTable>({
-  title: 'UNKNOWN OPPONENT',
+  title: 'LAST EXIT',
   pressEnter: 'Pulsa Enter para empezar',
   controlsHint:
     'A/D o \u2190/\u2192 mover \u00b7 W o \u2191 saltar \u00b7 J/Z/1 r\u00e1pido \u00b7 K/X/2 fuerte \u00b7 L/C/3 bloquear \u00b7 Esc salir',
@@ -115,15 +115,15 @@ const ES: UoTextTable = Object.freeze<UoTextTable>({
   defeatHint: 'Elige reintentar o salir',
   scoreLabel: 'Puntos',
   statusReady:
-    '\u00daltima Salida. Oponente Desconocido. Pulsa Enter para empezar. A y D mueven, W salta, J ataque r\u00e1pido, K ataque fuerte, L bloquea, Escape sale.',
+    'LAST EXIT. Pulsa Enter para empezar. A/D o flechas mueven, W o flecha arriba salta, J/Z/1 ataque r\u00e1pido, K/X/2 ataque fuerte, L/C/3 bloquea, Escape sale.',
   statusPaused: 'En pausa.',
   statusWon: (score) => `Oponente derrotado. Recuerdo recuperado. Puntos ${score} de 100.`,
   statusLost: (score) => `El reflejo permanece. Puntos ${score} de 100.`,
   statusFighting: (phaseName) => `Peleando contra ${phaseName}.`,
   statusLabelYou: 'Etiqueta del oponente: T\u00da.',
-  groupLabel: '\u00daltima Salida, Oponente Desconocido',
+  groupLabel: 'LAST EXIT',
   canvasLabel:
-    'Arena de Oponente Desconocido. Pulsa Enter para empezar. A y D mueven, W salta, J ataque r\u00e1pido, K ataque fuerte, L bloquea, Escape sale. La salud, la fase y el estado se anuncian debajo.',
+    'Arena de LAST EXIT. Pulsa Enter para empezar. A/D o flechas mueven, W o flecha arriba salta, J/Z/1 ataque r\u00e1pido, K/X/2 ataque fuerte, L/C/3 bloquea, Escape sale. La salud, la fase y el estado se anuncian debajo.',
   controlPanel: 'Panel de control',
   joystick: 'Palanca: A o flecha izquierda, D o flecha derecha, W o flecha arriba para saltar',
   buttons: Object.freeze({

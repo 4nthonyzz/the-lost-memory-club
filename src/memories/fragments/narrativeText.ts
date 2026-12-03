@@ -85,7 +85,7 @@ export const FRAGMENT_CAPTIONS: Readonly<Record<string, Record<Language, string>
   'tape-001:memory': { en: '23:14 · THE PARTY THAT NEVER EXISTED', es: '23:14 · LA FIESTA QUE NUNCA EXISTIÓ' },
   'tape-001:clue': { en: 'SNAKE.EXE · EDITED MEMORY', es: 'SNAKE.EXE · RECUERDO EDITADO' },
   'tape-002:memory': { en: '23:41 · THE KEY ON THE COUNTER', es: '23:41 · LA LLAVE SOBRE EL MOSTRADOR' },
-  'tape-002:clue': { en: 'LAST EXIT // SHADOW FIGHT', es: 'LAST EXIT // SHADOW FIGHT' },
+  'tape-002:clue': { en: 'LAST EXIT', es: 'LAST EXIT' },
   'tape-003:memory': { en: '23:58 · THE SABOTAGE', es: '23:58 · EL SABOTAJE' },
   'tape-003:clue': { en: 'DEAD FREQUENCY · EMERGENCY', es: 'DEAD FREQUENCY · EMERGENCIA' },
   'archive-09:memory': { en: 'ARCHIVE 09 · REC LIVE', es: 'ARCHIVO 09 · REC EN DIRECTO' },

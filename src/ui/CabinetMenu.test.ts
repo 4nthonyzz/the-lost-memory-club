@@ -41,7 +41,7 @@ describe('CabinetMenu content', () => {
     expect(dialog.textContent).toContain('Maya \u2014 Not yet rescued');
     // The custom SNAKE.EXE replaced the basic five-apple game: the objective and the controls describe it.
     expect(dialog.textContent).toContain('Recover all 10 tape fragments. Avoid collisions and the shadow serpent.');
-    expect(dialog.textContent).toContain('Arrow keys or the on-screen joystick steer the snake.');
+    expect(dialog.textContent).toContain('WASD or the Arrow keys (or the on-screen joystick) steer the snake.');
     expect(dialog.textContent).not.toContain('apples');
     expect(dialog.textContent).not.toContain('Arrows or WASD turn the snake');
     expect(dialog.textContent).toContain('Tokens: 2');
@@ -51,7 +51,7 @@ describe('CabinetMenu content', () => {
 
   it.each([
     ['en', 'SNAKE.EXE'],
-    ['es', 'LAST EXIT / SHADOW FIGHT'],
+    ['es', 'LAST EXIT'],
   ] as const)('renders the cabinet title once and names the dialog with it in %s', (language, title) => {
     renderMenu({ language, kind: language === 'en' ? 'snake' : 'shadow', title });
     const dialog = screen.getByRole('dialog', { name: title });
@@ -96,6 +96,41 @@ describe('CabinetMenu content', () => {
   });
 });
 
+describe('CabinetMenu control text for all three cabinets', () => {
+  // Required key tokens per cabinet (last-exit-rename-and-controls, Requirement 4).
+  const EXPECTED_TOKENS: Record<ArcadeKind, Record<'en' | 'es', readonly string[]>> = {
+    snake: { en: ['WASD', 'Arrow keys'], es: ['WASD', 'flechas'] },
+    shadow: { en: ['A/D', '\u2190/\u2192', 'W', '\u2191', 'J/Z/1', 'K/X/2', 'L/C/3'], es: ['A/D', '\u2190/\u2192', 'W', '\u2191', 'J/Z/1', 'K/X/2', 'L/C/3'] },
+    dead: { en: ['A/D', '\u2190/\u2192', 'Shift', 'W/S', '\u2191/\u2193', '0.1 MHz'], es: ['A/D', '\u2190/\u2192', 'Shift', 'W/S', '\u2191/\u2193', '0.1 MHz'] },
+  };
+  const TITLES: Record<ArcadeKind, string> = { snake: 'SNAKE.EXE', shadow: 'LAST EXIT', dead: 'DEAD FREQUENCY' };
+
+  for (const language of ['en', 'es'] as const) {
+    for (const kind of KINDS) {
+      it(`renders the ${kind} control text with every required key in ${language}`, () => {
+        renderMenu({ language, kind, title: TITLES[kind] });
+        const dialog = screen.getByRole('dialog');
+        const strings = getFlowStrings(language).cabinetMenu;
+        const compact = strings.compact[kind];
+        if (compact) {
+          for (const entry of compact.controlKeys) {
+            expect(dialog.textContent).toContain(`${entry.keys} ${entry.action}`);
+          }
+        } else {
+          expect(dialog.textContent).toContain(strings.controls[kind]);
+        }
+        const controlsText = compact
+          ? compact.controlKeys.map((entry) => `${entry.keys} ${entry.action}`).join(' ')
+          : strings.controls[kind];
+        for (const token of EXPECTED_TOKENS[kind][language]) {
+          expect(controlsText).toContain(token);
+        }
+        expect(dialog.textContent).not.toMatch(/shadow fight|unknown opponent/i);
+      });
+    }
+  }
+});
+
 describe('CabinetMenu compact LAST EXIT text', () => {
   const leo = { kind: 'shadow' as const, title: 'LAST EXIT', friend: 'Leo', statusLabel: 'Leo \u2014 Not yet rescued', tokens: 2 };
 
@@ -106,7 +141,7 @@ describe('CabinetMenu compact LAST EXIT text', () => {
     expect(dialog.querySelector('.cabinet-menu__eyebrow')).toBeNull();
     expect(dialog.querySelector('.cabinet-menu__objective')!.textContent).toBe('Defeat the opponent. Dodge, block and counter.');
     const controls = [...dialog.querySelectorAll('.cabinet-menu__control')].map((n) => n.textContent);
-    expect(controls).toEqual(['A/D Move', 'W Jump', 'J Quick', 'K Heavy', 'L Block']);
+    expect(controls).toEqual(['A/D \u00b7 \u2190/\u2192 Move', 'W \u00b7 \u2191 Jump', 'J/Z/1 Quick', 'K/X/2 Heavy', 'L/C/3 Block']);
     expect(dialog.querySelectorAll('.cabinet-menu__control kbd')).toHaveLength(5);
     expect(dialog.querySelector('.cabinet-menu__note')!.textContent).toBe('Tokens are spent only on a win.');
     expect(dialog.querySelector('.cabinet-menu__keys')!.textContent).toBe('Enter confirms \u00b7 Esc exits');
@@ -126,7 +161,7 @@ describe('CabinetMenu compact LAST EXIT text', () => {
     expect(dialog.textContent).not.toContain('Atrapado dentro');
     expect(dialog.querySelector('.cabinet-menu__objective')!.textContent).toBe('Derrota al oponente. Esquiva, bloquea y contraataca.');
     const controls = [...dialog.querySelectorAll('.cabinet-menu__control')].map((n) => n.textContent);
-    expect(controls).toEqual(['A/D Mover', 'W Saltar', 'J R\u00e1pido', 'K Fuerte', 'L Bloquear']);
+    expect(controls).toEqual(['A/D \u00b7 \u2190/\u2192 Mover', 'W \u00b7 \u2191 Saltar', 'J/Z/1 R\u00e1pido', 'K/X/2 Fuerte', 'L/C/3 Bloquear']);
     expect(dialog.querySelector('.cabinet-menu__note')!.textContent).toBe('Solo se gasta una ficha al ganar.');
     expect(dialog.querySelector('.cabinet-menu__keys')!.textContent).toBe('Enter confirma \u00b7 Esc sale');
     expect(dialog.textContent).toContain('Fichas: 2');
@@ -325,7 +360,7 @@ describe('CabinetMenu reduced distortion', () => {
 // movement-feel-attract 3.1: attract preview, keycaps and arcade buttons.
 const EXPECTED_ATTRACT = {
   snake: { banner: 'SNAKE.EXE', name: 'MAYA', score: '9990', friend: 'Maya', title: 'SNAKE.EXE' },
-  shadow: { banner: 'LAST EXIT', name: 'LEO', score: '7450', friend: 'Leo', title: 'LAST EXIT / SHADOW FIGHT' },
+  shadow: { banner: 'LAST EXIT', name: 'LEO', score: '7450', friend: 'Leo', title: 'LAST EXIT' },
   dead: { banner: 'DEAD FREQUENCY', name: 'SAM', score: '8200', friend: 'Sam', title: 'DEAD FREQUENCY' },
 } as const;
 

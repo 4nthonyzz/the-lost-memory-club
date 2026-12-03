@@ -99,7 +99,7 @@ afterEach(() => {
 });
 
 describe('LAST EXIT cabinet wiring', () => {
-  it('shows the custom UNKNOWN OPPONENT instead of the legacy stance game, with one compact footer', () => {
+  it('shows the custom LAST EXIT game instead of the legacy stance game, with one compact footer', () => {
     renderLastExit();
     const section = document.querySelector('.arcade-cabinets--last-exit');
     expect(section).not.toBeNull();

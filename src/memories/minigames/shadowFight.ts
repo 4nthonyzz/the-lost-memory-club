@@ -1,7 +1,7 @@
 import { nextSeed } from './seededRandom';
 
 /**
- * Pure rules for SHADOW FIGHT: repeat the shadow's stance. Each round is longer than the last.
+ * Pure rules for LAST EXIT: repeat the shadow's stance. Each round is longer than the last.
  * A wrong input resets the current round without ending the run, and each miss costs points.
  */
 

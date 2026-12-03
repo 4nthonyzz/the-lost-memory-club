@@ -280,7 +280,7 @@ const EN: FlowStrings = {
     box: '[ PHYSICAL OBJECT ] Julian and Maya\u2019s box (Hidden FOR J. tape \u2014 Requires 3 Polaroids)',
     boxLocked: '[ PHYSICAL OBJECT ] Julian and Maya\u2019s box (Hidden FOR J. tape \u2014 Requires 3 Polaroids)',
     archive: 'Play',
-    lockedBy: (act) => act === 2 ? 'Locked \u2014 Complete SNAKE.EXE first (Maya\u2019s memory)' : 'Locked \u2014 Complete SHADOW FIGHT first (Leo\u2019s memory)',
+    lockedBy: (act) => act === 2 ? 'Locked \u2014 Complete SNAKE.EXE first (Maya\u2019s memory)' : 'Locked \u2014 Complete LAST EXIT first (Leo\u2019s memory)',
     insert: 'Insert',
     insertButton: '[ ▶ INSERT TAPE ]',
     readyStatus: 'READY TO INSERT',
@@ -306,25 +306,25 @@ const EN: FlowStrings = {
     back: 'Back to the cabinets',
     done: 'Completed',
     ready: 'Ready',
-    lockedBy: (act) => act === 1 ? `Cabinet locked \u2014 watch Tape 01 and capture Maya\u2019s Polaroid first.` : act === 2 ? `Cabinet locked \u2014 complete SNAKE.EXE and collect Tape 02 first.` : `Cabinet locked \u2014 complete SHADOW FIGHT and collect Tape 03 first.` ,
+    lockedBy: (act) => act === 1 ? `Cabinet locked \u2014 watch Tape 01 and capture Maya\u2019s Polaroid first.` : act === 2 ? `Cabinet locked \u2014 complete SNAKE.EXE and collect Tape 02 first.` : `Cabinet locked \u2014 complete LAST EXIT and collect Tape 03 first.` ,
     help: {
-      snake: 'Recover all 10 tape fragments. The arrow keys steer. Walls, your own tail and the red ghost trail end the run.',
-      shadow: 'Fight the unknown opponent. A and D move, W jumps, J quick attack, K heavy attack, L block. A block or a low dodge opens a counter window.',
-      dead: 'Tune with \u2190 \u2192 or A D. Hold Space on the signal until it locks.',
+      snake: 'Recover all 10 tape fragments. WASD or the Arrow keys steer. Walls, your own tail and the red ghost trail end the run.',
+      shadow: 'Fight the unknown opponent. A/D or \u2190/\u2192 move, W or \u2191 jump, J/Z/1 quick, K/X/2 heavy, L/C/3 block. A block or a low dodge opens a counter window.',
+      dead: 'Drag the knob, or use A/D or \u2190/\u2192 to tune (Shift = big steps). W/S or \u2191/\u2193 fine-tune by 0.1 MHz. Hold Space on the signal until it locks.',
     },
     lore: {
       snake: 'Every point you devour is an edited memory. If you bite your tail, the screen prints: YOU CANNOT SAVE SOMEONE ON A TAPE.',
-      shadow: 'LAST EXIT // SHADOW FIGHT is corrupted. It projects your silhouette repeating your blows with a delay: WHY DO YOU KEEP FIGHTING THE ONLY ONE WHO SURVIVED?',
+      shadow: 'LAST EXIT is corrupted. It projects your silhouette repeating your blows with a delay: WHY DO YOU KEEP FIGHTING THE ONLY ONE WHO SURVIVED?',
       dead: 'Interference from the September 30 emergency radio. Maya is screaming from the opposite cabinet: GET OUT BEFORE THE SMOKE REACHES YOU.',
     },
     label: {
       snake: 'SNAKE.EXE',
-      shadow: 'LAST EXIT / SHADOW FIGHT',
+      shadow: 'LAST EXIT',
       dead: 'DEAD FREQUENCY',
     },
     signal: {
       snake: 'Signal detected in SNAKE.EXE',
-      shadow: 'Anomaly in LAST EXIT / SHADOW FIGHT',
+      shadow: 'Anomaly in LAST EXIT',
       dead: 'Frequency active in DEAD FREQUENCY',
     },
     won: 'Cabinet beaten.',
@@ -353,9 +353,9 @@ const EN: FlowStrings = {
       dead: 'Tune the radio, hold the signal, then repeat the tones. Three errors end the run.',
     },
     controls: {
-      snake: 'Arrow keys or the on-screen joystick steer the snake.',
-      shadow: 'A/D Move, W Jump, J Quick, K Heavy, L Block.',
-      dead: '\u2190 \u2192 or drag: tune. 1-4: tones. Enter: transmit.',
+      snake: 'WASD or the Arrow keys (or the on-screen joystick) steer the snake.',
+      shadow: 'A/D or \u2190/\u2192 move, W or \u2191 jump, J/Z/1 quick, K/X/2 heavy, L/C/3 block.',
+      dead: 'Drag the knob, or A/D or \u2190/\u2192 tune (Shift = big steps). W/S or \u2191/\u2193 fine 0.1 MHz. 1-4: tones. Enter: transmit.',
     },
     startNote: 'Start inserts the coin and opens the game. A token is used only when you win. Back to Room spends nothing.',
     tokens: (count) => `Tokens: ${count}`,
@@ -368,11 +368,11 @@ const EN: FlowStrings = {
     compact: {
       shadow: {
         controlKeys: [
-          { keys: 'A/D', action: 'Move' },
-          { keys: 'W', action: 'Jump' },
-          { keys: 'J', action: 'Quick' },
-          { keys: 'K', action: 'Heavy' },
-          { keys: 'L', action: 'Block' },
+          { keys: 'A/D \u00b7 \u2190/\u2192', action: 'Move' },
+          { keys: 'W \u00b7 \u2191', action: 'Jump' },
+          { keys: 'J/Z/1', action: 'Quick' },
+          { keys: 'K/X/2', action: 'Heavy' },
+          { keys: 'L/C/3', action: 'Block' },
         ],
         startNote: 'Tokens are spent only on a win.',
         keys: 'Enter confirms \u00b7 Esc exits',
@@ -389,7 +389,7 @@ const EN: FlowStrings = {
   memory: {
     lore: (machine) => machine.includes('SNAKE')
       ? `Julian found Maya\u2019s high score still breathing inside ${machine}.`
-      : machine.includes('SHADOW')
+      : machine.includes('LAST EXIT')
         ? `Julian found Leo\u2019s reflection moving after the screen stopped.`
         : `Julian found the dead channel repeating 31-09-98 through ${machine}.`,
     evidence: (machine) => `Recovered evidence: ${machine} was still recording after the fire.`,
@@ -520,7 +520,7 @@ const ES: FlowStrings = {
     box: '[ OBJETO FÍSICO ] Caja de Julian y Maya (Cinta oculta FOR J. — Requiere 3 Polaroids)',
     boxLocked: '[ OBJETO FÍSICO ] Caja de Julian y Maya (Cinta oculta FOR J. — Requiere 3 Polaroids)',
     archive: 'Reproducir',
-    lockedBy: (act) => act === 2 ? 'Bloqueada — Completa primero SNAKE.EXE (Recuerdo de Maya)' : 'Bloqueada — Completa primero SHADOW FIGHT (Recuerdo de Leo)',
+    lockedBy: (act) => act === 2 ? 'Bloqueada — Completa primero SNAKE.EXE (Recuerdo de Maya)' : 'Bloqueada — Completa primero LAST EXIT (Recuerdo de Leo)',
     insert: 'Insertar',
     insertButton: '[ ▶ INSERTAR CINTA ]',
     readyStatus: 'LISTA PARA INSERTAR',
@@ -545,25 +545,25 @@ const ES: FlowStrings = {
     back: 'Volver a las recreativas',
     done: 'Completada',
     ready: 'Disponible',
-    lockedBy: (act) => act === 1 ? 'Cabina bloqueada — reproduce la Cinta 01 y captura primero la Polaroid de Maya.' : act === 2 ? 'Cabina bloqueada — completa SNAKE.EXE y recoge primero la Cinta 02.' : 'Cabina bloqueada — completa SHADOW FIGHT y recoge primero la Cinta 03.',
+    lockedBy: (act) => act === 1 ? 'Cabina bloqueada — reproduce la Cinta 01 y captura primero la Polaroid de Maya.' : act === 2 ? 'Cabina bloqueada — completa SNAKE.EXE y recoge primero la Cinta 02.' : 'Cabina bloqueada — completa LAST EXIT y recoge primero la Cinta 03.',
     help: {
-      snake: 'Recupera los 10 fragmentos de cinta. Las flechas giran la serpiente. Las paredes, tu propia cola y el rastro rojo del fantasma terminan la partida.',
-      shadow: 'Pelea contra el oponente desconocido. A y D mueven, W salta, J ataque r\u00e1pido, K ataque fuerte, L bloquea. Un bloqueo o una esquiva baja abre una ventana de contraataque.',
-      dead: 'Sintoniza con \u2190 \u2192 o con A D. Mant\u00e9n Espacio sobre la se\u00f1al hasta que enganche.',
+      snake: 'Recupera los 10 fragmentos de cinta. WASD o flechas giran la serpiente. Las paredes, tu propia cola y el rastro rojo del fantasma terminan la partida.',
+      shadow: 'Pelea contra el oponente desconocido. A/D o \u2190/\u2192 mover, W o \u2191 saltar, J/Z/1 r\u00e1pido, K/X/2 fuerte, L/C/3 bloquear. Un bloqueo o una esquiva baja abre una ventana de contraataque.',
+      dead: 'Arrastra la perilla, o usa A/D o \u2190/\u2192 para sintonizar (Shift = pasos grandes). W/S o \u2191/\u2193 ajustan fino en 0.1 MHz. Mant\u00e9n Espacio sobre la se\u00f1al hasta que enganche.',
     },
     lore: {
       snake: 'Cada punto que devoras es un recuerdo editado. Si te muerdes la cola, la pantalla imprime: NO PUEDES GUARDAR A ALGUIEN EN UNA CINTA.',
-      shadow: 'LAST EXIT // SHADOW FIGHT est\u00e1 corrupta. Proyecta tu propia silueta repitiendo tus golpes con retraso: \u00bfPOR QU\u00c9 SIGUES PELEANDO CON EL \u00daNICO QUE SOBREVIVI\u00d3?',
+      shadow: 'LAST EXIT est\u00e1 corrupta. Proyecta tu propia silueta repitiendo tus golpes con retraso: \u00bfPOR QU\u00c9 SIGUES PELEANDO CON EL \u00daNICO QUE SOBREVIVI\u00d3?',
       dead: 'Interferencia de la radio de emergencia del 30 de septiembre. Maya grita desde la cabina de enfrente: SAL ANTES DE QUE EL HUMO TE ALCANCE.',
     },
     label: {
       snake: 'SNAKE.EXE',
-      shadow: 'LAST EXIT / SHADOW FIGHT',
+      shadow: 'LAST EXIT',
       dead: 'DEAD FREQUENCY',
     },
     signal: {
       snake: 'Se\u00f1al detectada en SNAKE.EXE',
-      shadow: 'Anomal\u00eda en LAST EXIT / SHADOW FIGHT',
+      shadow: 'Anomal\u00eda en LAST EXIT',
       dead: 'Frecuencia activa en DEAD FREQUENCY',
     },
     won: 'Recreativa superada.',
@@ -592,9 +592,9 @@ const ES: FlowStrings = {
       dead: 'Sintoniza la radio, mant\u00e9n la se\u00f1al y repite los tonos. Tres errores terminan la partida.',
     },
     controls: {
-      snake: 'Las flechas o la palanca en pantalla giran la serpiente.',
-      shadow: 'A/D Mover, W Saltar, J R\u00e1pido, K Fuerte, L Bloquear.',
-      dead: '\u2190 \u2192 o arrastrar: sintonizar. 1-4: tonos. Intro: transmitir.',
+      snake: 'WASD o flechas (o la palanca en pantalla) giran la serpiente.',
+      shadow: 'A/D o \u2190/\u2192 mover, W o \u2191 saltar, J/Z/1 r\u00e1pido, K/X/2 fuerte, L/C/3 bloquear.',
+      dead: 'Arrastra la perilla, o A/D o \u2190/\u2192 sintonizan (Shift = pasos grandes). W/S o \u2191/\u2193 fino 0.1 MHz. 1-4: tonos. Intro: transmitir.',
     },
     startNote: 'Jugar inserta la moneda y abre el juego. Solo se usa una ficha si ganas. Volver no gasta nada.',
     tokens: (count) => `Fichas: ${count}`,
@@ -607,11 +607,11 @@ const ES: FlowStrings = {
     compact: {
       shadow: {
         controlKeys: [
-          { keys: 'A/D', action: 'Mover' },
-          { keys: 'W', action: 'Saltar' },
-          { keys: 'J', action: 'R\u00e1pido' },
-          { keys: 'K', action: 'Fuerte' },
-          { keys: 'L', action: 'Bloquear' },
+          { keys: 'A/D \u00b7 \u2190/\u2192', action: 'Mover' },
+          { keys: 'W \u00b7 \u2191', action: 'Saltar' },
+          { keys: 'J/Z/1', action: 'R\u00e1pido' },
+          { keys: 'K/X/2', action: 'Fuerte' },
+          { keys: 'L/C/3', action: 'Bloquear' },
         ],
         startNote: 'Solo se gasta una ficha al ganar.',
         keys: 'Enter confirma \u00b7 Esc sale',
@@ -628,7 +628,7 @@ const ES: FlowStrings = {
   memory: {
     lore: (machine) => machine.includes('SNAKE')
       ? `Julian descubri\u00f3 que el r\u00e9cord de Maya segu\u00eda latiendo dentro de ${machine}.`
-      : machine.includes('SHADOW')
+      : machine.includes('LAST EXIT')
         ? 'Julian descubri\u00f3 que la silueta de Leo se mov\u00eda cuando la pantalla ya estaba quieta.'
         : `Julian descubri\u00f3 que el canal muerto repet\u00eda 31-09-98 a trav\u00e9s de ${machine}.`,
     evidence: (machine) => `Prueba recuperada: ${machine} segu\u00eda grabando despu\u00e9s del incendio.`,

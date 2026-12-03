@@ -57,7 +57,7 @@ const CABINETS = ACT_LINKS.map((link) => ({
 }));
 
 /*
- * SNAKE.EXE, LAST EXIT (UNKNOWN OPPONENT) and DEAD FREQUENCY V3 are the custom games in `src/arcade` (rendered
+ * SNAKE.EXE, LAST EXIT and DEAD FREQUENCY V3 are the custom games in `src/arcade` (rendered
  * through `SnakeArcade`, `UnknownOpponentArcade` and `DeadFrequencyArcade` below). The original basic engines stay in
  * `src/memories/minigames/snake.ts`, `shadowFight.ts` and `deadFrequency.ts` as legacy implementations and are no
  * longer shown.
@@ -73,7 +73,7 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
   const [failedGameId, setFailedGameId] = useState<string | null>(null);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /**
-   * Set by the custom SNAKE.EXE or LAST EXIT (UNKNOWN OPPONENT) while it runs (only one is mounted at a time).
+   * Set by the custom SNAKE.EXE or LAST EXIT while it runs (only one is mounted at a time).
    * Returns true when it delivered a pending result (see `victoryTookOver`).
    */
   const snakeExitGuardRef = useRef<(() => boolean) | null>(null);
@@ -227,9 +227,9 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
       );
     }
     if (kind === 'shadow') {
-      // LAST EXIT is the custom UNKNOWN OPPONENT (game id `shadow-fight-001`). Like SNAKE.EXE it fills the dialog:
+      // LAST EXIT is the custom fighting game (game id `shadow-fight-001`). Like SNAKE.EXE it fills the dialog:
       // its own marquee names the game and the cabinet menu already showed the objective, so one compact footer
-      // keeps Esc and Back. The legacy SHADOW FIGHT engine stays in `src/memories/minigames/` and is no longer shown.
+      // keeps Esc and Back. The legacy stance-fighter engine stays in `src/memories/minigames/` and is no longer shown.
       return (
         <section ref={rootRef} tabIndex={-1} role="region" className={`arcade-cabinets arcade-cabinets--playing arcade-cabinets--last-exit${coinPulse ? ' arcade-cabinets--coin-pulse' : ''}`} aria-label={name} lang={language} onKeyDown={onKeyDown}>
           <UnknownOpponentArcade

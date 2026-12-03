@@ -15,7 +15,7 @@ describe('MemoryUnlockedCard evidence file', () => {
     expect(screen.getByText('MAYA // REWOUND TAPE')).toBeTruthy();
 
     view.rerender(createElement(MemoryUnlockedCard, {
-      language: 'en', machine: 'LAST EXIT / SHADOW FIGHT', reducedDistortion: true, onClose: vi.fn(),
+      language: 'en', machine: 'LAST EXIT', reducedDistortion: true, onClose: vi.fn(),
     }));
     expect(document.querySelector('.memory-scene--shadow')).not.toBeNull();
     expect(screen.getByText('LEO // BACK CORRIDOR')).toBeTruthy();

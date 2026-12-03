@@ -14,7 +14,7 @@ export interface MemoryUnlockedCardProps {
 
 function sceneKindForMachine(machine: string): ArcadeKind {
   if (machine.includes('SNAKE')) return 'snake';
-  if (machine.includes('SHADOW')) return 'shadow';
+  if (machine.includes('LAST EXIT') || machine.includes('SHADOW')) return 'shadow';
   return 'dead';
 }
 

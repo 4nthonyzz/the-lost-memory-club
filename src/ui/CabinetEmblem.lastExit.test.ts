@@ -10,7 +10,7 @@ function renderPreview(animated: boolean) {
   return render(createElement(AttractPreview, { kind: 'shadow', animated, hiScoreLabel: 'HI-SCORE' }));
 }
 
-describe('LAST EXIT attract preview (UNKNOWN OPPONENT)', () => {
+describe('LAST EXIT attract preview', () => {
   it('shows two fighters facing each other on a floor, with no maze', () => {
     const { container } = renderPreview(true);
     expect(container.querySelector('.cm-maze')).toBeNull();

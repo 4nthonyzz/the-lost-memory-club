@@ -39,7 +39,7 @@ const SNAKE_ROWS: readonly string[] = [
 ];
 
 /**
- * LAST EXIT (UNKNOWN OPPONENT): a fighter (amber) striking a mirror line (dim) and its crimson reflection striking
+ * LAST EXIT: a fighter (amber) striking a mirror line (dim) and its crimson reflection striking
  * back. The left half is drawn; the right half is its mirror image in the primary colour.
  */
 const SHADOW_LEFT_HALF: readonly string[] = [
@@ -213,7 +213,7 @@ function Spark({ n, x, y }: { n: 1 | 2 | 3; x: number; y: number }): ReactElemen
 }
 
 /**
- * LAST EXIT / UNKNOWN OPPONENT attract demo: Julian and his reflection trade blows on a CRT floor. The loop shows
+ * LAST EXIT attract demo: Julian and his reflection trade blows on a CRT floor. The loop shows
  * an approach, an attack that the reflection blocks, a counterattack that Julian blocks, and Julian's counter hit.
  * The reduced pose (no animation) is the first clash: Julian's strike against the reflection's guard.
  */

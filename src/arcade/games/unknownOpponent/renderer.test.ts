@@ -175,6 +175,47 @@ describe('ready-screen controls hint fits the 600 px canvas', () => {
   });
 });
 
+describe('ready-screen title and layout (LAST EXIT)', () => {
+  const CANVAS_W = 600;
+
+  function readyOps(lang: 'en' | 'es'): Op[] {
+    const { ctx, ops } = fakeCtx();
+    renderUnknownOpponent(ctx, init(1), view({ widthPx: CANVAS_W, heightPx: 360, language: lang }));
+    return ops;
+  }
+
+  it('draws LAST EXIT as a fillText op in English and Spanish', () => {
+    for (const lang of ['en', 'es'] as const) {
+      expect(uoText(lang).title).toBe('LAST EXIT');
+      expect(texts(readyOps(lang)), lang).toContain('LAST EXIT');
+    }
+  });
+
+  it('wraps the controls hint at the production width into lines that fit', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const lines = wrapHint(uoText(lang).controlsHint, CANVAS_W - 24, 14);
+      expect(lines.length, lang).toBeGreaterThan(0);
+      for (const line of lines) expect(line.length * 14 * MONOSPACE_ADVANCE_EM, `${lang}: ${line}`).toBeLessThanOrEqual(CANVAS_W - 24);
+    }
+  });
+
+  it('draws title, hint lines and the Enter line at distinct, increasing y', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const tx = uoText(lang);
+      const lines = wrapHint(tx.controlsHint, CANVAS_W - 24, 14);
+      const ops = readyOps(lang).filter((o) => o.op === 'fillText');
+      const yOf = (t: string): number => {
+        const op = ops.find((o) => o.text === t);
+        if (op === undefined) throw new Error(`missing text: ${t}`);
+        return op.ys[0];
+      };
+      const ys = [yOf(tx.title), ...lines.map(yOf), yOf(tx.pressEnter)];
+      for (let i = 1; i < ys.length; i++) expect(ys[i], `${lang} #${i}`).toBeGreaterThan(ys[i - 1]);
+      expect(new Set(ys).size, lang).toBe(ys.length);
+    }
+  });
+});
+
 describe('renderUnknownOpponent', () => {
   it('draws the reach indicator for a windup exactly from the center to center +/- range', () => {
     const base = playing({ enemyPhase: 'entity' });
@@ -231,7 +272,7 @@ describe('renderUnknownOpponent', () => {
 
   it('draws the ready, paused, won, and lost texts', () => {
     const ready = texts(frame(init(1)));
-    expect(ready).toEqual(expect.arrayContaining(['UNKNOWN OPPONENT', 'Press Enter to start']));
+    expect(ready).toEqual(expect.arrayContaining(['LAST EXIT', 'Press Enter to start']));
     // CHANGED: the long hint is wrapped on the ready screen, so it is drawn as consecutive lines.
     const hintLines = wrapHint(CONTROLS_HINT, W - 24, 14);
     expect(hintLines.length).toBeGreaterThan(1);
