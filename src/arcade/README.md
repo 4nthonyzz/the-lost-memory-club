@@ -6,9 +6,9 @@
 | --- | --- | --- | --- |
 | `snake-001` SNAKE.EXE | **Custom SNAKE.EXE** (ten fragments, ghost serpent, progressive corruption, procedural cabinet art, synthesized audio, finale) | `src/arcade/` | Integrated. Automated tests cover the lifecycle (see "Tests"). Manual play validation is **not done yet**. |
 | `shadow-fight-001` LAST EXIT | **Custom UNKNOWN OPPONENT** (08-B.3: adaptive fighter, four phases, three-second reflection reveal, original cabinet, procedural audio, victory and defeat sequences) | `src/arcade/` | Integrated (Block 07). Automated tests and the original balance benchmarks pass. Manual play validation is **not done yet**. |
-| `dead-frequency-001` DEAD FREQUENCY | Basic dial game | `src/memories/minigames/deadFrequency.ts` | Unchanged. The custom game is **planned**, not integrated. |
+| `dead-frequency-001` DEAD FREQUENCY | **DEAD FREQUENCY V3 ‘The Lost Signal’** (five rounds, dynamic tuning, circular knob, CRT waveform, pattern memory, horror events while tuning, corruption, two finales, bilingual hybrid audio) | `src/arcade/` | Integrated (Block 08). Automated tests cover the lifecycle (see the section below). Manual play validation is **not done yet**. **No recorded audio is included**: every recording is optional and disabled until files are supplied and approved. |
 
-The basic Snake engine (`src/memories/minigames/snake.ts`, five apples) and the basic stance game (`src/memories/minigames/shadowFight.ts`) are kept intact as legacy implementations with their own tests. They are no longer shown.
+The basic Snake engine (`src/memories/minigames/snake.ts`, five apples), the basic stance game (`src/memories/minigames/shadowFight.ts`) and the basic dial game (`src/memories/minigames/deadFrequency.ts`) are kept intact as legacy implementations with their own tests. They are no longer shown.
 
 ## LAST EXIT / UNKNOWN OPPONENT (integrated)
 
@@ -99,6 +99,104 @@ While the game is inside, the arcade dialog grows to the viewport (`.modal-dialo
 
 ---
 
+## DEAD FREQUENCY V3 (integrated)
+
+Game id `dead-frequency-001`. The game is the complete DEAD FREQUENCY V3 "The Lost Signal" of the arcade branch (commit `341474b`), migrated from `src/arcade/games/deadFrequency/` without redesign: engine, dynamic tuning and stabilization, circular knob, single CRT waveform with a hidden target, pattern preparation, playback and input, horror scheduler (tuning only), corruption, radio artwork and textures, and both finales. Verified against the original: rounds of 1, 2, 3, 5 and 6 tones, points 10/15/20/25/30 (maximum 100), three combined errors, unlimited retries, zones low 15-30, center 40-60, high 70-85 (rounds 1/2 and 4/5 opposite, round 3 center), minimum initial distance 12, tuning scale 0.1 MHz per unit around the normalized target 62.
+
+### Runtime path and results
+
+`ArcadeCabinets` mounts `DeadFrequencyArcade` (`adapters/DeadFrequencyArcade.tsx`) for `dead-frequency-001`, like the other custom games. The run starts at once (`autoStart`; the cabinet menu START is the start input), the in-game language selector is hidden (the application language drives everything) and the adapter reports only `onWin(score)` and `onLose()`. `adapters/deadFrequencyRunBridge.ts` enforces the host contract:
+
+- First terminal result only, delivered once.
+- A victory is held through the original finale (silence, final line, disconnection, whisper, final tone) and delivered when the player leaves the completion screen. Escape or Back during the finale delivers the earned victory at once; the host then does not close the game itself.
+- A defeat plays the original defeat finale, is delivered when its final screen appears (the host failure screen and the RETRY menu take over), and a completed defeat is also delivered if the player exits or the game unmounts first.
+- Leaving an active run delivers nothing, so no result is invented. The App still owns unlocks, tokens, retries, Sam's rescue, memory rewards and story progression.
+
+### Narrative (target canon)
+
+Julian Reyes is the player. Sam speaks from Midnight Rentals on 89.4 MHz (Tape 03), Maya gives the round 4 warning. The frequency label changed from 104.9 to 89.4 MHz (`config.display.narrativeMHz`); the normalized tuning values did not change. The texts must not reveal ARCHIVE-09, FOR J., Maya's forgiveness, Julian's annual return or unconfirmed deaths (a test enforces this).
+
+### Hybrid audio and bilingual voices
+
+Procedural audio is permanent: pattern tones, tuning static, ambience and every horror layer are synthesized by the shared audio engine and always work. Recordings are optional extras played through the original V3 radio processing (fragmented delivery, signal-dependent clarity, radio filters, static). **No audio file is included, copied, downloaded or claimed to be licensed.** Browser speech synthesis is not used.
+
+- `games/deadFrequency/audioManifest.ts` is the single local manifest: base path, one table per language for the 12 voices, and one table for the 11 effects. Every entry starts with `enabled: false`; a disabled entry is never requested.
+- Voices are looked up only in the current language (`en` or `es`). A missing English voice never becomes the Spanish one, and the other way round. The subtitle is always the localized text; it stays visible while no recording is audible (and always when muted).
+- A missing, failing or undecodable file never interrupts gameplay: the line is shown as text for its original fallback time.
+- Paths must be local and relative (no scheme, no leading slash, no `..`); anything else is ignored. The architecture test allows the local audio folder and sample decoding only in `audioManifest.ts` and `dfSamples.ts`.
+- Gains, routing, fades and clarity curves are in `presentationConfig.ts` (`audio`), fallback durations in `narrative.fallbackMs`, scene timing in `narrative.scenes`.
+
+To enable a file: copy it to `public/arcade-audio-local/dead-frequency/<path in the table>`, set `enabled: true` in `audioManifest.ts`, and record its license. To replace a file, change its `file` value.
+
+#### Voice files (12 per language)
+
+Folder `public/arcade-audio-local/dead-frequency/voices/en/` (suffix `_en.wav`) and `.../voices/es/` (suffix `_es.wav`). WAV PCM 16 bit, mono, 44.1 kHz. The slot id is the original V3 id the controller keys on; the character is who speaks it now.
+
+| Slot id | File (EN / ES) | Character | Duration | Context |
+| --- | --- | --- | --- | --- |
+| `maya-round-01` | `df_round1_sam_en.wav` / `df_round1_sam_es.wav` | Sam | 3-5 s | Round 1, fragmented while tuning, full when stable |
+| `maya-round-02` | `df_round2_sam_en.wav` / `df_round2_sam_es.wav` | Sam | 3-5 s | Round 2, after the breathing scene |
+| `julian-round-03` | `df_round3_sam_en.wav` / `df_round3_sam_es.wav` | Sam | 2.5-5 s | Round 3, after the knocking scene |
+| `sam-round-04` | `df_round4_maya_en.wav` / `df_round4_maya_es.wav` | Maya | 2.5-5 s | Round 4 emergency warning, urgent short fragments |
+| `maya-round-05` | `df_round5_sam_en.wav` / `df_round5_sam_es.wav` | Sam | 3.5-6 s | Round 5, after door creak and entity breathing |
+| `maya-response-ok` | `df_correct_sam_en.wav` / `df_correct_sam_es.wav` | Sam | 1.5-2.5 s | Reaction to the first correct pattern |
+| `maya-error-01` | `df_error1_sam_en.wav` / `df_error1_sam_es.wav` | Sam | 2-3 s | First error |
+| `sam-error-02` | `df_error2_maya_en.wav` / `df_error2_maya_es.wav` | Maya | 2-3 s | Second error |
+| `maya-defeat` | `df_defeat_sam_en.wav` / `df_defeat_sam_es.wav` | Sam | 2-5 s | Defeat finale, before the disconnection |
+| `julian-final` | `df_final_sam_en.wav` / `df_final_sam_es.wav` | Sam | 5-9 s | Victory finale, after the silence |
+| `ambient-whisper` | `df_whisper_ambient_en.wav` / `df_whisper_ambient_es.wav` | Entity (no radio filter) | 1.5-3 s | Rounds 4 and 5 while tuning |
+| `final-whisper` | `df_whisper_final_en.wav` / `df_whisper_final_es.wav` | Entity (no radio filter) | 2-3.5 s | Victory finale after the disconnection |
+
+Dialogue (text is in `dialogue.ts`, `LOST_SIGNAL_LINES`):
+
+| Slot id | English | Spanish |
+| --- | --- | --- |
+| `maya-round-01` | Is anyone there? Julian, can you hear me? | ¿Hay alguien ahí? Julian, ¿puedes escucharme? |
+| `maya-round-02` | The counter line went dead. Don't lose the signal. | La línea del mostrador se cortó. No pierdas la señal. |
+| `julian-round-03` | Something is wrong with the generator. | Hay algo mal con el generador. |
+| `sam-round-04` | Get out! The smoke is already inside! | ¡Sal de ahí! El humo ya está dentro. |
+| `maya-round-05` | Julian... hold the signal. Don't lose it. | Julian... mantén la señal. No la pierdas. |
+| `maya-response-ok` | It worked! I can hear you. | ¡Funcionó! Te escucho. |
+| `maya-error-01` | Julian? I can't hear you anymore. | ¿Julian? Ya no te escucho. |
+| `sam-error-02` | Julian, the signal is breaking up! Hurry! | ¡Julian, la señal se corta! ¡Date prisa! |
+| `maya-defeat` | Julian... the signal is gone... | Julian... la señal se ha ido... |
+| `julian-final` | Julian... I can hear you clearly now. Eighty-nine point four. Stay with me. | Julian... ahora te escucho claro. Ochenta y nueve punto cuatro. Quédate conmigo. |
+| `ambient-whisper` | Julian... | Julian... |
+| `final-whisper` | You shouldn't have answered. | No debiste responder. |
+
+#### Optional sound effects (language independent)
+
+Folder `public/arcade-audio-local/dead-frequency/sfx/`. The procedural horror layers remain the fallback.
+
+| File | Context |
+| --- | --- |
+| `breathing.wav` | Round 2 scene and optional tuning horror, soft, radio filter |
+| `heavy-breathing.wav` | Rounds 3-4 optional tuning horror |
+| `entity-breathing.wav` | Round 5 scene and rounds 4-5 horror, no radio filter |
+| `knocking.wav` | Round 3 scene and rounds 2-3 horror, radio filter |
+| `urgent-knocking.wav` | Round 4 optional horror |
+| `footsteps.wav` | Round 4 scene and rounds 4-5 horror |
+| `door-creak.wav` | Round 5 scene (segment from 5.2 s) and round 5 horror |
+| `whisper.wav` | Rounds 3-5 optional horror |
+| `distant-laugh.wav` | Round 5 optional horror |
+| `disconnect.wav` | Finale disconnection |
+| `final-tone.wav` | Finale last tone |
+
+### Presentation and layout
+
+The radio artwork, textures and proportions are the original ones. Its stylesheet was recovered verbatim into `games/deadFrequency/deadFrequencyRadio.css` (only the Dead Frequency rules of the original shared stylesheet, all scoped under `.arcade-df`, `.arcade-radio` and `.df-radio`). `adapters/deadFrequencyHost.css` (scoped under `.lmc-df-host` and the dialog that contains it) makes the dialog nearly full viewport and sizes the 16:9 radio from the free height (`cqh`), so the whole radio, the CRT, the circular knob and the pads stay visible without desktop scrolling. The compact help line is one line next to the subtitles toggle. There is no second title, START screen or language selector.
+
+### Audio lifecycle and accessibility
+
+Same lifecycle as the other custom games: one shared audio engine per mount, unlocked on mount and on start, recreated after a StrictMode cleanup, resumed by a key or pointer press when suspended or idle, muted by the global mute (also forwarded to the sample player), disposed on unmount. The sample player is created and disposed with the view, stops everything and invalidates pending loads on dispose. Reduced distortion removes screen noise, corruption and wave distortion; reduced motion (or the system preference) freezes the animations. Pattern tones keep the highest audio priority; horror and narrative audio are scheduled around preparation, playback and input as in the original.
+
+### Files you can edit
+
+`audioManifest.ts` (files, EN/ES), `dialogue.ts` (all narrative text), `dfText.ts` (interface text, EN/ES), `finaleTimeline.ts` (finale titles), `presentationConfig.ts` (gains, routing, timing), `config.ts` (display frequency; gameplay values must not be changed).
+
+### Tests
+
+The original V3 engine, controller, audio, radio and finale tests were migrated (the speech-synthesis voice player and the standalone shell emission cases were not migrated; the voice contract is type-only in `voiceTypes.ts`). New: `adapters/deadFrequencyRunBridge.test.ts`, `adapters/DeadFrequencyArcade.test.ts`, `games/deadFrequency/dfSamplesHybrid.test.ts`, `games/deadFrequency/block08.test.ts`, the Block 08 cases at the end of `games/deadFrequency/lifecycle.test.ts`, `src/ui/ArcadeCabinets.deadFrequency.test.ts` and the narrow audio exception in `boundary.test.ts`.
 ## Older notes (kept for the other cabinets)
 
 Original placeholder notes. They are superseded for SNAKE.EXE by the sections above; the rules about events and persistence below still apply to every game.

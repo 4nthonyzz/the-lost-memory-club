@@ -251,6 +251,14 @@ function DeadScene(): ReactElement {
           <path className="cm-wave" d={d} />
         </g>
       </g>
+      {/* V3 gameplay: the circular tuning knob. The ring is fixed; the pointer turns slowly when animated. */}
+      <g className="cm-knob" transform="translate(132 62)">
+        <circle className="cm-knob-ring" r={13} />
+        <g className="cm-knob-turn">
+          <circle className="cm-knob-cap" r={9} />
+          <line className="cm-knob-pointer" x1={0} y1={-2} x2={0} y2={-8} />
+        </g>
+      </g>
     </g>
   );
 }

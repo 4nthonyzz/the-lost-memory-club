@@ -1,0 +1,1228 @@
+/*
+ * DEAD FREQUENCY radio styles, recovered VERBATIM from the original shared stylesheet
+ * (	he-lost-memory-club @ 341474b, src/arcade/shared/arcade.css): the "Dead Frequency view" and
+ * "Dead Frequency radio" sections (lines 372-1106) and the "DF Lost Signal radio case" section
+ * (lines 1707-2190). Only Dead Frequency rules are included; every selector is scoped under
+ * .arcade-df, .arcade-radio or .df-radio, so Snake, LAST EXIT and the rest of the app are untouched.
+ * Colors, sizes and textures come from the --df-* variables set by cssVars.ts (presentationConfig.ts).
+ */
+/* ---------- Dead Frequency view (task 3.12) ---------- */
+
+/*
+ * Colors (all on #031208 or #000000, normal text needs 4.5:1; values computed like the table at
+ * the top of this file):
+ *   heartbeat #ff6b6b 6.9:1   bell #ffd75e 13.8:1   beep #5ec8ff 10.2:1   melody #d58cff 8.2:1
+ *   disabled text #6fae80 on #031208 7.3:1
+ * A lit signal inverts to the signal color with #031208 text (same ratios) plus a 4px white
+ * outline, so the highlight never depends on color alone. Each signal also has its own glyph and
+ * border style (solid, dashed, double, dotted). Nothing animates or flashes.
+ */
+
+.arcade-df {
+  display: block;
+  padding: 8px;
+  outline: none;
+  color: #7dff9b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+}
+
+.arcade-df:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: -3px;
+}
+
+.arcade-df .arcade-df__title {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: #33ff66;
+}
+
+.arcade-df .arcade-df__howto {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.4;
+}
+
+.arcade-df .arcade-df__prompt {
+  margin: 0 0 12px;
+  font-weight: 700;
+  color: #a8ffbf;
+}
+
+.arcade-df .arcade-df__phase {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #33ff66;
+}
+
+.arcade-df .arcade-df__paused,
+.arcade-df .arcade-df__message {
+  margin: 6px 0;
+  font-weight: 700;
+  color: #ffd75e;
+}
+
+.arcade-df .arcade-df__hint {
+  margin: 6px 0;
+  font-weight: 700;
+  color: #a8ffbf;
+}
+
+.arcade-df .arcade-df__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 10px;
+}
+
+.arcade-df .arcade-df__tuner {
+  margin: 0 0 8px;
+}
+
+.arcade-df .arcade-df__freq-row,
+.arcade-df .arcade-df__meter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.arcade-df .arcade-df__label {
+  min-width: 78px;
+  color: #7dff9b;
+}
+
+.arcade-df .arcade-df__freq {
+  font-size: 22px;
+  font-weight: 700;
+  color: #a8ffbf;
+}
+
+.arcade-df .arcade-df__value {
+  min-width: 44px;
+  text-align: right;
+}
+
+.arcade-df .arcade-df__meter {
+  flex: 1 1 auto;
+  height: 14px;
+  border: 1px solid #7dff9b;
+  background: #031208;
+}
+
+.arcade-df .arcade-df__meter-fill {
+  height: 100%;
+  background: #33ff66;
+}
+
+.arcade-df .arcade-df__meter--lock .arcade-df__meter-fill {
+  background: #ffd75e;
+}
+
+.arcade-df .arcade-df__tune-buttons,
+.arcade-df .arcade-df__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.arcade-df .arcade-df__btn {
+  cursor: pointer;
+  background: #031208;
+  color: #7dff9b;
+  border: 1px solid #7dff9b;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 700;
+  min-height: 36px;
+  filter: none;
+}
+
+.arcade-df .arcade-df__btn:hover:not([aria-disabled='true']) {
+  background: #0a2e17;
+}
+
+.arcade-df .arcade-df__btn:active:not([aria-disabled='true']) {
+  background: #0f3d20;
+  color: #a8ffbf;
+}
+
+.arcade-df .arcade-df__btn:focus-visible,
+.arcade-df .arcade-df__signal:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+}
+
+.arcade-df .arcade-df__btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  color: #6fae80;
+  border-color: #2f5a3b;
+}
+
+.arcade-df .arcade-df__signals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.arcade-df .arcade-df__signal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 12px;
+  background: #031208;
+  border-width: 3px;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  filter: none;
+}
+
+.arcade-df .arcade-df__signal[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.arcade-df .arcade-df__glyph {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.arcade-df .arcade-df__signal--heartbeat {
+  color: #ff6b6b;
+  border-color: #ff6b6b;
+  border-style: solid;
+}
+
+.arcade-df .arcade-df__signal--bell {
+  color: #ffd75e;
+  border-color: #ffd75e;
+  border-style: dashed;
+}
+
+.arcade-df .arcade-df__signal--beep {
+  color: #5ec8ff;
+  border-color: #5ec8ff;
+  border-style: double;
+}
+
+.arcade-df .arcade-df__signal--melody {
+  color: #d58cff;
+  border-color: #d58cff;
+  border-style: dotted;
+}
+
+/* Valid_Cue highlight: inverted fill plus a white outline (listed after the focus ring so it wins). */
+.arcade-df .arcade-df__signal--heartbeat[data-lit='true'] {
+  background: #ff6b6b;
+  color: #031208;
+  outline: 4px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.arcade-df .arcade-df__signal--bell[data-lit='true'] {
+  background: #ffd75e;
+  color: #031208;
+  outline: 4px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.arcade-df .arcade-df__signal--beep[data-lit='true'] {
+  background: #5ec8ff;
+  color: #031208;
+  outline: 4px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.arcade-df .arcade-df__signal--melody[data-lit='true'] {
+  background: #d58cff;
+  color: #031208;
+  outline: 4px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.arcade-df .arcade-df__answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.arcade-df .arcade-df__answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arcade-df .arcade-df__slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #7dff9b;
+  border-radius: 4px;
+  background: #031208;
+  color: #7dff9b;
+  font-size: 18px;
+}
+
+.arcade-df .arcade-df__slot--heartbeat {
+  color: #ff6b6b;
+  border-color: #ff6b6b;
+}
+
+.arcade-df .arcade-df__slot--bell {
+  color: #ffd75e;
+  border-color: #ffd75e;
+}
+
+.arcade-df .arcade-df__slot--beep {
+  color: #5ec8ff;
+  border-color: #5ec8ff;
+}
+
+.arcade-df .arcade-df__slot--melody {
+  color: #d58cff;
+  border-color: #d58cff;
+}
+
+.arcade-df .arcade-df__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.arcade-df .arcade-df__end {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 2px solid #7dff9b;
+  background: #031208;
+}
+
+.arcade-df .arcade-df__end p {
+  margin: 4px 0;
+}
+
+.arcade-df .arcade-df__end-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.arcade-df .arcade-df__end--won {
+  border-color: #33ff66;
+  color: #33ff66;
+}
+
+.arcade-df .arcade-df__end--lost {
+  border-color: #ff6b6b;
+  color: #ff6b6b;
+}
+
+/*
+ * Phase instruction and inactive controls (Dead Frequency, Req 29.18, 29.19).
+ * Contrast on the #031208 panel: instruction #a8ffbf 14:1, inactive note #a8ffbf 14:1. Inactive
+ * labels keep their color (signal colors 6.2:1 or better on the striped #0b2214 stripe, inactive
+ * button label #6fae80 6.6:1), so no label drops below 4.5:1. Inactive is shown by a striped
+ * background and, for plain buttons, a dashed border, never by color alone and never by hiding
+ * the control. A lit Valid_Cue keeps its inverted fill (the stripes are not applied to it).
+ */
+.arcade-df .arcade-df__instruction {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: #a8ffbf;
+}
+
+.arcade-df .arcade-df__inactive-note {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  font-style: italic;
+  color: #a8ffbf;
+}
+
+.arcade-df .arcade-df__btn.arcade-df__inactive {
+  border-style: dashed;
+  background: repeating-linear-gradient(135deg, #031208 0, #031208 6px, #0b2214 6px, #0b2214 12px);
+}
+
+.arcade-df .arcade-df__signal.arcade-df__inactive:not([data-lit='true']) {
+  background: repeating-linear-gradient(135deg, #031208 0, #031208 6px, #0b2214 6px, #0b2214 12px);
+}
+
+/* ---------- Dead Frequency radio (Batch 06, tasks 3.7 and 3.8) ---------- */
+
+/*
+ * Retro radio housing, late-1990s plastic: a dark gray bevelled case, an amber frequency display
+ * and a lit oscilloscope. Original CSS and SVG only. Text colors (on #1c1f1c, #031208 or #000):
+ *   body text #a8ffbf 11:1, amber display #ffb347 on #120a00 11.5:1, warning #ffd75e 13:1,
+ *   critical #ff8a8a on #031208 8.2:1, ghost label #d9b8ff on #031208 10.8:1.
+ * Corruption is drawn only by `.arcade-radio__noise` and `.arcade-radio__manifest`, which sit
+ * behind the housing content (z-index 0 versus 1) and ignore the pointer, so meters, instructions
+ * and controls are never covered. Nothing flashes: the only animation is a slow scope sweep and
+ * the power-down fade, both disabled by reduced motion and the system preference.
+ */
+
+.arcade-radio {
+  position: relative;
+  isolation: isolate;
+}
+
+.arcade-radio .arcade-radio__housing {
+  position: relative;
+  z-index: 1;
+  padding: 10px;
+  border: 3px solid #4a4f4a;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2a2e2a 0%, #1c1f1c 100%);
+  box-shadow:
+    inset 0 2px 0 #5d635d,
+    inset 0 -3px 0 #0d0f0d,
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.arcade-radio .arcade-radio__noise {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: calc(var(--df-corruption, 0) * 0.55);
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 255, 160, 0.06) 0, rgba(120, 255, 160, 0.06) 1px, transparent 1px, transparent 5px),
+    radial-gradient(ellipse at 20% 80%, rgba(110, 40, 150, 0.45), transparent 55%),
+    radial-gradient(ellipse at 85% 15%, rgba(150, 30, 30, 0.35), transparent 50%);
+}
+
+.arcade-radio[data-reduced-distortion='true'] .arcade-radio__noise {
+  opacity: calc(var(--df-corruption, 0) * 0.12);
+  background: radial-gradient(ellipse at 50% 100%, rgba(110, 40, 150, 0.3), transparent 60%);
+}
+
+.arcade-radio .arcade-radio__plate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #0d0f0d;
+}
+
+.arcade-radio .arcade-radio__brand {
+  flex: 1 1 auto;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #c9d1c9;
+}
+
+.arcade-radio .arcade-radio__lamp {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #6b716b;
+  background: #2b2f2b;
+}
+
+.arcade-radio .arcade-radio__lamp[data-on='true'] {
+  background: #ff5e4d;
+  border-color: #ffb3aa;
+}
+
+.arcade-radio .arcade-radio__lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #a8ffbf;
+}
+
+.arcade-radio .arcade-radio__lang select {
+  min-height: 28px;
+  padding: 2px 6px;
+  font: inherit;
+  color: #a8ffbf;
+  background: #031208;
+  border: 1px solid #7dff9b;
+  border-radius: 4px;
+}
+
+.arcade-radio .arcade-radio__lang select:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+}
+
+.arcade-radio .arcade-radio__instruments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 8px 0;
+}
+
+.arcade-radio .arcade-radio__tuner {
+  flex: 0 0 auto;
+  width: 180px;
+}
+
+.arcade-radio .arcade-radio__readouts {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.arcade-radio .arcade-radio__freq {
+  margin: 0 0 6px;
+  padding: 4px 10px;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: #ffb347;
+  background: #120a00;
+  border: 2px inset #3a3a3a;
+  border-radius: 3px;
+}
+
+.arcade-radio .arcade-radio__freq-value {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.arcade-radio .arcade-radio__dial-wrap {
+  text-align: center;
+}
+
+.arcade-radio .arcade-radio__dial {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.arcade-radio .arcade-radio__dial--dragging {
+  cursor: grabbing;
+}
+
+.arcade-radio .arcade-radio__dial--inactive {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.arcade-radio .arcade-radio__dial:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 3px;
+}
+
+.arcade-radio .arcade-radio__dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.arcade-radio .arcade-radio__dial-bezel {
+  fill: #0d0f0d;
+  stroke: #6b716b;
+  stroke-width: 3;
+}
+
+.arcade-radio .arcade-radio__dial-tick {
+  stroke: #a8ffbf;
+  stroke-width: 2;
+}
+
+.arcade-radio .arcade-radio__dial-knob {
+  fill: #3a3f3a;
+  stroke: #8a908a;
+  stroke-width: 3;
+}
+
+.arcade-radio .arcade-radio__dial-cap {
+  fill: #2a2e2a;
+  stroke: #1a1d1a;
+  stroke-width: 2;
+}
+
+.arcade-radio .arcade-radio__dial-pointer {
+  stroke: #ffb347;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.arcade-radio .arcade-radio__dial-pointer-dot {
+  fill: #ffb347;
+}
+
+.arcade-radio .arcade-radio__scope {
+  position: relative;
+  overflow: hidden;
+  height: 80px;
+  margin: 0 0 8px;
+  border: 2px inset #3a3a3a;
+  border-radius: 3px;
+  background: #031208;
+  opacity: calc(0.35 + 0.65 * var(--df-power, 1));
+}
+
+.arcade-radio .arcade-radio__scope svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.arcade-radio .arcade-radio__scope-axis,
+.arcade-radio .arcade-radio__scope-grid {
+  stroke: #1d5a30;
+  stroke-width: 1;
+}
+
+.arcade-radio .arcade-radio__scope-trace {
+  stroke: #5ee27d;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.arcade-radio .arcade-radio__scope[data-unnatural='true'] .arcade-radio__scope-trace {
+  stroke: #b7ffcb;
+}
+
+.arcade-radio .arcade-radio__scope-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: rgba(168, 255, 191, 0.5);
+  animation: arcade-radio-sweep 3.2s linear infinite;
+}
+
+@keyframes arcade-radio-sweep {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(240px);
+  }
+}
+
+.arcade-radio[data-reduced-motion='true'] .arcade-radio__scope-sweep {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-radio .arcade-radio__scope-sweep {
+    display: none;
+  }
+}
+
+/* Meters: the warning style adds a dashed border and a bright fill, not color alone. */
+.arcade-df .arcade-df__meter.arcade-df__meter--warn {
+  border-style: dashed;
+  border-color: #ffd75e;
+}
+
+.arcade-df .arcade-df__meter.arcade-df__meter--warn .arcade-df__meter-fill {
+  background: #ffd75e;
+}
+
+.arcade-df .arcade-df__meter-row .arcade-df__value {
+  min-width: 96px;
+}
+
+.arcade-df .arcade-df__instruction[data-warning='true'] {
+  color: #ffd75e;
+  letter-spacing: 0.04em;
+}
+
+.arcade-radio .arcade-radio__failure {
+  margin: 6px 0;
+  font-style: italic;
+  font-weight: 700;
+  color: #ff8a8a;
+}
+
+/* Ghost button: dashed violet outline, never the inverted fill of a Valid_Cue. */
+.arcade-df .arcade-df__signal[data-ghost='true'] {
+  outline: 3px dashed #c58cff;
+  outline-offset: 3px;
+  background: #1a0f26;
+}
+
+.arcade-radio .arcade-radio__ghost-note {
+  margin: 4px 0;
+  font-style: italic;
+  color: #d9b8ff;
+}
+
+/* Dialogue pause and final transmission. */
+.arcade-radio .arcade-radio__dialogue,
+.arcade-radio .arcade-radio__transmission {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border: 2px solid #7dff9b;
+  border-radius: 4px;
+  background: #031208;
+  color: #a8ffbf;
+}
+
+.arcade-radio .arcade-radio__dialogue-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  color: #ffd75e;
+}
+
+.arcade-radio .arcade-radio__dialogue-text,
+.arcade-radio .arcade-radio__transmission-text {
+  margin: 4px 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.arcade-radio .arcade-radio__transmission--complete {
+  border-color: #33ff66;
+  color: #33ff66;
+}
+
+.arcade-radio .arcade-radio__transmission--complete p {
+  margin: 4px 0;
+}
+
+/* Manifestation: two dim eyes in the corner, behind the controls, static (no flashing). */
+.arcade-radio .arcade-radio__manifest {
+  position: absolute;
+  top: 56px;
+  right: 18px;
+  z-index: 0;
+  display: flex;
+  gap: 14px;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.arcade-radio .arcade-radio__manifest-eye {
+  width: 14px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e9e1c9;
+  box-shadow: 0 0 10px rgba(233, 225, 201, 0.5);
+}
+
+.arcade-radio .arcade-df__play {
+  position: relative;
+}
+
+.arcade-radio .arcade-df__play > * {
+  position: relative;
+  z-index: 1;
+}
+
+.arcade-radio .arcade-df__play > .arcade-radio__manifest {
+  position: absolute;
+  z-index: 0;
+}
+
+/* ---------- DF Lost Signal radio case (tasks 3.18, 3.25) ----------
+ * Everything below is scoped under `.df-radio` and uses no rule outside it, so Snake, Unknown
+ * Opponent and the legacy `.arcade-df` rules are untouched. `.df-radio` is an inline-size
+ * container: every length inside is in `cqw` (1cqw = 1% of the radio width), so the 16:9 case
+ * scales uniformly. Nothing is clipped with `overflow: hidden`: the layout math in `cssVars.ts`
+ * (`computeRadioLayout`) proves that every region fits, and its tests guard it.
+ * Pixel look: one art pixel (`--df-px`, `textures.pixelScale`) is the unit of every bevel and stepped
+ * shadow; wood, metal, plastic and the speaker grille are pixel-art textures generated once
+ * (`pixelTextures.ts`) and drawn with `image-rendering: pixelated`. Decoration (textures) never sits on
+ * a functional area: the CRT canvas, the knob and the buttons keep their own surfaces.
+ * Customizable values: every `--df-*` variable is set by `RadioCase`, `PatternButtons`, `TuningKnob` and
+ * `CrtScreen` from `presentationConfig.ts` (see `cssVars.ts`); the fallbacks below are the defaults.
+ */
+
+.df-radio {
+  container-type: inline-size;
+  width: 100%;
+  margin: 0 auto;
+  color: var(--df-signal, #91e65d);
+  font-family: var(--df-font, 'Courier New', Consolas, 'Lucida Console', monospace);
+  font-weight: 700;
+  letter-spacing: var(--df-letter-spacing, 0.1cqw);
+  text-shadow: var(--df-text-shadow, 0.15625cqw) var(--df-text-shadow, 0.15625cqw) 0 rgba(0, 0, 0, 0.55);
+}
+
+.df-radio *,
+.df-radio *::before,
+.df-radio *::after {
+  box-sizing: border-box;
+}
+
+.df-radio .df-radio__case {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--df-cols, minmax(14.0625cqw, 20fr) minmax(43.75cqw, 52fr) minmax(23.4375cqw, 28fr));
+  grid-template-rows: var(--df-rows, minmax(5cqw, 12fr) minmax(26.5625cqw, 56fr) minmax(9.375cqw, 24fr));
+  grid-template-areas:
+    'head head head'
+    'grille bezel side'
+    'grille row row';
+  gap: var(--df-gap, 1.2cqw);
+  width: 100%;
+  aspect-ratio: var(--df-aspect, 16 / 9);
+  padding: calc(var(--df-pad, 2cqw) * 0.8) var(--df-pad, 2cqw) var(--df-pad, 2cqw);
+  background-color: var(--df-bg, #0c110d);
+  border: var(--df-border, 0.39cqw) solid var(--df-signal, #91e65d);
+  image-rendering: pixelated;
+}
+
+/* Header */
+.df-radio .df-radio__header {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  min-width: 0;
+}
+
+.df-radio .df-radio__antenna {
+  flex: none;
+  width: 4.4cqw;
+  height: 4.4cqw;
+  color: var(--df-signal, #91e65d);
+}
+
+.df-radio .df-radio__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--df-fs-title, 2.5cqw);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--df-signal, #91e65d);
+  text-shadow: var(--df-text-shadow, 0.15625cqw) var(--df-text-shadow, 0.15625cqw) 0 var(--df-signal-dim, #1f3a14);
+  white-space: nowrap;
+}
+
+.df-radio .df-radio__counter {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3cqw;
+  padding: 0.5cqw 1.2cqw;
+  border: 0.25cqw solid var(--df-signal, #91e65d);
+  font-size: var(--df-fs-label, 1.5cqw);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 var(--df-signal-dim, #1f3a14);
+}
+
+/* Wooden body shared by the grille, the bezel area, the side panel and the bottom row: the pixel-art
+ * wood tile with bevelled edges and stepped shadows (offsets are whole art pixels). */
+.df-radio .df-radio__grille,
+.df-radio .df-radio__bezel,
+.df-radio .df-radio__side,
+.df-radio .df-radio__row {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--df-wood, #644632);
+  background-image: var(--df-tex-wood, none);
+  background-size: var(--df-tex-wood-w, 40cqw) var(--df-tex-wood-h, 20cqw);
+  background-repeat: repeat;
+  image-rendering: pixelated;
+  border: var(--df-panel-border, 0.3125cqw) solid var(--df-wood-dark, #382419);
+  box-shadow:
+    inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 var(--df-wood-light, #926841),
+    inset calc(var(--df-px, 0.3125cqw) * 2) calc(var(--df-px, 0.3125cqw) * 2) 0 rgba(0, 0, 0, 0.2),
+    inset calc(var(--df-px, 0.3125cqw) * -1) calc(var(--df-px, 0.3125cqw) * -1) 0 var(--df-wood-dark, #382419),
+    inset calc(var(--df-px, 0.3125cqw) * -2) calc(var(--df-px, 0.3125cqw) * -2) 0 rgba(0, 0, 0, 0.3);
+}
+
+/* Speaker grille: the grille texture (slots with inner shadow and lit edge, bevelled frame, screws,
+ * dust, scratches, irregular wear) over the wood tile. Purely decorative. */
+.df-radio .df-radio__grille {
+  grid-area: grille;
+  background-image: var(--df-tex-grille, none), var(--df-tex-wood, none);
+  background-size: var(--df-tex-grille-w, 18cqw) var(--df-tex-grille-h, 43cqw), var(--df-tex-wood-w, 40cqw) var(--df-tex-wood-h, 20cqw);
+  background-repeat: no-repeat, repeat;
+  background-position: 0 0, 0 0;
+  box-shadow: none;
+}
+
+/* Screen bezel: a thick brass frame (metal tile) around the CRT. */
+.df-radio .df-radio__bezel {
+  grid-area: bezel;
+  padding: calc(var(--df-px, 0.3125cqw) * 4);
+  background-color: var(--df-metal, #9a9175);
+  background-image: var(--df-tex-metal, none);
+  background-size: var(--df-tex-metal-w, 10cqw) var(--df-tex-metal-h, 10cqw);
+  box-shadow:
+    inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 rgba(255, 255, 255, 0.3),
+    inset calc(var(--df-px, 0.3125cqw) * -1) calc(var(--df-px, 0.3125cqw) * -1) 0 rgba(0, 0, 0, 0.55),
+    inset calc(var(--df-px, 0.3125cqw) * -2) calc(var(--df-px, 0.3125cqw) * -2) 0 rgba(0, 0, 0, 0.25);
+}
+
+/* The CRT glass: its own dark surface (no texture), a thick dark frame and inner depth. */
+.df-radio .df-radio__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--df-bg, #0c110d);
+  border: calc(var(--df-px, 0.3125cqw) * 2) solid #050805;
+  border-radius: var(--df-crt-radius, 0);
+  box-shadow:
+    0 0 0 var(--df-px, 0.3125cqw) rgba(0, 0, 0, 0.7),
+    inset 0 0 calc(var(--df-px, 0.3125cqw) * 6) rgba(0, 0, 0, 0.75);
+  image-rendering: pixelated;
+}
+
+/* Right panel: frequency plate, knob, label */
+.df-radio .df-radio__side {
+  grid-area: side;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--df-side-pad, 1.2cqw);
+}
+
+.df-radio .df-radio__tuner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--df-side-gap, 1cqw);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Amber frequency plate over the knob. */
+.df-radio .df-radio__plate {
+  flex: none;
+  width: 100%;
+  padding: var(--df-plate-pad, 0.7cqw);
+  background: #3a2406;
+  border: var(--df-plate-border, 0.3125cqw) solid #1d1203;
+  box-shadow:
+    inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 #8a5a14,
+    inset calc(var(--df-px, 0.3125cqw) * -1) calc(var(--df-px, 0.3125cqw) * -1) 0 #1d1203;
+  color: #f0a93a;
+  font-size: var(--df-fs-readout, 2.3cqw);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: var(--df-text-shadow, 0.15625cqw) var(--df-text-shadow, 0.15625cqw) 0 #1d1203;
+}
+
+.df-radio .df-radio__plate-unit {
+  font-size: var(--df-fs-small, 1.4cqw);
+}
+
+.df-radio .df-radio__knob {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  max-height: var(--df-knob-max, none);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  border-radius: 50%;
+}
+
+.df-radio .df-radio__knob:active {
+  cursor: grabbing;
+}
+
+.df-radio .df-radio__knob svg {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  max-width: var(--df-knob-max, none);
+  max-height: var(--df-knob-max, none);
+}
+
+.df-radio .df-radio__knob:focus-visible,
+.df-radio .df-radio__pad:focus-visible,
+.df-radio .df-radio__key:focus-visible {
+  outline: 0.35cqw solid #ffd75e;
+  outline-offset: 0.2cqw;
+}
+
+.df-radio .df-radio__tuner[data-disabled='true'] .df-radio__knob {
+  cursor: default;
+  filter: saturate(0.4) brightness(0.8);
+}
+
+.df-radio .df-radio__knob-label {
+  font-size: var(--df-fs-label, 1.5cqw);
+  line-height: 1;
+  flex: none;
+  color: #e8d9b0;
+}
+
+/* Bottom row: spans the center and right columns (grid area `row`), so it never reaches under the
+ * knob panel. Four square pads, the LED and the three keys sit on one line with fixed sizes taken from
+ * `layout.bottomRow`; `computeRadioLayout` proves they fit. */
+.df-radio .df-radio__row {
+  grid-area: row;
+  display: flex;
+  align-items: center;
+  padding: var(--df-row-pad-y, 0.78cqw) var(--df-row-pad-x, 1.25cqw);
+}
+
+.df-radio .df-radio__buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--df-row-gap, 1.25cqw);
+  width: 100%;
+  min-width: 0;
+}
+
+.df-radio .df-radio__pads {
+  display: flex;
+  flex: none;
+  gap: var(--df-pad-gap, 0.9375cqw);
+}
+
+/* Aged beige plastic pad: plastic tile, dark edge, stepped highlight (top left) and shadow (bottom right). */
+.df-radio .df-radio__pad {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--df-pad-size, 6.875cqw);
+  height: var(--df-pad-size, 6.875cqw);
+  padding: 0;
+  cursor: pointer;
+  color: var(--df-btn-icon, #292219);
+  background-color: var(--df-btn-bg, #b89a62);
+  background-image: var(--df-tex-plastic, none);
+  background-size: var(--df-tex-plastic-w, 10cqw) var(--df-tex-plastic-h, 10cqw);
+  image-rendering: pixelated;
+  border: var(--df-px, 0.3125cqw) solid var(--df-btn-border, #695032);
+  box-shadow:
+    inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 var(--df-btn-highlight, #d9c18d),
+    inset calc(var(--df-px, 0.3125cqw) * 2) calc(var(--df-px, 0.3125cqw) * 2) 0 rgba(255, 255, 255, 0.14),
+    inset calc(var(--df-px, 0.3125cqw) * -1) calc(var(--df-px, 0.3125cqw) * -1) 0 var(--df-btn-shadow, #443322),
+    inset calc(var(--df-px, 0.3125cqw) * -2) calc(var(--df-px, 0.3125cqw) * -2) 0 rgba(0, 0, 0, 0.2),
+    calc(var(--df-px, 0.3125cqw) * 2) calc(var(--df-px, 0.3125cqw) * 2) 0 var(--df-bg, #0c110d);
+  font: inherit;
+  text-shadow: none;
+}
+
+.df-radio .df-radio__icon {
+  display: block;
+  width: var(--df-icon-size, 62%);
+  height: var(--df-icon-size, 62%);
+}
+
+/* Pressed: shifted by `buttons.pressShift` art pixels, with the drop shadow gone and the relief sunk. */
+.df-radio .df-radio__pad[data-state='pressed'] {
+  transform: translate(var(--df-press-shift, 0.3125cqw), var(--df-press-shift, 0.3125cqw));
+  box-shadow:
+    inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 var(--df-btn-shadow, #443322),
+    inset calc(var(--df-px, 0.3125cqw) * 2) calc(var(--df-px, 0.3125cqw) * 2) 0 rgba(0, 0, 0, 0.2);
+}
+
+/* Disabled: dimmed, never hidden; the icon keeps its shape and its colors. */
+.df-radio .df-radio__pad[data-state='disabled'] {
+  cursor: not-allowed;
+  filter: brightness(var(--df-btn-disabled-brightness, 0.6));
+}
+
+/* Lit: phosphor green background with a dark icon (a shape-independent contrast change, not a flash). */
+.df-radio .df-radio__pad[data-state='lit'] {
+  color: var(--df-btn-lit-icon, #24391b);
+  background-color: var(--df-btn-lit-bg, #9cdb58);
+  background-image: none;
+  border-color: var(--df-btn-lit-border, #d4ff9c);
+  box-shadow:
+    inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 rgba(255, 255, 255, 0.35),
+    inset calc(var(--df-px, 0.3125cqw) * -1) calc(var(--df-px, 0.3125cqw) * -1) 0 rgba(0, 0, 0, 0.3),
+    0 0 calc(var(--df-px, 0.3125cqw) * 3) var(--df-signal, #91e65d);
+}
+
+/* Status LED: a red lamp in a dark socket. */
+.df-radio .df-radio__led {
+  flex: none;
+  width: var(--df-led-size, 2.1875cqw);
+  height: var(--df-led-size, 2.1875cqw);
+  border-radius: 50%;
+  background: #3a1210;
+  border: var(--df-px, 0.3125cqw) solid #1a0807;
+}
+
+.df-radio .df-radio__led[data-led='connected'] {
+  background: var(--df-signal, #91e65d);
+  box-shadow: 0 0 1cqw var(--df-signal, #91e65d);
+}
+
+.df-radio .df-radio__led[data-led='danger'] {
+  background: var(--df-led, #e0583a);
+  box-shadow: 0 0 1cqw var(--df-led, #e0583a);
+}
+
+.df-radio .df-radio__keys {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--df-key-gap, 0.9375cqw);
+}
+
+/* Dark green keys with a pixel bevel; widths come from `layout.bottomRow.keyWidths`, so the full
+ * label (BORRAR, REPETIR, TRANSMITIR) always fits. */
+.df-radio .df-radio__key {
+  flex: none;
+  width: var(--df-key-w-repeat, 10.625cqw);
+  height: var(--df-key-h, 4.6875cqw);
+  padding: 0 var(--df-key-pad-x, 1.09375cqw);
+  cursor: pointer;
+  color: var(--df-signal, #91e65d);
+  background: var(--df-bg, #0c110d);
+  border: var(--df-key-border, 0.234375cqw) solid var(--df-signal-dim, #1f3a14);
+  box-shadow:
+    inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 rgba(145, 230, 93, 0.14),
+    var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 rgba(0, 0, 0, 0.6);
+  font: inherit;
+  font-size: var(--df-fs-small, 1.4cqw);
+  text-shadow: var(--df-text-shadow, 0.15625cqw) var(--df-text-shadow, 0.15625cqw) 0 var(--df-signal-dim, #1f3a14);
+  white-space: nowrap;
+}
+
+.df-radio .df-radio__key--clear {
+  width: var(--df-key-w-clear, 8.75cqw);
+}
+
+.df-radio .df-radio__key--repeat {
+  width: var(--df-key-w-repeat, 10.625cqw);
+}
+
+.df-radio .df-radio__key--transmit {
+  width: var(--df-key-w-transmit, 13.28125cqw);
+  color: var(--df-text, #d8e6c8);
+  border-color: var(--df-signal, #91e65d);
+  background: var(--df-signal-dim, #1f3a14);
+  box-shadow:
+    inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 rgba(255, 255, 255, 0.18),
+    var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 rgba(0, 0, 0, 0.6),
+    0 0 calc(var(--df-px, 0.3125cqw) * 3) var(--df-signal, #91e65d);
+}
+
+.df-radio .df-radio__key:active:not([aria-disabled='true']) {
+  transform: translate(var(--df-px, 0.3125cqw), var(--df-px, 0.3125cqw));
+  box-shadow: inset var(--df-px, 0.3125cqw) var(--df-px, 0.3125cqw) 0 rgba(0, 0, 0, 0.5);
+}
+
+.df-radio .df-radio__key[aria-disabled='true'] {
+  cursor: not-allowed;
+  filter: brightness(var(--df-btn-disabled-brightness, 0.6));
+  border-style: dotted;
+}
+
+/* Corner screws: brass heads (metal tile) with a hard shadow. */
+.df-radio .df-radio__screw {
+  position: absolute;
+  width: calc(var(--df-px, 0.3125cqw) * 3);
+  height: calc(var(--df-px, 0.3125cqw) * 3);
+  background-color: var(--df-metal, #9a9175);
+  background-image: var(--df-tex-metal, none);
+  background-size: var(--df-tex-metal-w, 10cqw) var(--df-tex-metal-h, 10cqw);
+  image-rendering: pixelated;
+  border: var(--df-px, 0.3125cqw) solid var(--df-wood-dark, #382419);
+  box-shadow: calc(var(--df-px, 0.3125cqw) * 0.5) calc(var(--df-px, 0.3125cqw) * 0.5) 0 rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.df-radio .df-radio__screw--tl {
+  left: calc(var(--df-px, 0.3125cqw) * 0.5);
+  top: calc(var(--df-px, 0.3125cqw) * 0.5);
+}
+
+.df-radio .df-radio__screw--tr {
+  right: calc(var(--df-px, 0.3125cqw) * 0.5);
+  top: calc(var(--df-px, 0.3125cqw) * 0.5);
+}
+
+.df-radio .df-radio__screw--bl {
+  left: calc(var(--df-px, 0.3125cqw) * 0.5);
+  bottom: calc(var(--df-px, 0.3125cqw) * 0.5);
+}
+
+.df-radio .df-radio__screw--br {
+  right: calc(var(--df-px, 0.3125cqw) * 0.5);
+  bottom: calc(var(--df-px, 0.3125cqw) * 0.5);
+}
+
+/* Optional subtitle overlay: absolute, so it never shifts the layout. Hidden by default (not rendered). */
+.df-radio .df-radio__subtitle {
+  position: absolute;
+  left: 22%;
+  right: 28%;
+  bottom: 29%;
+  z-index: 3;
+  margin: 0;
+  padding: 0.5cqw 1cqw;
+  background: rgba(8, 12, 8, 0.92);
+  border: 0.25cqw solid var(--df-signal, #91e65d);
+  color: #e8ffd8;
+  font-size: 1.7cqw;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Corruption (per round, via --df-interference / --df-distortion / --df-glitch / --df-jitter). */
+.df-radio .df-radio__case::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: calc(var(--df-interference, 0) * 0.25);
+  background: repeating-linear-gradient(to bottom, rgba(145, 230, 93, 0.4) 0, rgba(145, 230, 93, 0.4) 0.2cqw, transparent 0.2cqw, transparent 0.6cqw);
+}
+
+.df-radio[data-reduced-distortion='true'] .df-radio__case::after {
+  display: none;
+}
+
+.df-radio .df-radio__bezel {
+  filter: hue-rotate(calc(var(--df-distortion, 0) * -20deg)) saturate(calc(1 - var(--df-distortion, 0) * 0.2));
+}
+
+/* The radio has no CSS animation. Pressed pads and keys jump by whole art pixels without a transition,
+ * also when reduced motion is requested. */
+.df-radio[data-reduced-motion='true'] .df-radio__pad,
+.df-radio[data-reduced-motion='true'] .df-radio__key {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-radio .df-radio__pad,
+  .df-radio .df-radio__key {
+    transition: none;
+  }
+}

@@ -1114,6 +1114,12 @@ figure.member-card__polaroid--empty .member-card__caption { color: #8a7050; }
 .cabinet-menu .cm-spark--1 { opacity: 1; }
 .cabinet-menu .cm-wave { fill: none; stroke: var(--cm-primary); stroke-width: 2; stroke-linejoin: round; }
 .cabinet-menu .cm-wave-glow { fill: none; stroke: var(--cm-primary); stroke-width: 6; opacity: .25; }
+.cabinet-menu .cm-knob-ring { fill: var(--cm-bg); stroke: var(--cm-dim); stroke-width: 2; stroke-dasharray: 2 3; }
+.cabinet-menu .cm-knob-cap { fill: var(--cm-bg); stroke: var(--cm-accent); stroke-width: 1.5; }
+.cabinet-menu .cm-knob-pointer { stroke: var(--cm-accent); stroke-width: 2; stroke-linecap: round; }
+.cabinet-menu .cm-knob-turn { transform-box: fill-box; transform-origin: center; transform: rotate(-35deg); }
+.cabinet-menu .cabinet-menu__preview--animated .cm-knob-turn { animation: cm-knob-sweep 3.2s ease-in-out infinite alternate; }
+@keyframes cm-knob-sweep { from { transform: rotate(-35deg); } to { transform: rotate(55deg); } }
 .cabinet-menu .cm-amp { transform-box: view-box; transform-origin: 80px 45px; }
 .cabinet-menu .cm-snake { transform: translateX(48px); }
 .cabinet-menu .cm-apple { transform-box: fill-box; transform-origin: center; }

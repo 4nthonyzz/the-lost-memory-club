@@ -1,0 +1,153 @@
+/*
+ * Host styles for the integrated DEAD FREQUENCY V3. Every rule is scoped under `.lmc-df-host`, the root element
+ * of `DeadFrequencyArcade`, or under the dialog that contains it, so nothing leaks to the rest of the application.
+ * The radio artwork lives in ../games/deadFrequency/deadFrequencyRadio.css (scoped under `.df-radio`,
+ * `.arcade-df` and `.arcade-radio`).
+ *
+ * Dialog sizing follows the Snake and LAST EXIT integrations: while the game is inside (`:has(.lmc-df-host)`) the
+ * dialog grows to almost the whole viewport and becomes a column. The game takes all the height left by a one-line
+ * footer. The radio case is 16:9 and sized from its width (every inner length is in `cqw`), so its width is capped
+ * by the free height of the view (`cqh`): the whole radio stays visible and nothing scrolls on desktop. Without
+ * container query support the radio simply takes the full width and the dialog scrolls, as in the original.
+ *
+ * Contrast (WCAG): #ffd75e on #000000 = 15.1:1 (captions).
+ */
+
+.modal-dialog:has(.lmc-df-host) {
+  width: min(1280px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
+  height: calc(100vh - 40px);
+  height: calc(100dvh - 40px);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.arcade-cabinets.arcade-cabinets--dead-frequency {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+}
+
+.arcade-cabinets.arcade-cabinets--dead-frequency > .arcade-cabinets__dead-frequency-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.arcade-cabinets.arcade-cabinets--dead-frequency > .arcade-cabinets__dead-frequency-footer > .fineprint {
+  margin: 0;
+}
+
+.arcade-cabinets.arcade-cabinets--dead-frequency > .lmc-df-host {
+  flex: 1 1 0;
+}
+
+.lmc-df-host {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #050805;
+}
+
+/* The view takes the free height and is the size container the radio measures. */
+.lmc-df-host > .df-view {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 4px 4px;
+  overflow: hidden;
+  container-type: size;
+}
+
+.lmc-df-host > .df-view > .df-view__bar {
+  flex: 0 0 auto;
+  align-self: stretch;
+  padding: 2px 6px;
+}
+
+.lmc-df-host > .df-view > .df-view__paused {
+  flex: 0 0 auto;
+  margin: 0 0 2px;
+}
+
+/*
+ * The 16:9 case: as wide as possible while its height (width * 9 / 16) fits the view height minus the
+ * one-line bar (about 2.2rem). The original proportions and artwork are unchanged; only the scale follows.
+ */
+.lmc-df-host > .df-view > .df-radio {
+  flex: 0 0 auto;
+  width: min(100%, calc((100cqh - 2.2rem) * 16 / 9));
+  margin: 0 auto;
+}
+
+/* The fallback ready screen (only if the automatic start was refused) stays compact and centred. */
+.lmc-df-host > .df-view > .arcade-df__ready {
+  margin: auto;
+  max-width: 44rem;
+}
+
+/* Sound captions: one compact line below the radio, never over the screen, knob or buttons. */
+.lmc-df-host .lmc-df-captions {
+  flex: 0 0 auto;
+  min-height: 1.3em;
+  margin: 0;
+  padding: 0 8px;
+  box-sizing: border-box;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lmc-df-host .lmc-df-captions .lmc-df-captions__line {
+  display: inline;
+  margin: 0 6px;
+  color: #ffd75e;
+  font: 0.9rem/1.3 monospace;
+}
+
+/* Narrative subtitles inside the radio: larger and easier to read in the integrated cabinet. */
+.lmc-df-host .df-radio .df-radio__subtitle {
+  font-size: max(15px, 1.7cqw);
+  line-height: 1.35;
+}
+
+/* Visually hidden live region for screen readers. */
+.lmc-df-host .lmc-df-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Narrow screens: the bar wraps, the help line is hidden (the cabinet menu already explained the controls). */
+@media (max-width: 720px) {
+  .lmc-df-host .df-view .df-view__bar .df-view__help {
+    display: none;
+  }
+}

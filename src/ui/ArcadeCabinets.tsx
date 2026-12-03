@@ -2,23 +2,9 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import './ui.css';
 import { DEAD_FREQUENCY_GAME_ID, SHADOW_FIGHT_GAME_ID, SNAKE_GAME_ID } from '../core/contracts';
 import { ACT_LINKS } from '../core/progression';
-import { SnakeArcade, UnknownOpponentArcade } from '../arcade';
+import { DeadFrequencyArcade, SnakeArcade, UnknownOpponentArcade } from '../arcade';
 import { ACTS } from '../memories/fragments/memoryCatalog';
 import { DEMO_ARCADE_SCORE } from '../memories/session';
-import {
-  createDeadFrequency,
-  DIAL_MAX,
-  DIAL_MIN,
-  DIAL_TARGET,
-  DIAL_TOLERANCE,
-  deadFrequencyFailed,
-  deadFrequencyScore,
-  LOCK_MS,
-  setHolding,
-  tick,
-  tune,
-  type DeadFrequencyState,
-} from '../memories/minigames/deadFrequency';
 import { createActionAudio } from '../memories/audio/actionAudio';
 import type { CabinetRescueState } from '../core/cabinetStatus';
 import { getFlowStrings, type ArcadeKind, cabinetLabel, cabinetStatusLabel } from './flowStrings';
@@ -70,95 +56,12 @@ const CABINETS = ACT_LINKS.map((link) => ({
   name: ACTS.find((entry) => entry.gameId === link.gameId)?.gameName ?? link.gameId,
 }));
 
-const DEAD_TICK_MS = 50;
-
-interface GameProps {
-  language: Language;
-  onWin: (score: number) => void;
-  onLose: () => void;
-}
-
 /*
- * SNAKE.EXE and LAST EXIT (UNKNOWN OPPONENT) are the custom games in `src/arcade` (rendered through `SnakeArcade`
- * and `UnknownOpponentArcade` below). The original basic engines stay in `src/memories/minigames/snake.ts` and
- * `src/memories/minigames/shadowFight.ts` as legacy implementations and are no longer shown.
+ * SNAKE.EXE, LAST EXIT (UNKNOWN OPPONENT) and DEAD FREQUENCY V3 are the custom games in `src/arcade` (rendered
+ * through `SnakeArcade`, `UnknownOpponentArcade` and `DeadFrequencyArcade` below). The original basic engines stay in
+ * `src/memories/minigames/snake.ts`, `shadowFight.ts` and `deadFrequency.ts` as legacy implementations and are no
+ * longer shown.
  */
-
-/** DEAD FREQUENCY: tune the dial into the band and hold the lock until it catches. */
-function DeadGame({ language, onWin, onLose }: GameProps) {
-  const strings = getFlowStrings(language).arcade;
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const reported = useRef(false);
-  const reportedLoss = useRef(false);
-  const [game, setGame] = useState<DeadFrequencyState>(createDeadFrequency);
-
-  useEffect(() => {
-    rootRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (game.status !== 'running') return undefined;
-    const id = window.setInterval(() => setGame((current) => tick(current, DEAD_TICK_MS)), DEAD_TICK_MS);
-    return () => window.clearInterval(id);
-  }, [game.status]);
-
-  useEffect(() => {
-    if (game.status === 'won' && !reported.current) {
-      reported.current = true;
-      onWin(deadFrequencyScore(game));
-    }
-  }, [game, onWin]);
-
-  useEffect(() => {
-    if (deadFrequencyFailed(game) && !reportedLoss.current) {
-      reportedLoss.current = true;
-      onLose();
-    }
-  }, [game, onLose]);
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
-      event.preventDefault();
-      setGame((current) => tune(current, -1));
-    } else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
-      event.preventDefault();
-      setGame((current) => tune(current, 1));
-    } else if (event.key === ' ') {
-      event.preventDefault();
-      if (!event.repeat) setGame((current) => setHolding(current, true));
-    }
-  }
-
-  function onKeyUp(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== ' ') return;
-    event.preventDefault();
-    setGame((current) => setHolding(current, false));
-  }
-
-  const range = DIAL_MAX - DIAL_MIN;
-  const needle = ((game.dial - DIAL_MIN) / range) * 100;
-  const bandLeft = ((DIAL_TARGET - DIAL_TOLERANCE - DIAL_MIN) / range) * 100;
-  const bandWidth = ((2 * DIAL_TOLERANCE) / range) * 100;
-  const percent = Math.round((game.lockedMs / LOCK_MS) * 100);
-
-  return (
-    <div
-      ref={rootRef}
-      tabIndex={-1}
-      className="arcade-game"
-      onKeyDown={onKeyDown}
-      onKeyUp={onKeyUp}
-      onBlur={() => setGame((current) => setHolding(current, false))}
-    >
-      <div className="dead-dial" role="progressbar" aria-label={strings.dial} aria-valuemin={DIAL_MIN} aria-valuemax={DIAL_MAX} aria-valuenow={game.dial}>
-        <span className="dead-dial__band" style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }} />
-        <span className="dead-dial__needle" style={{ left: `${needle}%` }} />
-      </div>
-      <p className="arcade-game__score">{strings.lockProgress(game.status === 'won' ? 100 : percent)}</p>
-      {game.status === 'won' && <p role="status">{strings.won}</p>}
-    </div>
-  );
-}
 
 /**
  * The three cabinets. A cabinet opens once its clue is found. The player plays its mini game here,
@@ -299,6 +202,30 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
         </section>
       );
     }
+    if (kind === 'dead') {
+      // DEAD FREQUENCY V3 (game id `dead-frequency-001`). Like the other custom games it fills the dialog: its radio
+      // names the game and the cabinet menu already showed the objective, so one compact footer keeps Esc and Back.
+      // The legacy dial engine stays in `src/memories/minigames/deadFrequency.ts` and is no longer shown.
+      return (
+        <section ref={rootRef} tabIndex={-1} role="region" className={`arcade-cabinets arcade-cabinets--playing arcade-cabinets--dead-frequency${coinPulse ? ' arcade-cabinets--coin-pulse' : ''}`} aria-label={name} lang={language} onKeyDown={onKeyDown}>
+          <DeadFrequencyArcade
+            key={selected}
+            language={language}
+            reducedDistortion={reducedDistortion}
+            muted={muted}
+            onWin={report}
+            onLose={() => handleLose(selected)}
+            exitGuardRef={snakeExitGuardRef}
+          />
+          <div className="arcade-cabinets__dead-frequency-footer">
+            <p className="fineprint">{strings.escape}</p>
+            <button type="button" className="secondary" onClick={back}>
+              {strings.back}
+            </button>
+          </div>
+        </section>
+      );
+    }
     if (kind === 'shadow') {
       // LAST EXIT is the custom UNKNOWN OPPONENT (game id `shadow-fight-001`). Like SNAKE.EXE it fills the dialog:
       // its own marquee names the game and the cabinet menu already showed the objective, so one compact footer
@@ -327,7 +254,6 @@ export function ArcadeCabinets({ language, unlocked, completed, statuses, arcade
       <section ref={rootRef} tabIndex={-1} role="region" className={`arcade-cabinets arcade-cabinets--playing${coinPulse ? ' arcade-cabinets--coin-pulse' : ''}`} aria-label={name} lang={language} onKeyDown={onKeyDown}>
         <p className="eyebrow" translate="no">{name}</p>
         <p className="fineprint">{kind ? strings.help[kind] : ''}</p>
-        {kind === 'dead' && <DeadGame key={selected} language={language} onWin={report} onLose={() => handleLose(selected)} />}
         <p className="fineprint">{strings.escape}</p>
         <button type="button" className="secondary" onClick={back}>
           {strings.back}

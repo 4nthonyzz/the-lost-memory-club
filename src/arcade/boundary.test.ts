@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
  * - It reaches no peer module (`ui`, `memories`, `world`, `core`, `App`): progression, tokens, inventory and
  *   persistence stay in the application. The application integrates it through `src/ui/ArcadeCabinets.tsx`.
  * - It is procedural only: no file request, no HTML audio element, no speech synthesis, no sample path, no
- *   storage, and no multimedia asset reference.
+ *   storage, and no multimedia asset reference. Single exception (Block 08): the DEAD FREQUENCY sample player may
+ *   load the optional local recordings listed in its explicit manifest (see `DF_SAMPLE_PLAYER` below).
  *
  * Sources are read as raw text through Vite's `import.meta.glob` (the project has no Node typings), like the
  * boundary test of `src/world`. `src/arcade/ArcadePanel.tsx` (the team's old placeholder) is outside this check
@@ -111,25 +112,54 @@ describe('src/arcade (integrated games) import boundary', () => {
   });
 });
 
+/**
+ * Block 08 (DEAD FREQUENCY V3, hybrid audio): the only exception to "procedural only". Optional recordings may be
+ * loaded by exactly one module, the DF sample player, from exactly one explicit local manifest. Every other file
+ * stays procedural. Speech synthesis, HTML audio elements, storage and other sample modules remain forbidden
+ * everywhere, including in these two files.
+ */
+const DF_SAMPLE_PLAYER = 'games/deadFrequency/dfSamples.ts';
+const DF_AUDIO_MANIFEST = 'games/deadFrequency/audioManifest.ts';
+
 describe('src/arcade (integrated games) is procedural only', () => {
-  const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
-    ['the local audio folder', /arcade-audio-local/],
-    ['a file request (fetch)', /\bfetch\s*\(/],
-    ['XMLHttpRequest', /XMLHttpRequest/],
-    ['an HTML audio element', /new\s+Audio\s*\(|HTMLAudioElement|createElement\(\s*['"]audio['"]/],
-    ['speech synthesis', /speechSynthesis|SpeechSynthesisUtterance/],
-    ['decoding a sample', /decodeAudioData/],
-    ['storage', /localStorage|sessionStorage|indexedDB/],
-    ['a multimedia file reference', /\.(wav|mp3|ogg|flac|m4a|glb|gltf|png|jpe?g|gif|webp|mp4|webm)\b/i],
-    ['a sample or voice recording module', /voicePlayer|dfSamples|uoSamples/],
+  // [label, pattern, files allowed to match]
+  const FORBIDDEN: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
+    ['the local audio folder', /arcade-audio-local/, [DF_AUDIO_MANIFEST]],
+    ['a file request (fetch)', /\bfetch\s*\(/, []],
+    ['XMLHttpRequest', /XMLHttpRequest/, []],
+    ['an HTML audio element', /new\s+Audio\s*\(|HTMLAudioElement|createElement\(\s*['"]audio['"]/, []],
+    ['speech synthesis', /speechSynthesis|SpeechSynthesisUtterance/, []],
+    ['decoding a sample', /decodeAudioData/, [DF_SAMPLE_PLAYER]],
+    ['storage', /localStorage|sessionStorage|indexedDB/, []],
+    // A file name (a word character right before the extension), so a spread such as `...png.subarray` is not one.
+    ['a multimedia file reference', /[\w-]\.(wav|mp3|ogg|flac|m4a|glb|gltf|png|jpe?g|gif|webp|mp4|webm)\b/i, [DF_AUDIO_MANIFEST]],
+    ['a speech-synthesis voice player or another game sample module', /voicePlayer|uoSamples/, []],
   ];
 
-  for (const [label, pattern] of FORBIDDEN) {
-    it(`contains no reference to ${label}`, () => {
-      const hits = SOURCES.filter((source) => pattern.test(source.text)).map((source) => source.file);
+  for (const [label, pattern, allowed] of FORBIDDEN) {
+    it(`contains no reference to ${label}${allowed.length > 0 ? ` outside ${allowed.join(' and ')}` : ''}`, () => {
+      const hits = SOURCES.filter((source) => pattern.test(source.text) && !allowed.includes(source.file)).map(
+        (source) => source.file,
+      );
       expect(hits).toEqual([]);
     });
   }
+
+  it('only Dead Frequency files use its sample player, and no other game loads recordings', () => {
+    const users = SOURCES.filter((source) => /dfSamples/.test(source.text)).map((source) => source.file);
+    expect(users.length).toBeGreaterThan(0);
+    for (const file of users) expect(file.startsWith('games/deadFrequency/')).toBe(true);
+    const snakeOrUo = SOURCES.filter((source) => /^games\/(snake|unknownOpponent)\//.test(source.file) || /^adapters\/(Snake|snake|UnknownOpponent|unknownOpponent)/.test(source.file));
+    expect(snakeOrUo.filter((source) => /dfSamples|audioManifest|decodeAudioData|arcade-audio-local/.test(source.text))).toEqual([]);
+  });
+
+  it('the Dead Frequency audio files make no external request: no absolute URL, no protocol-relative path', () => {
+    for (const file of [DF_SAMPLE_PLAYER, DF_AUDIO_MANIFEST]) {
+      const source = SOURCES.find((entry) => entry.file === file);
+      expect(source, file).toBeDefined();
+      expect(source!.text).not.toMatch(/['"`]\s*(https?:)?\/\//i);
+    }
+  });
 
   it('does not copy the original shell, integration layer, harness or global settings store', () => {
     const names = SOURCES.map((source) => source.file);
@@ -145,8 +175,10 @@ describe('src/arcade (integrated games) is procedural only', () => {
     ]) {
       expect(names).not.toContain(legacy);
     }
-    // LAST EXIT (UNKNOWN OPPONENT) is integrated (Block 07); Dead Frequency is not integrated yet.
-    expect(names.some((name) => name.startsWith('games/deadFrequency'))).toBe(false);
+    // LAST EXIT (UNKNOWN OPPONENT) is integrated (Block 07); DEAD FREQUENCY V3 is integrated (Block 08).
+    expect(names).toContain('games/deadFrequency/engine.ts');
+    expect(names).toContain('adapters/DeadFrequencyArcade.tsx');
+    expect(names).not.toContain('shared/audio/voicePlayer.ts');
     expect(names).toContain('games/unknownOpponent/engine.ts');
     expect(names).toContain('adapters/UnknownOpponentArcade.tsx');
     expect(names).not.toContain('games/unknownOpponent/uoSamples.ts');

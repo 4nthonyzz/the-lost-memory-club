@@ -1,0 +1,101 @@
+/*
+ * DEAD FREQUENCY view extras (task 3.19). The radio case itself is styled in shared/arcade.css
+ * (`.df-radio`, task 3.18; its colors and sizes come from `--df-*` variables set from
+ * `presentationConfig.ts`, see `cssVars.ts`). Since task 3.25 that case is a pixel-art radio: textures,
+ * a 16:9 grid whose bottom row spans the center and right columns, and no `overflow: hidden`. The text
+ * color here uses `--df-text` (palette.text), set on the view root. The radio case, not this file,
+ * owns every `--df-*` layout variable. This file only adds the language and subtitles bar, the paused note and
+ * the victory and defeat overlay. Every rule works without motion: the fade is skipped when the
+ * view carries data-reduced-motion="true" or the user prefers reduced motion.
+ */
+
+.df-view {
+  position: relative;
+}
+
+.df-view .df-view__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+  padding: 0.25rem 0.5rem;
+  color: var(--df-text, #d8e6c8);
+  font-family: 'Courier New', Consolas, 'Lucida Console', monospace;
+  font-size: 0.85rem;
+}
+
+/* Integrated cabinet: one compact line of control help next to the subtitles toggle. */
+.df-view .df-view__bar .df-view__help {
+  flex: 1 1 18rem;
+  margin: 0;
+  opacity: 0.85;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  text-align: right;
+}
+
+.df-view .df-view__bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.df-view .df-view__paused {
+  margin: 0.25rem 0.5rem;
+  color: #ffd75e;
+  font-family: 'Courier New', Consolas, 'Lucida Console', monospace;
+}
+
+/* The case dims while the line goes dead (disconnect, final tone). */
+.df-view[data-finale-step='disconnect'] .df-radio,
+.df-view[data-finale-step='final-tone'] .df-radio,
+.df-view[data-finale-step='completion'] .df-radio,
+.df-view[data-finale-step='defeat'] .df-radio {
+  opacity: 0.35;
+  transition: opacity 0.6s linear;
+}
+
+.df-view[data-reduced-motion='true'] .df-radio {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-view .df-radio {
+    transition: none;
+  }
+}
+
+.df-view .df-view__finale {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 1rem;
+  text-align: center;
+  background: rgba(8, 12, 8, 0.88);
+  color: var(--df-text, #d8e6c8);
+  font-family: 'Courier New', Consolas, 'Lucida Console', monospace;
+}
+
+.df-view .df-view__finale-title {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 0.08em;
+}
+
+.df-view .df-view__finale-clue {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 1rem;
+}
+
+.df-view .df-view__finale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}

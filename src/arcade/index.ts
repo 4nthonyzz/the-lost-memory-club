@@ -2,7 +2,7 @@
  * Public entry of `src/arcade/`. The application shell (through `src/ui/ArcadeCabinets.tsx`) imports the
  * custom minigames from here, so no other module reaches into the arcade internals.
  *
- * SNAKE.EXE and LAST EXIT (UNKNOWN OPPONENT) are integrated. Components here take plain props (language, mute, reduced
+ * SNAKE.EXE, LAST EXIT (UNKNOWN OPPONENT) and DEAD FREQUENCY V3 are integrated. Components here take plain props (language, mute, reduced
  * distortion, two result callbacks). They import nothing from `src/ui`, `src/memories`, `src/world`,
  * `src/App` or `src/core`: progression stays in the application.
  */
@@ -15,3 +15,5 @@ export {
   UO_DEFEAT_HOLD_MS,
   type UnknownOpponentRunBridge,
 } from './adapters/unknownOpponentRunBridge';
+export { DeadFrequencyArcade, type DeadFrequencyArcadeProps } from './adapters/DeadFrequencyArcade';
+export { createDeadFrequencyRunBridge, type DeadFrequencyRunBridge } from './adapters/deadFrequencyRunBridge';

@@ -350,12 +350,12 @@ const EN: FlowStrings = {
     objective: {
       snake: 'Recover all 10 tape fragments. Avoid collisions and the shadow serpent.',
       shadow: 'Defeat the opponent. Dodge, block and counter.',
-      dead: 'Tune the dial into the band, then hold the signal until it locks.',
+      dead: 'Tune the radio, hold the signal, then repeat the tones. Three errors end the run.',
     },
     controls: {
       snake: 'Arrow keys or the on-screen joystick steer the snake.',
       shadow: 'A/D Move, W Jump, J Quick, K Heavy, L Block.',
-      dead: '\u2190 \u2192 or A D tune. Hold Space to lock.',
+      dead: '\u2190 \u2192 or drag: tune. 1-4: tones. Enter: transmit.',
     },
     startNote: 'Start inserts the coin and opens the game. A token is used only when you win. Back to Room spends nothing.',
     tokens: (count) => `Tokens: ${count}`,
@@ -589,12 +589,12 @@ const ES: FlowStrings = {
     objective: {
       snake: 'Recupera los 10 fragmentos de cinta. Evita las colisiones y la serpiente fantasma.',
       shadow: 'Derrota al oponente. Esquiva, bloquea y contraataca.',
-      dead: 'Sintoniza el dial dentro de la banda y mant\u00e9n la se\u00f1al hasta que enganche.',
+      dead: 'Sintoniza la radio, mant\u00e9n la se\u00f1al y repite los tonos. Tres errores terminan la partida.',
     },
     controls: {
       snake: 'Las flechas o la palanca en pantalla giran la serpiente.',
       shadow: 'A/D Mover, W Saltar, J R\u00e1pido, K Fuerte, L Bloquear.',
-      dead: '\u2190 \u2192 o A D sintonizan. Mant\u00e9n Espacio para enganchar.',
+      dead: '\u2190 \u2192 o arrastrar: sintonizar. 1-4: tonos. Intro: transmitir.',
     },
     startNote: 'Jugar inserta la moneda y abre el juego. Solo se usa una ficha si ganas. Volver no gasta nada.',
     tokens: (count) => `Fichas: ${count}`,
