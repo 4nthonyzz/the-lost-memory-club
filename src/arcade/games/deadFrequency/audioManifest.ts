@@ -8,8 +8,10 @@
  *
  * Rules enforced by the sample player (`dfSamples.ts`):
  * - Only entries with `enabled: true` are ever requested. A disabled entry makes no network request.
- * - Files are local, same-origin and relative to `DF_AUDIO_BASE_PATH` under the Vite `public/` folder, so a file
- *   `voices/en/df_round1_sam.wav` is served from `public/arcade-audio-local/dead-frequency/voices/en/df_round1_sam.wav`.
+ * - Files are local, same-origin and relative to `DF_AUDIO_BASE_PATH` (the shared root `arcade-audio-local/`) under
+ *   the Vite `public/` folder, so `dead-frequency/voices/en/df_round1_sam_en.wav` is served from
+ *   `public/arcade-audio-local/dead-frequency/voices/en/df_round1_sam_en.wav`. The shared effects (entity-breathing,
+ *   footsteps, whisper) come from `public/arcade-audio-local/shared/` (see `shared/audio/localAudioManifest.ts`).
  * - Voices are looked up ONLY in the current language. A missing English file is never replaced by the Spanish
  *   one (or the reverse): the line is shown as a localized subtitle instead.
  * - A missing, failing or undecodable file never interrupts gameplay; the procedural fallback and subtitles remain.
@@ -25,18 +27,27 @@
  */
 
 import type { DfSfxId, DfVoiceId } from './presentationConfig';
+import {
+  ARCADE_AUDIO_ROOT,
+  SHARED_AUDIO,
+  enabledFiles as sharedEnabledFiles,
+  isLocalRelativeFile as sharedIsLocalRelativeFile,
+  type LocalAudioEntry,
+} from '../../shared/audio/localAudioManifest';
 
 export type DfAudioLanguage = 'en' | 'es';
 
-/** Folder of every Dead Frequency recording, relative to the site base URL. Must end with "/". */
-export const DF_AUDIO_BASE_PATH = 'arcade-audio-local/dead-frequency/';
+/**
+ * Base path of every Dead Frequency recording, relative to the site base URL (Block 09-A: the shared arcade audio
+ * root). Dead Frequency files live in `dead-frequency/` under it; the shared effects in `shared/`.
+ */
+export const DF_AUDIO_BASE_PATH = ARCADE_AUDIO_ROOT;
 
-export interface DfAudioFileEntry {
-  /** Path relative to `DF_AUDIO_BASE_PATH`. */
-  readonly file: string;
-  /** False: the file is never requested (default until a licensed file is provided and approved). */
-  readonly enabled: boolean;
-}
+/** Folder of the Dead Frequency files, relative to `DF_AUDIO_BASE_PATH`. */
+export const DF_AUDIO_FOLDER = 'dead-frequency/';
+
+/** Path relative to `DF_AUDIO_BASE_PATH`; `enabled: false` means the file is never requested. */
+export type DfAudioFileEntry = LocalAudioEntry;
 
 export type DfVoiceCharacter = 'Sam' | 'Maya' | 'Entity';
 
@@ -85,7 +96,7 @@ const VOICE_STEMS: Readonly<Record<DfVoiceId, string>> = {
 function voiceTable(lang: DfAudioLanguage): Record<DfVoiceId, DfAudioFileEntry> {
   const out = {} as Record<DfVoiceId, DfAudioFileEntry>;
   for (const id of Object.keys(VOICE_STEMS) as DfVoiceId[]) {
-    out[id] = Object.freeze({ file: `voices/${lang}/${VOICE_STEMS[id]}_${lang}.wav`, enabled: false });
+    out[id] = Object.freeze({ file: `${DF_AUDIO_FOLDER}voices/${lang}/${VOICE_STEMS[id]}_${lang}.wav`, enabled: false });
   }
   return out;
 }
@@ -93,57 +104,49 @@ function voiceTable(lang: DfAudioLanguage): Record<DfVoiceId, DfAudioFileEntry> 
 /**
  * Prerecorded voices per language. Every entry starts disabled. Enable an entry only after the file is in place
  * and its license is recorded. Example:
- *   'maya-round-01': { file: 'voices/en/df_round1_sam_en.wav', enabled: true },
+ *   'maya-round-01': { file: 'dead-frequency/voices/en/df_round1_sam_en.wav', enabled: true },
  */
 export const DF_VOICE_MANIFEST: Readonly<Record<DfAudioLanguage, Readonly<Record<DfVoiceId, DfAudioFileEntry>>>> =
   Object.freeze({
     en: Object.freeze({
       ...voiceTable('en'),
       // Override individual entries here, for example:
-      // 'maya-round-01': { file: 'voices/en/df_round1_sam_en.wav', enabled: true },
+      // 'maya-round-01': { file: 'dead-frequency/voices/en/df_round1_sam_en.wav', enabled: true },
     }),
     es: Object.freeze({
       ...voiceTable('es'),
-      // 'maya-round-01': { file: 'voices/es/df_round1_sam_es.wav', enabled: true },
+      // 'maya-round-01': { file: 'dead-frequency/voices/es/df_round1_sam_es.wav', enabled: true },
     }),
   });
 
 /**
  * Optional recorded sound effects (language independent). The procedural horror layers stay as the permanent
  * fallback. Original V3 file names are kept so approved files can be dropped in unchanged.
+ *
+ * Block 09-A: `entity-breathing`, `footsteps` and `whisper` are SHARED with LAST EXIT. They are not listed with
+ * their own file here: they reference `SHARED_AUDIO` (`shared/audio/localAudioManifest.ts`), so the file exists
+ * once and its enabled flag is edited in one place.
  */
 export const DF_SFX_MANIFEST: Readonly<Record<DfSfxId, DfAudioFileEntry>> = Object.freeze({
-  breathing: { file: 'sfx/breathing.wav', enabled: false },
-  disconnect: { file: 'sfx/disconnect.wav', enabled: false },
-  'distant-laugh': { file: 'sfx/distant-laugh.wav', enabled: false },
-  'door-creak': { file: 'sfx/door-creak.wav', enabled: false },
-  'entity-breathing': { file: 'sfx/entity-breathing.wav', enabled: false },
-  'final-tone': { file: 'sfx/final-tone.wav', enabled: false },
-  footsteps: { file: 'sfx/footsteps.wav', enabled: false },
-  'heavy-breathing': { file: 'sfx/heavy-breathing.wav', enabled: false },
-  knocking: { file: 'sfx/knocking.wav', enabled: false },
-  'urgent-knocking': { file: 'sfx/urgent-knocking.wav', enabled: false },
-  whisper: { file: 'sfx/whisper.wav', enabled: false },
+  breathing: { file: `${DF_AUDIO_FOLDER}sfx/breathing.wav`, enabled: true },
+  disconnect: { file: `${DF_AUDIO_FOLDER}sfx/disconnect.wav`, enabled: true },
+  // Provenance unresolved (one underlying CC0 component source is no longer accessible): must stay disabled.
+  'distant-laugh': { file: `${DF_AUDIO_FOLDER}sfx/distant-laugh.wav`, enabled: false, provenanceHold: true },
+  'door-creak': { file: `${DF_AUDIO_FOLDER}sfx/door-creak.wav`, enabled: true },
+  'entity-breathing': SHARED_AUDIO['entity-breathing'],
+  'final-tone': { file: `${DF_AUDIO_FOLDER}sfx/final-tone.wav`, enabled: true },
+  footsteps: SHARED_AUDIO.footsteps,
+  'heavy-breathing': { file: `${DF_AUDIO_FOLDER}sfx/heavy-breathing.wav`, enabled: true },
+  knocking: { file: `${DF_AUDIO_FOLDER}sfx/knocking.wav`, enabled: true },
+  'urgent-knocking': { file: `${DF_AUDIO_FOLDER}sfx/urgent-knocking.wav`, enabled: true },
+  whisper: SHARED_AUDIO.whisper,
 });
 
 /** Only the enabled files, as the id -> path map the sample player reads. */
-export function enabledFiles<K extends string>(table: Readonly<Record<K, DfAudioFileEntry>>): Partial<Record<K, string>> {
-  const out: Partial<Record<K, string>> = {};
-  for (const id of Object.keys(table) as K[]) {
-    const entry = table[id];
-    if (entry.enabled && isLocalRelativeFile(entry.file)) out[id] = entry.file;
-  }
-  return out;
-}
+export const enabledFiles = sharedEnabledFiles;
 
 /**
  * A manifest path must stay local: relative, no scheme, no protocol-relative prefix, no parent traversal.
  * Anything else is ignored (never requested).
  */
-export function isLocalRelativeFile(file: string): boolean {
-  if (typeof file !== 'string' || file === '') return false;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(file)) return false;
-  if (file.startsWith('/') || file.startsWith('\\')) return false;
-  if (file.split(/[\\/]/).includes('..')) return false;
-  return true;
-}
+export const isLocalRelativeFile = sharedIsLocalRelativeFile;

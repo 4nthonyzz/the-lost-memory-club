@@ -8,6 +8,7 @@ import {
   type DfSampleId,
 } from './presentationConfig';
 import { DF_SFX_MANIFEST, DF_VOICE_MANIFEST } from './audioManifest';
+const SHARED_IDS: readonly string[] = ['entity-breathing', 'footsteps', 'whisper'];
 
 describe('DF presentation config', () => {
   it('is valid and frozen', () => {
@@ -33,13 +34,14 @@ describe('DF presentation config', () => {
     expect(DF_VOICE_IDS).toHaveLength(12);
     // Block 08: files come from the explicit manifest; the config only lists the ENABLED ones.
     for (const id of DF_SFX_IDS) {
-      expect(DF_SFX_MANIFEST[id].file).toBe(`sfx/${id}.wav`);
+      // Block 09-A: DF files under `dead-frequency/sfx/`; the three shared effects under `shared/` (one file each).
+      expect(DF_SFX_MANIFEST[id].file).toBe(SHARED_IDS.includes(id) ? `shared/${id}.wav` : `dead-frequency/sfx/${id}.wav`);
       expect(CFG.audio.sfx[id]).toBe(DF_SFX_MANIFEST[id].enabled ? DF_SFX_MANIFEST[id].file : undefined);
     }
     for (const lang of ['en', 'es'] as const) {
       for (const id of DF_VOICE_IDS) {
         const entry = DF_VOICE_MANIFEST[lang][id];
-        expect(entry.file.startsWith(`voices/${lang}/`)).toBe(true);
+        expect(entry.file.startsWith(`dead-frequency/voices/${lang}/`)).toBe(true);
         expect(CFG.audio.voices[lang][id]).toBe(entry.enabled ? entry.file : undefined);
       }
     }

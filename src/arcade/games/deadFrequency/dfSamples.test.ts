@@ -17,6 +17,8 @@ import type { DfPresentationConfig, DfSampleId, DfSfxId, DfVoiceId } from './pre
  */
 const AUDIO: DfPresentationConfig['audio'] = {
   ...DF_PRESENTATION_CONFIG.audio,
+  // The original V3 base path (Block 09-A moved the integrated manifest to the shared root `arcade-audio-local/`).
+  basePath: 'arcade-audio-local/dead-frequency/',
   sfx: Object.fromEntries(DF_SFX_IDS.map((id) => [id, `sfx/${id}.wav`])) as Record<DfSfxId, string>,
   voices: { en: {}, es: Object.fromEntries(DF_VOICE_IDS.map((id) => [id, `voices/es/${id}.wav`])) as Record<DfVoiceId, string> },
 };

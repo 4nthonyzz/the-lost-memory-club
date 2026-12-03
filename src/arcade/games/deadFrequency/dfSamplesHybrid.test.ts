@@ -4,7 +4,15 @@
  * (never the other one as a fallback), that a missing file never throws, and that mute and dispose are clean.
  */
 import { describe, expect, it } from 'vitest';
-import { DF_AUDIO_BASE_PATH, DF_SFX_MANIFEST, DF_VOICE_MANIFEST, DF_VOICE_SLOTS, enabledFiles, isLocalRelativeFile } from './audioManifest';
+import {
+  DF_AUDIO_BASE_PATH,
+  DF_SFX_MANIFEST,
+  DF_VOICE_MANIFEST,
+  DF_VOICE_SLOTS,
+  enabledFiles,
+  isLocalRelativeFile,
+  type DfAudioFileEntry,
+} from './audioManifest';
 import { createDfSamples, dfSampleConfigured, dfSampleFile, type DfFetch, type DfSampleContext } from './dfSamples';
 import { LOST_SIGNAL_LINES } from './dialogue';
 import { DF_PRESENTATION_CONFIG, DF_SFX_IDS, DF_VOICE_IDS, type DfPresentationConfig } from './presentationConfig';
@@ -73,28 +81,59 @@ function recordingFetch(urls: string[], ok = true): DfFetch {
 function englishOnlyConfig(): DfPresentationConfig['audio'] {
   return {
     ...DF_PRESENTATION_CONFIG.audio,
-    sfx: { knocking: 'sfx/knocking.wav' },
-    voices: { en: { 'maya-round-01': 'voices/en/df_round1_sam_en.wav' }, es: {} },
+    sfx: { knocking: 'dead-frequency/sfx/knocking.wav' },
+    voices: { en: { 'maya-round-01': 'dead-frequency/voices/en/df_round1_sam_en.wav' }, es: {} },
   };
 }
 
-describe('default manifest: every recording is disabled, so nothing is ever requested', () => {
-  it('ships with no enabled file and lists every slot for both languages', () => {
-    for (const id of DF_SFX_IDS) expect(DF_SFX_MANIFEST[id].enabled).toBe(false);
+/** Exact Dead Frequency sound effects enabled in the shipped manifest (Block 09-B release state). */
+const SHIPPED_SFX_FILES: Readonly<Partial<Record<(typeof DF_SFX_IDS)[number], string>>> = {
+  breathing: 'dead-frequency/sfx/breathing.wav',
+  disconnect: 'dead-frequency/sfx/disconnect.wav',
+  'door-creak': 'dead-frequency/sfx/door-creak.wav',
+  'entity-breathing': 'shared/entity-breathing.wav',
+  'final-tone': 'dead-frequency/sfx/final-tone.wav',
+  'heavy-breathing': 'dead-frequency/sfx/heavy-breathing.wav',
+  knocking: 'dead-frequency/sfx/knocking.wav',
+  'urgent-knocking': 'dead-frequency/sfx/urgent-knocking.wav',
+  whisper: 'shared/whisper.wav',
+};
+
+/** The audio config a manifest with every entry disabled produces (nothing listed). */
+function allDisabledConfig(): DfPresentationConfig['audio'] {
+  const off = (table: Readonly<Record<string, DfAudioFileEntry>>): Partial<Record<string, string>> =>
+    enabledFiles(Object.fromEntries(Object.entries(table).map(([id, entry]) => [id, { ...entry, enabled: false }])));
+  return {
+    ...DF_PRESENTATION_CONFIG.audio,
+    sfx: off(DF_SFX_MANIFEST),
+    voices: { en: off(DF_VOICE_MANIFEST.en), es: off(DF_VOICE_MANIFEST.es) },
+  };
+}
+
+describe('manifest release state, and a manifest with every entry disabled requests nothing', () => {
+  it('ships exactly the release sound effects enabled, every voice disabled, and lists every slot for both languages', () => {
+    const enabledSfx = DF_SFX_IDS.filter((id) => DF_SFX_MANIFEST[id].enabled).sort();
+    expect(enabledSfx).toEqual(Object.keys(SHIPPED_SFX_FILES).sort());
+    expect(DF_SFX_MANIFEST.footsteps.enabled).toBe(false);
+    expect(DF_SFX_MANIFEST['distant-laugh'].enabled).toBe(false);
+    expect(DF_SFX_MANIFEST['distant-laugh'].provenanceHold).toBe(true);
     for (const lang of ['en', 'es'] as const) {
       for (const id of DF_VOICE_IDS) {
         expect(DF_VOICE_MANIFEST[lang][id].enabled).toBe(false);
-        expect(DF_VOICE_MANIFEST[lang][id].file).toMatch(new RegExp(`^voices/${lang}/df_[a-z0-9_]+_${lang}\\.wav$`));
+        expect(DF_VOICE_MANIFEST[lang][id].file).toMatch(new RegExp(`^dead-frequency/voices/${lang}/df_[a-z0-9_]+_${lang}\\.wav$`));
       }
     }
-    expect(DF_PRESENTATION_CONFIG.audio.sfx).toEqual({});
+    expect(DF_PRESENTATION_CONFIG.audio.sfx).toEqual(SHIPPED_SFX_FILES);
     expect(DF_PRESENTATION_CONFIG.audio.voices).toEqual({ en: {}, es: {} });
   });
 
-  it('preloading and playing every id with the default config makes no request and returns null', async () => {
+  it('preloading and playing every id with an all-disabled config makes no request and returns null', async () => {
     const urls: string[] = [];
     const rig = fakeContext();
-    const samples = createDfSamples({ createContext: () => rig.context, fetch: recordingFetch(urls), baseUrl: '/', settings: () => ({}), language: () => 'en' });
+    const config = allDisabledConfig();
+    expect(config.sfx).toEqual({});
+    expect(config.voices).toEqual({ en: {}, es: {} });
+    const samples = createDfSamples({ createContext: () => rig.context, fetch: recordingFetch(urls), baseUrl: '/', settings: () => ({}), config, language: () => 'en' });
     samples.unlock();
     samples.preload([...DF_SFX_IDS, ...DF_VOICE_IDS]);
     await flush();
@@ -114,10 +153,34 @@ describe('default manifest: every recording is disabled, so nothing is ever requ
   });
 });
 
+describe('shipped manifest on a fresh clone (no WAV on disk)', () => {
+  it('requests only the enabled release sound effects, never a voice or footsteps, and every play returns null (procedural fallback) without throwing', async () => {
+    for (const lang of ['en', 'es'] as const) {
+      const urls: string[] = [];
+      const rig = fakeContext();
+      const samples = createDfSamples({ createContext: () => rig.context, fetch: recordingFetch(urls, false), baseUrl: '/', settings: () => ({}), language: () => lang });
+      samples.unlock();
+      samples.preload([...DF_SFX_IDS, ...DF_VOICE_IDS]);
+      await flush();
+      for (const id of [...DF_SFX_IDS, ...DF_VOICE_IDS]) {
+        expect(() => samples.play(id)).not.toThrow();
+        expect(samples.play(id)).toBeNull();
+      }
+      await flush();
+      const expected = Object.values(SHIPPED_SFX_FILES).map((file) => `/arcade-audio-local/${file}`).sort();
+      expect([...new Set(urls)].sort()).toEqual(expected);
+      expect(urls.some((url) => url.includes('/voices/') || url.includes('footsteps') || url.includes('distant-laugh'))).toBe(false);
+      samples.dispose();
+      await flush();
+      expect(rig.closedCount()).toBe(1);
+    }
+  });
+});
+
 describe('EN/ES voice selection never falls back to the other language', () => {
   it('resolves a voice only in the current language', () => {
     const audio = englishOnlyConfig();
-    expect(dfSampleFile(audio, 'maya-round-01', 'en')).toBe('voices/en/df_round1_sam_en.wav');
+    expect(dfSampleFile(audio, 'maya-round-01', 'en')).toBe('dead-frequency/voices/en/df_round1_sam_en.wav');
     expect(dfSampleFile(audio, 'maya-round-01', 'es')).toBeNull();
     expect(dfSampleConfigured(audio, 'knocking', 'es')).toBe(true);
     expect(dfSampleConfigured(audio, 'knocking', 'en')).toBe(true);
@@ -156,7 +219,7 @@ describe('EN/ES voice selection never falls back to the other language', () => {
     const urls: string[] = [];
     const rig = fakeContext();
     let lang: 'en' | 'es' = 'en';
-    const config = { ...englishOnlyConfig(), voices: { en: { 'maya-round-01': 'voices/en/a_en.wav' }, es: { 'maya-round-01': 'voices/es/a_es.wav' } } };
+    const config = { ...englishOnlyConfig(), voices: { en: { 'maya-round-01': 'dead-frequency/voices/en/a_en.wav' }, es: { 'maya-round-01': 'dead-frequency/voices/es/a_es.wav' } } };
     const samples = createDfSamples({ createContext: () => rig.context, fetch: recordingFetch(urls), baseUrl: '/', settings: () => ({}), config, language: () => lang });
     samples.unlock();
     samples.preload(['maya-round-01']);
