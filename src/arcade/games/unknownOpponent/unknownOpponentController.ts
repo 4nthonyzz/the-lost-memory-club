@@ -37,10 +37,13 @@
  * are never stored here. The only timer is the optional music segment timer inside `uoMusic.ts`, which `dispose`
  * clears. Exit is the shell shortcut (createExitShortcut in ArcadePanel); this controller never closes the arcade.
  *
- * Audio is procedural only (LAST EXIT integration): the development-only local sample layer of Batch 08-B.1
- * (`uoSamples.ts`) was removed, so every sound is the original procedural cue or music recipe it used to fall back
- * to. Procedural cues and music always pass through the arcade speaker band of the current phase. Synthetic speech
- * is off unless `deps.syntheticSpeech` is true, and the integrated game never supplies a voice player.
+ * Audio is hybrid (Block 09-A): every cue and the music are procedural and always available, and they pass through
+ * the arcade speaker band of the current phase. When `deps.recordedAudio.enabled` is true and the manifest enables
+ * at least one recording, the start gesture creates one sample context and the original 08-B.1 sample director
+ * (`uoSamples.ts`). The director is driven by the same tick transitions: a recording replaces its procedural cue
+ * only when it actually starts, so the two never play together. Pause stops the samples, dispose releases them.
+ * Synthetic speech is off unless `deps.syntheticSpeech` is true, and the integrated game never supplies a voice
+ * player.
  *
  * LAST EXIT host additions: `autoStart` starts the run without the ready screen (the host menu is the start input),
  * and `onFinaleComplete` fires once when the victory timeline may be dismissed (or was skipped), so the host can
@@ -72,6 +75,10 @@ import { createUoMusic, musicPlanFor } from './uoMusic';
 import { uoText } from './uoText';
 import { victoryTimeline } from './victoryPresentation';
 import type { UoMusic, UoMusicTimers } from './uoMusic';
+import { anyUoRecordingEnabled, UO_AUDIO_MANIFEST } from './uoAudioManifest';
+import type { UoSampleId, UoSampleSpec } from './uoAudioManifest';
+import { createUoSampleDirector, createUoSamples, defaultSampleContext, defaultSampleFetch } from './uoSamples';
+import type { UoFetch, UoSampleContext, UoSampleDirector, UoSamples } from './uoSamples';
 
 /** Small catch-up bound per animation frame. The focus-loss pause prevents long gaps. */
 export const MAX_STEPS_PER_FRAME = 4;
@@ -83,6 +90,23 @@ export type VisibilityTargetLike = SignalTargetLike & { readonly visibilityState
 
 /** What the controller passes to the draw sink. The view adds the canvas size and the reward inputs. */
 export type UoFrame = Omit<UoRenderView, 'widthPx' | 'heightPx' | 'reward'>;
+
+/**
+ * Optional recorded samples (Block 09-A, recovered from Batch 08-B.1). `enabled` lets the controller use the
+ * recordings ENABLED in `uoAudioManifest.ts`; with none enabled, no sample context is created and nothing is
+ * requested. Everything else is injectable for tests.
+ */
+export interface UoControllerRecordedAudioDeps {
+  enabled: boolean;
+  /** Creates the sample context inside the start gesture. Default: the browser context (lazy). */
+  createContext?: (() => UoSampleContext | null) | undefined;
+  /** Default: the global fetch (lazy). `null` makes every sample unavailable. */
+  fetch?: UoFetch | null | undefined;
+  /** Recording table. Default: `UO_AUDIO_MANIFEST`. */
+  manifest?: Readonly<Record<UoSampleId, UoSampleSpec>> | undefined;
+  /** Site base URL. Default: `import.meta.env.BASE_URL`. */
+  baseUrl?: string | undefined;
+}
 
 /** Settings the controller reads on every use. Mute and volume are applied by the shared audio engine. */
 export type UoControllerSettings = Pick<ArcadeSettings, 'reducedMotion' | 'reducedDistortion'> &
@@ -154,6 +178,11 @@ export interface UnknownOpponentControllerDeps {
    * (false). The caption is shown either way.
    */
   syntheticSpeech?: boolean | undefined;
+  /**
+   * Optional recorded samples (Block 09-A). Without it, or with no recording enabled in the manifest, only the
+   * procedural sound plays (the original fallback).
+   */
+  recordedAudio?: UoControllerRecordedAudioDeps | undefined;
   /** Read on every use, so settings changes apply without a restart. */
   getSettings: () => UoControllerSettings;
   /** Called once when the run goes ready -> playing (the Enter start input). */
@@ -299,6 +328,58 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
         }
       });
 
+    // ---- Optional recorded samples (Block 09-A): created inside the start gesture, never before. ----
+    let samples: UoSamples | null = null;
+    let director: UoSampleDirector | null = null;
+    let lastMaster = '';
+    const syncSamplesMaster = (): void => {
+      const current = samples;
+      if (current === null) return;
+      guarded(() => {
+        const s = deps.getSettings();
+        const volume = typeof s.masterVolume === 'number' ? s.masterVolume : 1;
+        const muted = s.muted === true;
+        const signature = `${volume}|${muted}`;
+        if (signature === lastMaster) return;
+        lastMaster = signature;
+        current.setMaster(volume, muted);
+      });
+    };
+    const startSamples = (): void => {
+      const wanted = deps.recordedAudio;
+      if (samples !== null || disposed || wanted === undefined || wanted.enabled !== true) return;
+      const manifest = wanted.manifest ?? UO_AUDIO_MANIFEST;
+      // Nothing enabled: stay fully procedural, with no extra audio context and no request.
+      if (!anyUoRecordingEnabled(manifest)) return;
+      const engine = deps.audio;
+      if (engine === undefined) return;
+      guarded(() => {
+        if (engine.status() === 'unavailable') return;
+        const context = (wanted.createContext ?? defaultSampleContext)();
+        const created = createUoSamples({
+          context,
+          fetch: wanted.fetch !== undefined ? wanted.fetch : defaultSampleFetch(),
+          enabled: true,
+          manifest,
+          ...(wanted.baseUrl !== undefined ? { baseUrl: wanted.baseUrl } : {}),
+          closeContextOnDispose: true,
+        });
+        samples = created;
+        created.unlock();
+        syncSamplesMaster();
+        director = createUoSampleDirector({
+          samples: created,
+          game: cfg,
+          onCaption: (caption) =>
+            guarded(() =>
+              deps.onCaption?.({ id: caption.id, text: caption.text, kind: 'ambient', minDurationMs: UO_CAPTION_MS }),
+            ),
+          fallbackCue: (recipe) => playCue(recipe, state.enemyPhase),
+        });
+        director.sync(state);
+      });
+    };
+
     // ---- Music: starts only inside the start gesture, stops on pause, win and loss. ----
     let music: UoMusic | null = null;
     if (deps.audio !== undefined) {
@@ -424,6 +505,7 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
       musicArmed = true;
       syncMusic();
       guarded(() => music?.start());
+      startSamples();
       if (!startNotified) {
         startNotified = true;
         deps.onStart();
@@ -440,11 +522,14 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
       if (paused) {
         releaseAll();
         guarded(() => audioScope?.stopAll());
+        guarded(() => director?.pause());
         stopMusic();
         guarded(() => delivery.cancel());
       } else if (musicArmed && state.session === 'playing') {
         // The audio context was unlocked by the start gesture, so the music may resume here.
         guarded(() => music?.start());
+        // The loops come back on the next frame from the current phase (deterministic, nothing was queued).
+        guarded(() => director?.resume());
       }
       publishStatus();
     };
@@ -536,7 +621,12 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
             const before = state;
             // The single input path: the merged keyboard and pointer snapshot.
             const after = step(before, { kind: 'tick', keys: controlInput.snapshot() }, cfg);
-            audioTransition(before, after);
+            // A recording that started for this tick replaces its procedural cue (never both).
+            let replaced: readonly UoRecipeId[] = [];
+            guarded(() => {
+              replaced = director?.onTick(before, after) ?? [];
+            });
+            audioTransition(before, after, replaced);
             state = after;
             afterTransition(before, after);
           }
@@ -544,6 +634,9 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
         } else {
           stepper.reset();
         }
+        // Loops follow the current phase; a finished run (won or lost) stops them. A no-op while paused.
+        guarded(() => director?.sync(state));
+        syncSamplesMaster();
         draw(nowMs);
         publishStatus();
       },
@@ -569,6 +662,10 @@ export function createUnknownOpponentController(deps: UnknownOpponentControllerD
       guarded(() => audioScope?.stopAll());
       guarded(() => audioScope?.dispose());
       guarded(() => music?.dispose());
+      guarded(() => director?.dispose());
+      guarded(() => samples?.dispose());
+      director = null;
+      samples = null;
       guarded(() => delivery.cancel({ dismissSubtitle: true }));
       guarded(() => delivery.dispose());
       tracker.reset();

@@ -4046,7 +4046,7 @@ describe('Block 08: per-language recordings through hasRecording (the explicit m
     es.h.controller.dispose();
   });
 
-  it('with nothing configured (the shipped manifest) no voice is requested in either language and the text keeps the original fallback pacing', () => {
+  it('with no voice recording configured (shipped voices are all disabled) no voice is requested in either language and the text keeps the original fallback pacing', () => {
     for (const lang of ['en', 'es'] as const) {
       setLanguage(lang);
       const { h, samples } = makeRealRig({ initialState: playingState({ tuner: 62 }), hasRecording: nothing });

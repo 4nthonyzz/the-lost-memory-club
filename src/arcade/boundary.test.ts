@@ -120,20 +120,28 @@ describe('src/arcade (integrated games) import boundary', () => {
  */
 const DF_SAMPLE_PLAYER = 'games/deadFrequency/dfSamples.ts';
 const DF_AUDIO_MANIFEST = 'games/deadFrequency/audioManifest.ts';
+/**
+ * Block 09-A (shared hybrid arcade audio): LAST EXIT's recovered sample player and its manifest join the exception,
+ * and the shared local audio root lives in one shared manifest. Snake stays procedural only.
+ */
+const UO_SAMPLE_PLAYER = 'games/unknownOpponent/uoSamples.ts';
+const UO_AUDIO_MANIFEST = 'games/unknownOpponent/uoAudioManifest.ts';
+const SHARED_AUDIO_MANIFEST = 'shared/audio/localAudioManifest.ts';
+const AUDIO_MANIFESTS = [DF_AUDIO_MANIFEST, UO_AUDIO_MANIFEST, SHARED_AUDIO_MANIFEST];
 
 describe('src/arcade (integrated games) is procedural only', () => {
   // [label, pattern, files allowed to match]
   const FORBIDDEN: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
-    ['the local audio folder', /arcade-audio-local/, [DF_AUDIO_MANIFEST]],
+    ['the local audio folder', /arcade-audio-local/, [SHARED_AUDIO_MANIFEST]],
     ['a file request (fetch)', /\bfetch\s*\(/, []],
     ['XMLHttpRequest', /XMLHttpRequest/, []],
     ['an HTML audio element', /new\s+Audio\s*\(|HTMLAudioElement|createElement\(\s*['"]audio['"]/, []],
     ['speech synthesis', /speechSynthesis|SpeechSynthesisUtterance/, []],
-    ['decoding a sample', /decodeAudioData/, [DF_SAMPLE_PLAYER]],
+    ['decoding a sample', /decodeAudioData/, [DF_SAMPLE_PLAYER, UO_SAMPLE_PLAYER]],
     ['storage', /localStorage|sessionStorage|indexedDB/, []],
     // A file name (a word character right before the extension), so a spread such as `...png.subarray` is not one.
-    ['a multimedia file reference', /[\w-]\.(wav|mp3|ogg|flac|m4a|glb|gltf|png|jpe?g|gif|webp|mp4|webm)\b/i, [DF_AUDIO_MANIFEST]],
-    ['a speech-synthesis voice player or another game sample module', /voicePlayer|uoSamples/, []],
+    ['a multimedia file reference', /[\w-]\.(wav|mp3|ogg|flac|m4a|glb|gltf|png|jpe?g|gif|webp|mp4|webm)\b/i, AUDIO_MANIFESTS],
+    ['a speech-synthesis voice player', /voicePlayer/, []],
   ];
 
   for (const [label, pattern, allowed] of FORBIDDEN) {
@@ -145,16 +153,28 @@ describe('src/arcade (integrated games) is procedural only', () => {
     });
   }
 
-  it('only Dead Frequency files use its sample player, and no other game loads recordings', () => {
+  it('only Dead Frequency files use its sample player, and no other game loads its recordings', () => {
     const users = SOURCES.filter((source) => /dfSamples/.test(source.text)).map((source) => source.file);
     expect(users.length).toBeGreaterThan(0);
     for (const file of users) expect(file.startsWith('games/deadFrequency/')).toBe(true);
-    const snakeOrUo = SOURCES.filter((source) => /^games\/(snake|unknownOpponent)\//.test(source.file) || /^adapters\/(Snake|snake|UnknownOpponent|unknownOpponent)/.test(source.file));
-    expect(snakeOrUo.filter((source) => /dfSamples|audioManifest|decodeAudioData|arcade-audio-local/.test(source.text))).toEqual([]);
   });
 
-  it('the Dead Frequency audio files make no external request: no absolute URL, no protocol-relative path', () => {
-    for (const file of [DF_SAMPLE_PLAYER, DF_AUDIO_MANIFEST]) {
+  it('only LAST EXIT files use its sample player and its manifest', () => {
+    const users = SOURCES.filter((source) => /uoSamples|uoAudioManifest/.test(source.text)).map((source) => source.file);
+    expect(users.length).toBeGreaterThan(0);
+    for (const file of users) expect(file.startsWith('games/unknownOpponent/')).toBe(true);
+  });
+
+  it('Snake stays procedural only: no sample player, manifest, decoding or local audio path', () => {
+    const snake = SOURCES.filter((source) => /^games\/snake\//.test(source.file) || /^adapters\/(Snake|snake)/.test(source.file));
+    expect(snake.length).toBeGreaterThan(0);
+    expect(
+      snake.filter((source) => /dfSamples|uoSamples|audioManifest|uoAudioManifest|localAudioManifest|decodeAudioData|arcade-audio-local/.test(source.text)),
+    ).toEqual([]);
+  });
+
+  it('the hybrid audio files make no external request: no absolute URL, no protocol-relative path', () => {
+    for (const file of [DF_SAMPLE_PLAYER, UO_SAMPLE_PLAYER, ...AUDIO_MANIFESTS]) {
       const source = SOURCES.find((entry) => entry.file === file);
       expect(source, file).toBeDefined();
       expect(source!.text).not.toMatch(/['"`]\s*(https?:)?\/\//i);
@@ -181,7 +201,10 @@ describe('src/arcade (integrated games) is procedural only', () => {
     expect(names).not.toContain('shared/audio/voicePlayer.ts');
     expect(names).toContain('games/unknownOpponent/engine.ts');
     expect(names).toContain('adapters/UnknownOpponentArcade.tsx');
-    expect(names).not.toContain('games/unknownOpponent/uoSamples.ts');
+    // Block 09-A: the original LAST EXIT sample player is recovered (manifest-gated, procedural fallback).
+    expect(names).toContain('games/unknownOpponent/uoSamples.ts');
+    expect(names).toContain('games/unknownOpponent/uoAudioManifest.ts');
+    expect(names).toContain('shared/audio/localAudioManifest.ts');
   });
 
   it('never dispatches progression events or touches tokens or inventory', () => {

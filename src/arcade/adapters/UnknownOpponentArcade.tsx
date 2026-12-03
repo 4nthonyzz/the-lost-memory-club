@@ -59,8 +59,9 @@ function systemPrefersReducedMotion(): boolean {
  * - A defeat shows the original defeat presentation, then is reported once. A completed defeat is never discarded.
  * - It never creates progression, tokens, rewards or events: it only calls `onWin(score)` and `onLose()`.
  * - It registers no Escape listener. The host handles Escape and asks this component through `exitGuardRef`.
- * - Audio is procedural only (shared audio engine): no sample, no file, no speech synthesis. One engine per mount,
- *   recreated after a StrictMode cleanup, resumed on a user gesture, disposed on unmount and muted by `muted`.
+ * - Audio is hybrid (Block 09-A): procedural cues and music through the shared audio engine (one engine per mount,
+ *   recreated after a StrictMode cleanup, resumed on a user gesture, disposed on unmount and muted by `muted`), plus
+ *   optional recordings enabled in `games/unknownOpponent/uoAudioManifest.ts` (none by default). No speech synthesis.
  * - It requests no file and reads no storage. Language, mute and reduced distortion come from the host.
  */
 export function UnknownOpponentArcade({
@@ -182,6 +183,8 @@ export function UnknownOpponentArcade({
         settings={settings}
         language={language}
         autoStart
+        // Block 09-A: optional recordings from `games/unknownOpponent/uoAudioManifest.ts` (all disabled by default).
+        recordedAudio
         onStart={handleStart}
         onWin={handleWin}
         onLost={handleLost}

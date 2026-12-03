@@ -155,6 +155,11 @@ export interface UnknownOpponentViewProps {
   onStart: () => void;
   /** Start the run at once, with no ready screen (the host menu is the start input). Default false. */
   autoStart?: boolean;
+  /**
+   * Block 09-A: let the controller use the recordings enabled in `uoAudioManifest.ts` (procedural fallback always
+   * kept). Default false: procedural only.
+   */
+  recordedAudio?: boolean;
   /** Called once when the engine reports 'won', before any presentation. */
   onWin: (score: number) => void;
   /** Called once when the engine reports 'lost'. The shell emits no event for a loss. */
@@ -370,7 +375,8 @@ export function UnknownOpponentView(props: UnknownOpponentViewProps) {
       requestFrame: initial.requestFrame,
       cancelFrame: initial.cancelFrame,
       audio: initial.audio,
-      // Procedural audio only: no voice player and no local samples are ever supplied.
+      // No voice player is ever supplied. Recordings come only from the explicit manifest (none enabled: procedural).
+      ...(initial.recordedAudio === true ? { recordedAudio: { enabled: true } } : {}),
       getLanguage: () => propsRef.current.language ?? getLanguage(),
       draw: (state, frame) => {
         // Corruption only changes the cabinet lighting (a CSS custom property), never an input.

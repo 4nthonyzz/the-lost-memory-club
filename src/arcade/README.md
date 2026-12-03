@@ -35,13 +35,14 @@ The language comes from the application preference (the in-cabinet language sele
 
 ### Audio, layout and lifecycle
 
-- Procedural only. The development-only local WAV sample layer of 08-B.1 (`uoSamples.ts`, its `/arcade-audio-local/` table and dev gate) and the browser speech player were **not migrated**; the game always uses the procedural cues it used to fall back to. The original audio resources stay outside this repository.
+- Hybrid, procedural first (Block 09-A). Every cue and the music are procedural and always available. The 08-B.1 sample layer (`uoSamples.ts`) was recovered with its original triggers, timing and gains, but its development-only gate was replaced by the local manifest `games/unknownOpponent/uoAudioManifest.ts`. Enabled (Block 09): `heartbeat`, `horror-stinger` and the shared `entity-breathing` and `whisper`. The WAV files are local only and excluded from Git, so a fresh clone requests them, gets no file and keeps the procedural sound. Licenses: `docs/THIRD_PARTY_ASSETS.md`. When an enabled recording actually starts, it replaces its procedural cue (never both); a missing or undecodable file keeps the procedural cue. The sample context is created only inside the start gesture, mirrors the global mute and volume, stops on pause and is closed on unmount. The browser speech player was not migrated.
+- Files: `public/arcade-audio-local/unknown-opponent/` (`crt-glitch.wav`, `dark-drone.wav`, `heartbeat.wav`, `horror-stinger.wav`) and the shared `public/arcade-audio-local/shared/` (`entity-breathing.wav`, `footsteps.wav`, `whisper.wav`, also used by DEAD FREQUENCY). `crt-glitch.wav`, `dark-drone.wav` and `footsteps.wav` have unresolved provenance (`provenanceHold`) and must stay disabled. To enable another file: copy it into that folder, set `enabled: true` (shared effects in `shared/audio/localAudioManifest.ts`, the others in `uoAudioManifest.ts`), and record its license. Gains are in `uoAudioManifest.ts`; drone levels, trigger intervals and the reveal timeline are in `presentationConfig.ts` (`audioSamples`).
 - Same audio lifecycle as Snake: one engine per mount, unlocked in the effect that disposes it (StrictMode replay), resumed by any key or pointer press while suspended or idle, muted by the global mute, disposed on unmount. World music ducking is the existing `WorldScene` behaviour.
 - `games/unknownOpponent/unknownOpponent.css` holds the original cabinet rules extracted from the shared `arcade.css` (CRT classes renamed to `.arcade-uo-crt`), scoped to `.arcade-uo*`. `adapters/unknownOpponentHost.css` sizes the dialog like Snake (`:has(.lmc-uo-host)`). The canvas stays 600 x 360 (5:3) with an integer backing-store scale and image smoothing disabled.
 
 ### Tests
 
-The migrated original tests and benchmarks run unchanged except: the sections that tested the original standalone shell, the local samples and speech synthesis were removed or rewritten against fakes (`lifecycle.test.ts`, `narrativeDelivery.test.ts`, `presentationConfig.test.ts`, `uoSamples.test.ts` deleted with its module), and the expected phase lines and victory/defeat titles follow the new canon. New: `adapters/unknownOpponentRunBridge.test.ts`, `adapters/UnknownOpponentArcade.test.ts`, `games/unknownOpponent/lastExitIntegration.test.ts`, `src/ui/ArcadeCabinets.lastExit.test.ts`. CSS sizing cannot be read under Vitest and needs a manual check.
+The migrated original tests and benchmarks run unchanged except: the sections that tested the original standalone shell, the local samples and speech synthesis were removed or rewritten against fakes (`lifecycle.test.ts`, `narrativeDelivery.test.ts`, `presentationConfig.test.ts`), and the expected phase lines and victory/defeat titles follow the new canon. `uoSamples.test.ts` was recovered in Block 09-A with an all-enabled manifest fixture. New: `games/unknownOpponent/uoRecordedAudio.test.ts` (controller-level recorded audio: disabled by default, priority, missing-file fallback, mute, pause, cleanup, retry), `adapters/unknownOpponentRunBridge.test.ts`, `adapters/UnknownOpponentArcade.test.ts`, `games/unknownOpponent/lastExitIntegration.test.ts`, `src/ui/ArcadeCabinets.lastExit.test.ts`. CSS sizing cannot be read under Vitest and needs a manual check.
 
 ## Custom SNAKE.EXE (integrated)
 
@@ -118,15 +119,16 @@ Julian Reyes is the player. Sam speaks from Midnight Rentals on 89.4 MHz (Tape 0
 
 ### Hybrid audio and bilingual voices
 
-Procedural audio is permanent: pattern tones, tuning static, ambience and every horror layer are synthesized by the shared audio engine and always work. Recordings are optional extras played through the original V3 radio processing (fragmented delivery, signal-dependent clarity, radio filters, static). **No audio file is included, copied, downloaded or claimed to be licensed.** Browser speech synthesis is not used.
+Procedural audio is permanent: pattern tones, tuning static, ambience and every horror layer are synthesized by the shared audio engine and always work. Recordings are optional extras played through the original V3 radio processing (fragmented delivery, signal-dependent clarity, radio filters, static). Block 09 enables 10 sound effects (8 in `dead-frequency/sfx/` plus the shared `entity-breathing` and `whisper`); `footsteps` and all 24 voices stay disabled. The WAV files are local only and excluded from Git (a fresh clone falls back to procedural audio); their sources and published licenses are in `docs/THIRD_PARTY_ASSETS.md`. Browser speech synthesis is not used.
 
-- `games/deadFrequency/audioManifest.ts` is the single local manifest: base path, one table per language for the 12 voices, and one table for the 11 effects. Every entry starts with `enabled: false`; a disabled entry is never requested.
+- `games/deadFrequency/audioManifest.ts` is the single local manifest: base path, one table per language for the 12 voices, and one table for the 11 effects. A disabled entry is never requested.
 - Voices are looked up only in the current language (`en` or `es`). A missing English voice never becomes the Spanish one, and the other way round. The subtitle is always the localized text; it stays visible while no recording is audible (and always when muted).
 - A missing, failing or undecodable file never interrupts gameplay: the line is shown as text for its original fallback time.
-- Paths must be local and relative (no scheme, no leading slash, no `..`); anything else is ignored. The architecture test allows the local audio folder and sample decoding only in `audioManifest.ts` and `dfSamples.ts`.
+- Paths must be local and relative (no scheme, no leading slash, no `..`); anything else is ignored. The architecture test allows the local audio folder only in `shared/audio/localAudioManifest.ts`, media file names only in the audio manifests, and sample decoding only in `dfSamples.ts` and `uoSamples.ts`.
+- The shared effects `entity-breathing.wav`, `footsteps.wav` and `whisper.wav` come from `shared/audio/localAudioManifest.ts` (folder `public/arcade-audio-local/shared/`), so DEAD FREQUENCY and LAST EXIT use the same file without a copy.
 - Gains, routing, fades and clarity curves are in `presentationConfig.ts` (`audio`), fallback durations in `narrative.fallbackMs`, scene timing in `narrative.scenes`.
 
-To enable a file: copy it to `public/arcade-audio-local/dead-frequency/<path in the table>`, set `enabled: true` in `audioManifest.ts`, and record its license. To replace a file, change its `file` value.
+To enable a file: copy it to `public/arcade-audio-local/dead-frequency/<path in the table>` (shared effects: `public/arcade-audio-local/shared/<file>`), set `enabled: true` in `audioManifest.ts` (shared effects: in `shared/audio/localAudioManifest.ts`, which enables them for both games), and record its license. To replace a file, change its `file` value.
 
 #### Voice files (12 per language)
 
@@ -166,18 +168,18 @@ Dialogue (text is in `dialogue.ts`, `LOST_SIGNAL_LINES`):
 
 #### Optional sound effects (language independent)
 
-Folder `public/arcade-audio-local/dead-frequency/sfx/`. The procedural horror layers remain the fallback.
+Folder `public/arcade-audio-local/dead-frequency/sfx/`, except the shared rows marked below, which live in `public/arcade-audio-local/shared/`. The procedural horror layers remain the fallback.
 
 | File | Context |
 | --- | --- |
 | `breathing.wav` | Round 2 scene and optional tuning horror, soft, radio filter |
 | `heavy-breathing.wav` | Rounds 3-4 optional tuning horror |
-| `entity-breathing.wav` | Round 5 scene and rounds 4-5 horror, no radio filter |
+| `entity-breathing.wav` (shared) | Round 5 scene and rounds 4-5 horror, no radio filter |
 | `knocking.wav` | Round 3 scene and rounds 2-3 horror, radio filter |
 | `urgent-knocking.wav` | Round 4 optional horror |
-| `footsteps.wav` | Round 4 scene and rounds 4-5 horror |
+| `footsteps.wav` (shared, provenance hold: keep disabled) | Round 4 scene and rounds 4-5 horror |
 | `door-creak.wav` | Round 5 scene (segment from 5.2 s) and round 5 horror |
-| `whisper.wav` | Rounds 3-5 optional horror |
+| `whisper.wav` (shared) | Rounds 3-5 optional horror |
 | `distant-laugh.wav` | Round 5 optional horror |
 | `disconnect.wav` | Finale disconnection |
 | `final-tone.wav` | Finale last tone |
