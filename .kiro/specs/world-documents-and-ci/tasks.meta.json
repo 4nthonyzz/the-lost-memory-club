@@ -1,0 +1,456 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Audit current text and confirm real key bindings": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304322443
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304329836
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304516219
+      }
+    ],
+    "2.1 Update `manual-maze` in `archiveDocuments.ts`: replace the `CONTROLS` block lines with": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304322638
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304516449
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304673799
+      }
+    ],
+    "3.1 Update `ARCHIVE_DOCUMENTS_ES['manual-maze']` in `worldStrings.ts` to mirror the new": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304322750
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304674081
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304789186
+      }
+    ],
+    "4.1 Update `manual-frequency` `CONTROLS` block in `archiveDocuments.ts`: state drag-the-knob,": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304322875
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304847529
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304983728
+      }
+    ],
+    "4.2 Update `ARCHIVE_DOCUMENTS_ES['manual-frequency']` in `worldStrings.ts` to mirror task 4.1": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304323017
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304984985
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305075859
+      }
+    ],
+    "5.1 Confirm `manual-snake` `CONTROLS` block in `archiveDocuments.ts` and its Spanish": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304323151
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305082576
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305231196
+      }
+    ],
+    "6.1 Add or extend a block in `manual-snake` (English, `archiveDocuments.ts`) connecting": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304323283
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305233487
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305327651
+      }
+    ],
+    "6.2 Add or extend a block in `manual-maze` (English) connecting LAST EXIT to Leo and hinting": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304323418
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305328784
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305434339
+      }
+    ],
+    "6.3 Add or extend a block in `manual-frequency` (English) connecting DEAD FREQUENCY to Sam": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304323531
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305434984
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305829060
+      }
+    ],
+    "7.1 Add or extend a sentence in `desk-notebook` (or the most relevant existing counter note)": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304323657
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305830665
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306080303
+      }
+    ],
+    "8.1 Create `src/world/logic/worldTextAudit.test.ts` implementing Property 1 (no stale": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304323769
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306081149
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306227197
+      }
+    ],
+    "8.2 In the same file, implement Property 2 (English/Spanish control-key token parity) over a": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304323873
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306227749
+      }
+    ],
+    "9.1 Re-check `DEFAULT_WORLD_HUD.controlsLines` and `DEFAULT_WORLD_HUD_ES.controlsLines`": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304324007
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306228668
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306414027
+      }
+    ],
+    "10. Checkpoint - world text tests pass": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304324147
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306934791
+      }
+    ],
+    "11.1 Scan `README.md` and `src/world/README.md` for any current-tense \"SHADOW FIGHT\" naming": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304324241
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306415989
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306555237
+      }
+    ],
+    "12.1 In `docs/THIRD_PARTY_ASSETS.md`, update rows whose \"Game\" column reads `UNKNOWN": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304324361
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306557044
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306617207
+      }
+    ],
+    "13.1 In `.github/workflows/ci.yml`, change the line `- run: npm test` to": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304324479
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306619209
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306648900
+      }
+    ],
+    "13.2 Note in this tasks file (see Notes below) that `--maxWorkers=2` is a mitigation for a": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304324629
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306649574
+      }
+    ],
+    "14. Final verification": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304324737
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306650013
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306935065
+      }
+    ],
+    "2. Fix LAST EXIT control text and title references in the English source": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304673884
+      }
+    ],
+    "3. Fix LAST EXIT control text and title references in the Spanish source": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304789398
+      }
+    ],
+    "3.2 Extend `src/world/logic/worldStrings.test.ts` with example assertions mirroring task": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304789632
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796304846503
+      }
+    ],
+    "4. Fix DEAD FREQUENCY tuning control text in English and Spanish": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305075949
+      }
+    ],
+    "4.3 Extend `archiveDocuments.test.ts` and `worldStrings.test.ts` with example assertions for": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305076585
+      },
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305082018
+      }
+    ],
+    "5. Confirm SNAKE.EXE control text is accurate and add the required Escape line": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305231314
+      }
+    ],
+    "5.2 Extend `archiveDocuments.test.ts`/`worldStrings.test.ts` with an example assertion for": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305232484
+      }
+    ],
+    "6. Enrich manual narrative: cabinet-to-friend links and audio-cue hints": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305829132
+      }
+    ],
+    "6.4 Extend `archiveDocuments.test.ts`/`worldStrings.test.ts` with example assertions that": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796305829381
+      }
+    ],
+    "7. Explain the FOR J. box and ARCHIVE-09 dependency near the TV/desk notes": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306080368
+      }
+    ],
+    "7.2 Extend `archiveDocuments.test.ts`/`worldStrings.test.ts` with an example assertion that": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306080467
+      }
+    ],
+    "8. Add the cross-cutting title-ban and key-token-parity tests": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306227839
+      }
+    ],
+    "9. Confirm `WorldOverlay.tsx` default controls list is still accurate": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306414158
+      }
+    ],
+    "9.2 Confirm `src/App.hudStacks.test.ts` and `src/world/overlay/hudStacks.test.ts` still pass": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306415205
+      }
+    ],
+    "11. Update README.md and src/world/README.md": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306555335
+      }
+    ],
+    "11.2 Add or extend a raw-text test (alongside `worldTextAudit.test.ts` or a new small docs": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306556291
+      }
+    ],
+    "12. Update docs/THIRD_PARTY_ASSETS.md game-name column": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306617337
+      }
+    ],
+    "12.2 Add a raw-text test asserting the asset path strings (e.g.": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306618264
+      }
+    ],
+    "13. Apply the CI worker-timeout mitigation": [
+      {
+        "executionId": "706d539a-54e3-4195-96b7-7c429a40029c",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796306649664
+      }
+    ]
+  }
+}

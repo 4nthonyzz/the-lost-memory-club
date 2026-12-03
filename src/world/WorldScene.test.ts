@@ -378,7 +378,7 @@ describe('WorldScene interactable props (task 23.2, 24.2)', () => {
     expect(card()?.getAttribute('aria-live')).toBe('polite');
     expect(card()?.getAttribute('aria-label')).toBe('LAST EXIT Manual');
     expect(card()?.textContent).toContain('Press 1 / 2 to switch pages · E or move away to close');
-    expect(card()?.textContent).toContain('Cabinet status: awaiting service');
+    expect(card()?.textContent).toContain('Cabinet status: online, coin slot active');
     expect(message()?.textContent).toBe('');
     pressE(wrapper);
     expect(card()).toBeNull();
@@ -525,7 +525,7 @@ describe('WorldScene themed two-page card (task 27.2)', () => {
     expect(tab(2).textContent).toBe('[2] TECHNICIAN / ANOMALY LOG');
     expect(tab(1).getAttribute('aria-selected')).toBe('true');
     expect(tab(2).getAttribute('aria-selected')).toBe('false');
-    expect(card()?.textContent).toContain('CABINET 02 // MAINTENANCE LOCKOUT');
+    expect(card()?.textContent).toContain('CABINET 02 // PLAYABLE');
     expect(card()?.querySelectorAll('.world-pill').length).toBeGreaterThanOrEqual(3);
     expect(card()?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(panelText()).toContain('OBJECTIVE');

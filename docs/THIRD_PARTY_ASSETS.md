@@ -25,7 +25,7 @@ Before merging any new external asset from `src/arcade/`, `src/memories/`, or `s
 
 Source of this record: the team inventory `Arcade-Audio-Final/Licencias.txt` (inventory review date December 2, 2026). For this release the team checked the Freesound source page of each of the 12 originally selected recordings; every page displays **CC0 1.0 Universal**. That is the published license; the team has not audited the rights of the uploaders' own source material beyond what each page states. Audio preparation software: Audacity. Asset-specific modifications are **not documented per file** in the inventory and are therefore not listed here.
 
-**Release status:** 11 recordings are approved and enabled. The WAV files live in `public/arcade-audio-local/`, which is excluded from accidental staging by the local `info/exclude` rule `/public/arcade-audio-local/`, so they are added to Git only by an explicit forced add. Every recording is optional: SNAKE.EXE stays procedural only, and UNKNOWN OPPONENT (LAST EXIT) and DEAD FREQUENCY fall back to their original Web Audio procedural sounds when a file is missing or disabled.
+**Release status:** 11 recordings are approved and enabled. The WAV files live in `public/arcade-audio-local/`, which is excluded from accidental staging by the local `info/exclude` rule `/public/arcade-audio-local/`, so they are added to Git only by an explicit forced add. Every recording is optional: SNAKE.EXE stays procedural only, and LAST EXIT (UNKNOWN OPPONENT) and DEAD FREQUENCY fall back to their original Web Audio procedural sounds when a file is missing or disabled.
 
 Enabled in `src/arcade/shared/audio/localAudioManifest.ts`, `src/arcade/games/unknownOpponent/uoAudioManifest.ts` and `src/arcade/games/deadFrequency/audioManifest.ts`:
 
@@ -34,14 +34,14 @@ Enabled in `src/arcade/shared/audio/localAudioManifest.ts`, `src/arcade/games/un
 | `dead-frequency/sfx/breathing.wav` | Breathing, calm, mouth exhale | giddster | https://freesound.org/s/336532/ | CC0 1.0 | DEAD FREQUENCY | Human breathing and atmospheric tension |
 | `dead-frequency/sfx/disconnect.wav` | Walkie Talkie - Roger Beep | bruce965 | https://freesound.org/s/321906/ | CC0 1.0 | DEAD FREQUENCY | Radio transmission termination |
 | `dead-frequency/sfx/door-creak.wav` | Creaky Door Slow 01 | Rudmer_Rotteveel | https://freesound.org/s/590947/ | CC0 1.0 | DEAD FREQUENCY | Paranormal door opening |
-| `shared/entity-breathing.wav` | Breathhorror.mp3 | PeanutbutterIsCute | https://freesound.org/s/681871/ | CC0 1.0 | UNKNOWN OPPONENT, DEAD FREQUENCY | Monster breathing and paranormal manifestations |
+| `shared/entity-breathing.wav` | Breathhorror.mp3 | PeanutbutterIsCute | https://freesound.org/s/681871/ | CC0 1.0 | LAST EXIT (UNKNOWN OPPONENT), DEAD FREQUENCY | Monster breathing and paranormal manifestations |
 | `dead-frequency/sfx/final-tone.wav` | Radio beep. | SamsterBirdies | https://freesound.org/s/369867/ | CC0 1.0 | DEAD FREQUENCY | Final electronic radio signal |
-| `unknown-opponent/heartbeat.wav` | heartbeat-80bpm-limited.wav | loudernoises | https://freesound.org/s/332819/ | CC0 1.0 | UNKNOWN OPPONENT | Combat tension (reveal heartbeat). Source: synthesized with MATLAB, processed with Ableton Live (per uploader) |
+| `unknown-opponent/heartbeat.wav` | heartbeat-80bpm-limited.wav | loudernoises | https://freesound.org/s/332819/ | CC0 1.0 | LAST EXIT (UNKNOWN OPPONENT) | Combat tension (reveal heartbeat). Source: synthesized with MATLAB, processed with Ableton Live (per uploader) |
 | `dead-frequency/sfx/heavy-breathing.wav` | Female Breathing heavily | OwlStorm | https://freesound.org/s/151206/ | CC0 1.0 | DEAD FREQUENCY | Fear and intense breathing |
-| `unknown-opponent/horror-stinger.wav` | Metallic Sting | BennettFilmTeacher | https://freesound.org/s/594989/ | CC0 1.0 | UNKNOWN OPPONENT | Enemy transformations and revelations |
+| `unknown-opponent/horror-stinger.wav` | Metallic Sting | BennettFilmTeacher | https://freesound.org/s/594989/ | CC0 1.0 | LAST EXIT (UNKNOWN OPPONENT) | Enemy transformations and revelations |
 | `dead-frequency/sfx/knocking.wav` | knocking on door | denizozturk5749 | https://freesound.org/s/777656/ | CC0 1.0 | DEAD FREQUENCY | Door knocking |
 | `dead-frequency/sfx/urgent-knocking.wav` | Knocking | Rvgerxini | https://freesound.org/s/462317/ | CC0 1.0 | DEAD FREQUENCY | Desperate knocking during horror sequences |
-| `shared/whisper.wav` | Four_Voices_Whispering_6_wEcho.wav | geoneo0 | https://freesound.org/s/193818/ | CC0 1.0 | UNKNOWN OPPONENT, DEAD FREQUENCY | Paranormal whispers. Source: the author's own layered voice recording with reverberation (per uploader) |
+| `shared/whisper.wav` | Four_Voices_Whispering_6_wEcho.wav | geoneo0 | https://freesound.org/s/193818/ | CC0 1.0 | LAST EXIT (UNKNOWN OPPONENT), DEAD FREQUENCY | Paranormal whispers. Source: the author's own layered voice recording with reverberation (per uploader) |
 
 CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/ . Credit is given voluntarily. The project's source code license does not apply to these recordings.
 

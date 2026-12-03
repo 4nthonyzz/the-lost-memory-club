@@ -17,7 +17,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - run: npm test -- --maxWorkers=2
       - run: npm run build
       - name: Verify versioned Kiro specifications
         run: |

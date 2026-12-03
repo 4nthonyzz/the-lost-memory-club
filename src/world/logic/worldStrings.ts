@@ -75,6 +75,7 @@ export interface EsDocumentText {
   pages: readonly [readonly EsBlockText[], readonly EsBlockText[]];
 }
 
+const CABINET_ONLINE_ES = 'Estado de la m\u00e1quina: en servicio, ranura de monedas activa';
 const CABINET_AWAITING_SERVICE_ES = 'Estado de la m\u00e1quina: pendiente de reparaci\u00f3n';
 
 export const PAGE_LABELS_ES: readonly [string, string] = ['[1] RESUMEN Y REGLAS', '[2] REGISTRO DEL T\u00c9CNICO / ANOMAL\u00cdAS'];
@@ -99,18 +100,22 @@ export const ARCHIVE_DOCUMENTS_ES: Readonly<Record<ReadableId, EsDocumentText>> 
           heading: 'OBJETIVO',
           lines: [
             'Gu\u00eda a la serpiente de cinta magn\u00e9tica VHS por la pantalla.',
-            'Recoge todos los fragmentos de cinta para alargar la cinta.',
+            'Recoge diez fragmentos de cinta para alargar la cinta y recuperar el recuerdo.',
           ],
         },
         {
           heading: 'CONTROLES',
-          lines: ['Dirige la cabeza con las flechas o con W A S D.', 'Nunca cruces tu propia cola.'],
+          lines: [
+            'Dirige la cabeza con WASD o flechas. Pulsa Intro para empezar.',
+            'Pulsa Esc para salir de la m\u00e1quina.',
+            'Nunca cruces tu propia cola.',
+          ],
         },
         {
           heading: 'ANOMAL\u00cdA DE SOMBRA',
           lines: [
-            'AVISO: una serpiente de sombra, hilada con cinta desenrollada, recorre el mismo tablero.',
-            'Si alcanza tu cabeza, la partida termina.',
+            'AVISO: una serpiente de sombra, hilada con cinta desenrollada, sigue el camino que recorriste antes.',
+            'Con el tiempo su rastro se vuelve rojo y mortal. Si toca tu cabeza, la partida termina.',
           ],
         },
       ],
@@ -123,13 +128,20 @@ export const ARCHIVE_DOCUMENTS_ES: Readonly<Record<ReadableId, EsDocumentText>> 
           heading: 'C\u00d3DIGO OCULTO',
           lines: ['An\u00f3talo. Puede abrir algo en el archivo.', 'Solo se muestra un instante, as\u00ed que ten un bol\u00edgrafo a mano.'],
         },
+        {
+          heading: 'ESCUCHA CON ATENCI\u00d3N',
+          lines: [
+            'Maya es la voz que esta m\u00e1quina intenta borrar de la cinta.',
+            'Escucha el aviso del fantasma, el latido tras el noveno fragmento, la est\u00e1tica, la distorsi\u00f3n y la interferencia de se\u00f1al.',
+          ],
+        },
       ],
     ],
   },
   'manual-maze': {
     tag: 'MANUAL DE LA RECREATIVA // M\u00c1QUINA 02',
     title: 'Manual de LAST EXIT',
-    status: 'M\u00c1QUINA 02 // BLOQUEO POR MANTENIMIENTO',
+    status: 'M\u00c1QUINA 02 // JUGABLE',
     specs: [
       { label: 'M\u00c1QUINA', value: '02' },
       { label: 'FRAGMENTOS', value: '3' },
@@ -140,39 +152,51 @@ export const ARCHIVE_DOCUMENTS_ES: Readonly<Record<ReadableId, EsDocumentText>> 
         {
           heading: 'OBJETIVO',
           lines: [
-            'LAST EXIT lanza al jugador a un laberinto oscuro cuyas paredes cambian cuando nadie mira.',
-            'Tres fragmentos de fotograf\u00eda se perdieron dentro. Recupera los tres antes de buscar la salida.',
+            'LAST EXIT es un combate cuerpo a cuerpo contra un rival que copia tu forma de moverte.',
+            'Gana el combate para recuperar el recuerdo, una fotograf\u00eda rota en tres fragmentos.',
           ],
         },
         {
           heading: 'CONTROLES',
-          lines: ['Camina con las flechas o con W A S D.', 'No te f\u00edes de un pasillo que ya has recorrido.'],
+          lines: [
+            'Mu\u00e9vete con A o D, o con las flechas izquierda y derecha. Salta con W o la flecha arriba.',
+            'Ataque r\u00e1pido: J, Z o 1. Ataque fuerte: K, X o 2.',
+            'Bloqueo: L, C o 3.',
+            'Pulsa Esc para salir de la m\u00e1quina.',
+          ],
         },
         {
           heading: 'PELIGRO DE LA ENTIDAD',
           lines: [
-            'Algo recorre los pasillos. Nunca corre y nunca se detiene.',
-            'Si lo oyes a tu espalda, gira en la esquina m\u00e1s cercana.',
+            'El rival se adapta y refleja tus movimientos durante cuatro fases, hasta terminar en un reflejo.',
+            'Un bloqueo o una esquiva baja abre una breve ventana de contraataque. Golpea antes de que se cierre.',
           ],
         },
       ],
       [
         {
           heading: 'REGISTRO DEL T\u00c9CNICO',
-          lines: ['La ranura de monedas est\u00e1 bloqueada por mantenimiento. La placa no se ha reparado desde que cambi\u00f3 la sala.'],
+          lines: ['La ranura de monedas vuelve a funcionar. La placa se repar\u00f3 despu\u00e9s de que cambiara la sala.'],
         },
         {
           heading: 'ANOMAL\u00cdA',
-          lines: ['El pasillo de la fotograf\u00eda de servicio no coincide con el diagrama de la m\u00e1quina.'],
+          lines: ['La figura de la fotograf\u00eda de servicio no coincide con el diagrama de la m\u00e1quina.'],
+        },
+        {
+          heading: 'ESCUCHA CON ATENCI\u00d3N',
+          lines: [
+            'Leo es el amigo que esta m\u00e1quina copi\u00f3. Su recuerdo es la Cinta 02, 23:41, La llave sobre el mostrador.',
+            'Escucha el aviso del ataque enemigo: un ataque BAJO significa saltar. Cuando oigas la se\u00f1al de contraataque listo, golpea.',
+          ],
         },
       ],
     ],
-    statusLine: CABINET_AWAITING_SERVICE_ES,
+    statusLine: CABINET_ONLINE_ES,
   },
   'manual-frequency': {
     tag: 'MANUAL DE LA RECREATIVA // M\u00c1QUINA 03',
     title: 'Manual de DEAD FREQUENCY',
-    status: 'M\u00c1QUINA 03 // ANOMAL\u00cdA DE SE\u00d1AL',
+    status: 'M\u00c1QUINA 03 // JUGABLE',
     specs: [
       { label: 'M\u00c1QUINA', value: '03' },
       { label: 'PORTADORA', value: '89.4 MHz' },
@@ -183,17 +207,23 @@ export const ARCHIVE_DOCUMENTS_ES: Readonly<Record<ReadableId, EsDocumentText>> 
         {
           heading: 'OBJETIVO',
           lines: [
-            'DEAD FREQUENCY reproduce una secuencia de tonos de radio.',
-            'Repite cada secuencia exactamente para descifrar la transmisi\u00f3n que sigue.',
+            'DEAD FREQUENCY es un juego de radio de cinco rondas. Sintoniza el dial en una emisora y repite el patr\u00f3n de tonos que reproduce.',
+            'El patr\u00f3n se alarga en cada ronda. Tres errores terminan la sesi\u00f3n.',
           ],
         },
         {
           heading: 'CONTROLES',
-          lines: ['Repite cada tono en el panel de la m\u00e1quina, en orden.', 'Las secuencias de memoria se alargan en cada ronda.'],
+          lines: [
+            'Sintoniza: arrastra la perilla con el rat\u00f3n, o pulsa A o D, o las flechas izquierda y derecha.',
+            'Mant\u00e9n May\u00fas para pasos grandes. Pulsa W o S, o las flechas arriba y abajo, para el ajuste fino de 0,1 MHz.',
+            'Tonos: pulsa 1 a 4 o haz clic en los botones. Retroceso deshace, C borra, R repite, Intro transmite.',
+            'Pulsa Esc para salir de la m\u00e1quina.',
+          ],
         },
         {
           heading: 'PROTOCOLO DE SINTONIZACI\u00d3N',
           lines: [
+            'Gira la perilla hasta que la voz se aclare y mant\u00e9n la se\u00f1al. En las rondas finales se desplaza, as\u00ed que s\u00edguela.',
             'Escucha los silencios entre los tonos, porque los silencios importan.',
             'Portadora de referencia: 89.4 MHz.',
           ],
@@ -211,9 +241,16 @@ export const ARCHIVE_DOCUMENTS_ES: Readonly<Record<ReadableId, EsDocumentText>> 
           heading: 'NOTA DEL T\u00c9CNICO',
           lines: ['Los tonos no se detienen cuando la m\u00e1quina se apaga.'],
         },
+        {
+          heading: 'ESCUCHA CON ATENCI\u00d3N',
+          lines: [
+            'Sam es el amigo que esta m\u00e1quina sintoniz\u00f3. Su recuerdo es la Cinta 03, 23:58, El sabotaje, la radio de emergencia.',
+            'Escucha la voz de la emisora y los cuatro tonos: latido, campana, pitido y melod\u00eda. La est\u00e1tica se desvanece cuando la se\u00f1al se fija. Un pulso de deriva avisa de que la se\u00f1al se mover\u00e1, y un chasquido significa que se ha desplazado.',
+          ],
+        },
       ],
     ],
-    statusLine: CABINET_AWAITING_SERVICE_ES,
+    statusLine: CABINET_ONLINE_ES,
   },
   'desk-notebook': {
     tag: 'REGISTRO DEL T\u00c9CNICO // NOV 1996',
@@ -250,6 +287,14 @@ export const ARCHIVE_DOCUMENTS_ES: Readonly<Record<ReadableId, EsDocumentText>> 
         {
           heading: 'PREGUNTA ABIERTA',
           lines: ['\u00bfQui\u00e9n devuelve las cintas a la consola despu\u00e9s de cerrar la m\u00e1quina?'],
+        },
+        {
+          heading: 'AMBAS, EN CUALQUIER ORDEN',
+          lines: [
+            'Maya dej\u00f3 una caja en el mostrador junto al televisor, marcada FOR J. En el paquete escribi\u00f3 "Para Julian".',
+            'ARCHIVE-09 es la cinta alterada por el fuego, la grabaci\u00f3n de Julian de esa noche, de 23:00 a 23:58. Muestra lo que pas\u00f3.',
+            'Julian necesita ambas. La caja guarda la cinta que Maya le dej\u00f3, y solo se reproduce como la verdad cuando el archivo la muestra.',
+          ],
         },
       ],
     ],

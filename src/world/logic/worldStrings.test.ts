@@ -174,6 +174,106 @@ describe('Property 6: EN/ES tables are structurally identical', () => {
   });
 });
 
+describe('manual-maze Spanish text (LAST EXIT fighter)', () => {
+  const doc = ARCHIVE_DOCUMENTS_ES['manual-maze'];
+  const blocks = doc.pages.flat();
+  const controls = blocks.find((b) => b.heading === 'CONTROLES');
+  const controlsText = (controls?.lines ?? []).join('\n');
+  const allText = [doc.tag, doc.title, doc.status, doc.statusLine ?? '', ...blocks.flatMap((b) => [b.heading, ...b.lines])].join('\n');
+
+  it('uses the LAST EXIT manual title and no old game titles', () => {
+    expect(doc.title).toBe('Manual de LAST EXIT');
+    expect(allText).not.toMatch(/SHADOW FIGHT|UNKNOWN OPPONENT|[ÚU]ltima Salida/i);
+  });
+
+  it('CONTROLES block lists the fighter key tokens', () => {
+    expect(controls).toBeDefined();
+    for (const token of [/\bA\b/, /\bD\b/, /\bJ\b/, /\bZ\b/, /\b1\b/, /\bK\b/, /\bX\b/, /\b2\b/, /\bL\b/, /\bC\b/, /\b3\b/, /\bW\b/, /\bEsc\b/]) {
+      expect(controlsText).toMatch(token);
+    }
+  });
+
+  it('CONTROLES block makes no S or Down binding claims', () => {
+    expect(controlsText).not.toMatch(/\bS\b/);
+    expect(controlsText).not.toMatch(/abajo|\bdown\b/i);
+  });
+
+  it('has the new status pill and status line', () => {
+    expect(doc.status).toBe('M\u00c1QUINA 02 // JUGABLE');
+    expect(doc.statusLine).toBe('Estado de la m\u00e1quina: en servicio, ranura de monedas activa');
+  });
+});
+
+describe('manual-snake Spanish Maya link and audio-cue hint (task 6.1)', () => {
+  const block = ARCHIVE_DOCUMENTS_ES['manual-snake'].pages[1].find((b) => b.heading.startsWith('ESCUCHA'));
+  const text = (block?.lines ?? []).join('\n');
+
+  it('names Maya and the real Snake audio cues', () => {
+    expect(block).toBeDefined();
+    expect(text).toMatch(/Maya/);
+    for (const token of [/fantasma/, /latido/, /noveno fragmento/, /est\u00e1tica/, /distorsi\u00f3n/, /interferencia/]) {
+      expect(text).toMatch(token);
+    }
+  });
+});
+
+describe('manual-maze Spanish Leo link and audio-cue hint (task 6.2)', () => {
+  const block = ARCHIVE_DOCUMENTS_ES['manual-maze'].pages[1].find((b) => b.heading.startsWith('ESCUCHA'));
+  const text = (block?.lines ?? []).join('\n');
+
+  it('names Leo, the tape and the real LAST EXIT audio cues', () => {
+    expect(block).toBeDefined();
+    expect(block?.lines.length).toBeLessThanOrEqual(3);
+    for (const token of [/Leo/, /Cinta 02/, /23:41/, /La llave sobre el mostrador/, /ataque enemigo/, /BAJO/, /saltar/, /contraataque listo/]) {
+      expect(text).toMatch(token);
+    }
+  });
+});
+
+describe('manual-frequency Spanish Sam link and audio-cue hint (task 6.3)', () => {
+  const block = ARCHIVE_DOCUMENTS_ES['manual-frequency'].pages[1].find((b) => b.heading.startsWith('ESCUCHA'));
+  const text = (block?.lines ?? []).join('\n');
+
+  it('names Sam, the tape and the real DEAD FREQUENCY audio cues', () => {
+    expect(block).toBeDefined();
+    expect(block?.lines.length).toBeLessThanOrEqual(3);
+    for (const token of [/Sam/, /Cinta 03/, /23:58/, /El sabotaje/, /voz de la emisora/, /latido/, /campana/, /pitido/, /melod\u00eda/, /est\u00e1tica/, /deriva/, /desplazado/]) {
+      expect(text).toMatch(token);
+    }
+  });
+});
+
+describe('manual-snake Spanish text (SNAKE.EXE controls)', () => {
+  const doc = ARCHIVE_DOCUMENTS_ES['manual-snake'];
+  const controls = doc.pages.flat().find((b) => b.heading === 'CONTROLES');
+  const controlsText = (controls?.lines ?? []).join('\n');
+
+  it('CONTROLES block lists WASD, flechas, Intro and Esc and keeps the tail line', () => {
+    expect(controls).toBeDefined();
+    for (const token of [/WASD/, /flechas/, /Intro/, /\bEsc\b/, /Nunca cruces tu propia cola/]) {
+      expect(controlsText).toMatch(token);
+    }
+  });
+});
+
+describe('manual-frequency Spanish text (DEAD FREQUENCY tuning)', () => {
+  const doc = ARCHIVE_DOCUMENTS_ES['manual-frequency'];
+  const controls = doc.pages.flat().find((b) => b.heading === 'CONTROLES');
+  const controlsText = (controls?.lines ?? []).join('\n');
+
+  it('CONTROLES block lists the tuning key tokens', () => {
+    expect(controls).toBeDefined();
+    for (const token of [/\bA\b/, /\bD\b/, /\bW\b/, /\bS\b/, /May\u00fas/, /0,1 MHz/, /\bEsc\b/, /1 a 4/, /Retroceso/, /Intro/, /flechas/]) {
+      expect(controlsText).toMatch(token);
+    }
+  });
+
+  it('has the playable pill and the online status line', () => {
+    expect(doc.status).toBe('M\u00c1QUINA 03 // JUGABLE');
+    expect(doc.statusLine).toBe('Estado de la m\u00e1quina: en servicio, ranura de monedas activa');
+  });
+});
+
 describe('proper nouns', () => {
   it('stay unchanged: each occurs as often in the Spanish tables as in the English tables', () => {
     const en = [...EN.values()].join('\n');
@@ -189,5 +289,18 @@ describe('proper nouns', () => {
     expect(localizeArchiveDocument('manual-snake', 'es').title).toContain('SNAKE.EXE');
     expect(localizeArchiveDocument('manual-maze', 'es').title).toContain('LAST EXIT');
     expect(localizeArchiveDocument('manual-frequency', 'es').title).toContain('DEAD FREQUENCY');
+  });
+});
+
+describe('desk-notebook Spanish FOR J. and ARCHIVE-09 note (task 7.2)', () => {
+  const block = ARCHIVE_DOCUMENTS_ES['desk-notebook'].pages[1].find((b) => b.heading.startsWith('AMBAS'));
+  const text = (block?.lines ?? []).join('\n');
+
+  it('names the FOR J. box, ARCHIVE-09, Maya, Julian and that both are needed', () => {
+    expect(block).toBeDefined();
+    expect(block?.lines.length).toBeLessThanOrEqual(3);
+    for (const token of [/FOR J\./, /ARCHIVE-09/, /Maya/, /Julian/, /Para Julian/, /ambas/]) {
+      expect(text).toMatch(token);
+    }
   });
 });

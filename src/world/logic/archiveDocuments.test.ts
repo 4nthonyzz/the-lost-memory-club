@@ -17,6 +17,57 @@ const rawSource = (
   import.meta.glob('./archiveDocuments.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 )['./archiveDocuments.ts'];
 
+describe('manual-snake controls text (task 5.2)', () => {
+  const controls = ARCHIVE_DOCUMENTS['manual-snake'].pages[0].blocks.find((b) => b.heading === 'CONTROLS');
+  const text = (controls?.lines ?? []).join('\n');
+
+  it('names WASD, the Arrow keys, Enter and Esc and keeps the tail line', () => {
+    expect(controls).toBeDefined();
+    for (const token of [/WASD/, /Arrow keys/, /Enter/, /\bEsc\b/, /Never cross your own tail\./]) {
+      expect(text).toMatch(token);
+    }
+  });
+});
+
+describe('manual-snake Maya link and audio-cue hint (task 6.1)', () => {
+  const block = ARCHIVE_DOCUMENTS['manual-snake'].pages[1].blocks.find((b) => b.heading === 'LISTEN CLOSELY');
+  const text = (block?.lines ?? []).join('\n');
+
+  it('names Maya and only the real Snake audio cues', () => {
+    expect(block).toBeDefined();
+    expect(text).toMatch(/Maya/);
+    for (const token of [/ghost warning/, /heartbeat/, /ninth fragment/, /static/, /distortion/, /signal interference/]) {
+      expect(text).toMatch(token);
+    }
+  });
+});
+
+describe('manual-maze Leo link and audio-cue hint (task 6.2)', () => {
+  const block = ARCHIVE_DOCUMENTS['manual-maze'].pages[1].blocks.find((b) => b.heading === 'LISTEN CLOSELY');
+  const text = (block?.lines ?? []).join('\n');
+
+  it('names Leo, Tape 02 and only real LAST EXIT audio cues', () => {
+    expect(block).toBeDefined();
+    expect(block?.lines.length).toBeLessThanOrEqual(3);
+    for (const token of [/Leo/, /Tape 02/, /23:41/, /The Key on the Counter/, /enemy attack/, /LOW/, /jump/, /counter ready/]) {
+      expect(text).toMatch(token);
+    }
+  });
+});
+
+describe('manual-frequency Sam link and audio-cue hint (task 6.3)', () => {
+  const block = ARCHIVE_DOCUMENTS['manual-frequency'].pages[1].blocks.find((b) => b.heading === 'LISTEN CLOSELY');
+  const text = (block?.lines ?? []).join('\n');
+
+  it('names Sam, Tape 03 and only real DEAD FREQUENCY audio cues', () => {
+    expect(block).toBeDefined();
+    expect(block?.lines.length).toBeLessThanOrEqual(3);
+    for (const token of [/Sam/, /Tape 03/, /23:58/, /The Sabotage/, /station voice/, /heartbeat/, /bell/, /beep/, /melody/, /Static/, /drift/, /shifted/]) {
+      expect(text).toMatch(token);
+    }
+  });
+});
+
 describe('archive documents (task 24.2, 27.2)', () => {
   it('has exactly the seven readable props with the exact tags and titles', () => {
     expect([...READABLE_IDS]).toEqual(['manual-snake', 'manual-maze', 'manual-frequency', 'desk-notebook', 'cork-board', 'poster-shift', 'poster-archive']);
@@ -67,10 +118,10 @@ describe('archive documents (task 24.2, 27.2)', () => {
     expect(ARCHIVE_DOCUMENTS['manual-snake'].status).toBe('CABINET 01 // PLAYABLE');
     expect(ARCHIVE_DOCUMENTS['manual-snake'].accent).toBe('#22c55e');
     expect(headings('manual-snake')).toEqual(['OBJECTIVE', 'CONTROLS', 'SHADOW ANOMALY']);
-    expect(ARCHIVE_DOCUMENTS['manual-maze'].status).toBe('CABINET 02 // MAINTENANCE LOCKOUT');
+    expect(ARCHIVE_DOCUMENTS['manual-maze'].status).toBe('CABINET 02 // PLAYABLE');
     expect(ARCHIVE_DOCUMENTS['manual-maze'].accent).toBe('#f43f5e');
     expect(headings('manual-maze')).toEqual(['OBJECTIVE', 'CONTROLS', 'ENTITY HAZARD']);
-    expect(ARCHIVE_DOCUMENTS['manual-frequency'].status).toBe('CABINET 03 // SIGNAL ANOMALY');
+    expect(ARCHIVE_DOCUMENTS['manual-frequency'].status).toBe('CABINET 03 // PLAYABLE');
     expect(ARCHIVE_DOCUMENTS['manual-frequency'].accent).toBe('#f59e0b');
     expect(headings('manual-frequency')).toEqual(['OBJECTIVE', 'CONTROLS', 'TUNING PROTOCOL']);
   });
@@ -88,11 +139,12 @@ describe('archive documents (task 24.2, 27.2)', () => {
     expect(hint).not.toMatch(/\d/);
   });
 
-  it('marks the LAST EXIT and DEAD FREQUENCY cabinets as awaiting service and no other card', () => {
-    expect(ARCHIVE_DOCUMENTS['manual-maze'].statusLine).toBe('Cabinet status: awaiting service');
-    expect(ARCHIVE_DOCUMENTS['manual-frequency'].statusLine).toBe('Cabinet status: awaiting service');
-    expect(archiveDocumentText(ARCHIVE_DOCUMENTS['manual-maze'])).toContain('awaiting service');
-    expect(archiveDocumentText(ARCHIVE_DOCUMENTS['manual-frequency'])).toContain('awaiting service');
+  it('marks LAST EXIT and DEAD FREQUENCY as online and gives no other card a status line', () => {
+    expect(ARCHIVE_DOCUMENTS['manual-maze'].statusLine).toBe('Cabinet status: online, coin slot active');
+    expect(ARCHIVE_DOCUMENTS['manual-frequency'].statusLine).toBe('Cabinet status: online, coin slot active');
+    for (const id of ['manual-maze', 'manual-frequency'] as const) {
+      expect(archiveDocumentText(ARCHIVE_DOCUMENTS[id])).not.toMatch(/awaiting service|locked out|MAINTENANCE/);
+    }
     expect(ARCHIVE_DOCUMENTS['manual-snake'].statusLine).toBeUndefined();
   });
 
@@ -111,7 +163,16 @@ describe('archive documents (task 24.2, 27.2)', () => {
     expect(text('manual-frequency')).toContain('89.4 MHz');
     const tuning = ARCHIVE_DOCUMENTS['manual-frequency'].pages[0].blocks.find((b) => b.heading === 'TUNING PROTOCOL');
     expect(tuning?.lines.join(' ')).toContain('89.4 MHz');
+    const freqControls = ARCHIVE_DOCUMENTS['manual-frequency'].pages[0].blocks.find((b) => b.heading === 'CONTROLS')?.lines.join(' ') ?? '';
+    for (const token of ['drag the knob', 'A or D', 'Left and Right', 'Shift', 'W or S', 'Up and Down', '0.1 MHz', '1 to 4', 'Esc']) {
+      expect(freqControls).toContain(token);
+    }
     expect(text('manual-maze')).toMatch(/three photograph fragments/i);
+    const controls = ARCHIVE_DOCUMENTS['manual-maze'].pages[0].blocks.find((b) => b.heading === 'CONTROLS')?.lines.join(' ') ?? '';
+    for (const token of ['A or D', 'Left and Right', 'W or the Up arrow', 'J, Z or 1', 'K, X or 2', 'L, C or 3', 'Esc']) {
+      expect(controls).toContain(token);
+    }
+    expect(controls).not.toMatch(/\bS\b|Down/);
     expect(text('desk-notebook')).toContain('unlabeled tapes');
     expect(text('poster-shift')).toContain('PLEASE REWIND. THE TAPE REMEMBERS YOU.');
   });
@@ -174,6 +235,19 @@ describe('open-book manuals (task 29.1)', () => {
       for (const [name, a, b] of pairs) {
         expect(contrastRatio(a, b), `${theme} ${name}`).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+});
+
+describe('desk-notebook FOR J. and ARCHIVE-09 note (task 7.2)', () => {
+  const block = ARCHIVE_DOCUMENTS['desk-notebook'].pages[1].blocks.find((b) => b.heading === 'BOTH, IN ANY ORDER');
+  const text = (block?.lines ?? []).join('\n');
+
+  it('names the FOR J. box, ARCHIVE-09, Maya, Julian and that both are needed', () => {
+    expect(block).toBeDefined();
+    expect(block?.lines.length).toBeLessThanOrEqual(3);
+    for (const token of [/FOR J\./, /ARCHIVE-09/, /Maya/, /Julian/, /Para Julian/, /needs both/]) {
+      expect(text).toMatch(token);
     }
   });
 });

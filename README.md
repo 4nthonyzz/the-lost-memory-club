@@ -117,6 +117,13 @@ Open the local URL printed by Vite in your browser (append `?worldPerf=1` to ins
 - **`M`:** Toggle procedural Web Audio on/off
 - **`Esc`:** Close active inspection overlay
 
+**Arcade cabinet controls** (the manuals in the archive list the same keys):
+
+- **SNAKE.EXE:** `W A S D` or Arrow keys
+- **LAST EXIT:** `A` / `D` or `←` / `→` move, `W` or `↑` jump, `J` / `Z` / `1` quick attack, `K` / `X` / `2` heavy attack, `L` / `C` / `3` block
+- **DEAD FREQUENCY:** drag the knob, or `A` / `D` or `←` / `→` to tune (hold `Shift` for big steps), `W` / `S` or `↑` / `↓` for fine 0.1 MHz steps
+- **`Esc`:** Exit the cabinet
+
 ---
 
 ## Testing and Validation
@@ -143,7 +150,7 @@ Development is organized into isolated feature directories coordinated through t
 | Feature Area | Directory | Status & Responsibility |
 |---|---|---|
 | **World & Exploration** | `src/world/` | **Completed & Merged (`main`)** — Developer 1: 3D archive room, first-person controls, collisions, interactive props, procedural textures, and Web Audio engine |
-| **Haunted Arcade** | `src/arcade/` | **In Progress** — Developer 2: playable retro horror Snake minigame, scoring, win/loss states, and deterministic rules |
+| **Haunted Arcade** | `src/arcade/` | **In Progress** — Developer 2: playable retro horror minigames (SNAKE.EXE, LAST EXIT, DEAD FREQUENCY), scoring, win/loss states, and deterministic rules |
 | **VHS, Narrative & UI** | `src/memories/`, `src/ui/` | **In Progress** — Developer 3: VHS tape playback, memory clues, narrative progression, and `LocalStorage` persistence |
 | **Shared Core Contracts** | `src/core/` | Shared typed event contracts (`StationId`, reducer state) maintained collaboratively |
 

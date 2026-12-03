@@ -32,11 +32,11 @@ export interface WorldHudStrings {
   keyboardLookHint: string;
 }
 
-const DEFAULT_WORLD_HUD: WorldHudStrings = {
+export const DEFAULT_WORLD_HUD: WorldHudStrings = {
   language: 'en',
   controlsShow: 'Show controls',
   controlsHide: 'Hide controls',
-  controlsLines: ['W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with a station', 'F: pick up a nearby tape, token or box', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
+  controlsLines: ['Enter: capture the mouse, then move and look', 'W A S D: move', 'Arrow keys: move', 'Mouse: look (after clicking the view)', 'I J K L: look with the keyboard', 'E: interact with a station', 'F: pick up a nearby tape, token or box', 'Space: jump', 'Esc: release the mouse', 'M: toggle audio'],
   controlsStatus: 'Station messages appear in the status line at the bottom of the screen.',
   audioOn: 'AUDIO: ON [M]',
   audioMuted: 'AUDIO: MUTED [M]',
@@ -48,7 +48,21 @@ const DEFAULT_WORLD_HUD: WorldHudStrings = {
 };
 /** Stable defaults (a fresh `[]` or `{ ...DEFAULT }` per render would defeat React.memo on the children and on this overlay). */
 const NO_LINES: readonly string[] = [];
-const DEFAULT_WORLD_HUD_ES: WorldHudStrings = { ...DEFAULT_WORLD_HUD, language: 'es' };
+/** Spanish copy mirrors src/ui/flowStrings.ts (copied, not imported: world must not depend on ui). */
+export const DEFAULT_WORLD_HUD_ES: WorldHudStrings = {
+  language: 'es',
+  controlsShow: 'Mostrar controles',
+  controlsHide: 'Ocultar controles',
+  controlsLines: ['Enter: capturar el rat\u00f3n, despu\u00e9s moverse y mirar', 'W A S D: moverse', 'Flechas: moverse', 'Rat\u00f3n: mirar (despu\u00e9s de pulsar la vista)', 'I J K L: mirar con teclado', 'E: interactuar con una estaci\u00f3n', 'F: recoger una cinta, ficha o caja cercana', 'Espacio: saltar', 'Esc: liberar el rat\u00f3n', 'M: activar/desactivar audio'],
+  controlsStatus: 'Los mensajes de las estaciones aparecen en la l\u00ednea de estado inferior.',
+  audioOn: 'AUDIO: S\u00cd [M]',
+  audioMuted: 'AUDIO: NO [M]',
+  audioLabel: 'Activar o desactivar audio (M)',
+  notesRead: (read, total) => `NOTAS LE\u00cdDAS: ${read} / ${total}`,
+  panelNoticeActive: 'Solicitud enviada. Pulsa la vista o Enter para seguir explorando. Los mensajes aparecen abajo.',
+  panelNoticePassive: 'Solicitud enviada. La vista se reanuda al cerrar el panel. Los mensajes aparecen abajo.',
+  keyboardLookHint: 'La captura del rat\u00f3n no est\u00e1 disponible. Usa I J K L para mirar y W A S D o las flechas para moverte.',
+};
 export type OverlayMode = 'capturePending' | 'active' | 'inspecting';
 
 export interface WorldOverlayProps {

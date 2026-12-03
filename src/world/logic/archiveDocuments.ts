@@ -49,8 +49,14 @@ export const PAGE_LABELS: readonly [string, string] = ['[1] OVERVIEW & RULES', '
 /** Footer hint shown at the bottom of every card. */
 export const ARCHIVE_FOOTER_HINT = 'Press 1 / 2 to switch pages · E or move away to close';
 
-/** Status line of the cabinets whose games are not playable yet. */
+/**
+ * Status line of a cabinet whose game is not playable yet. No cabinet uses it now; it stays because the shared
+ * chrome strings (`worldStrings.ts`) still reference it until the Spanish mirror (task 4.2) is done.
+ */
 export const CABINET_AWAITING_SERVICE = 'Cabinet status: awaiting service';
+
+/** Status line of a cabinet whose game is playable. */
+export const CABINET_ONLINE = 'Cabinet status: online, coin slot active';
 
 export const READABLE_IDS: readonly ReadableId[] = Object.freeze([
   'manual-snake',
@@ -130,18 +136,22 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
             heading: 'OBJECTIVE',
             lines: [
               'Guide the serpent of magnetic VHS tape around the screen.',
-              'Collect every tape fragment to lengthen the ribbon.',
+              'Collect ten tape fragments to lengthen the ribbon and recover the memory.',
             ],
           },
           {
             heading: 'CONTROLS',
-            lines: ['Steer the head with the arrow keys or W A S D.', 'Never cross your own tail.'],
+            lines: [
+              'Steer the head with WASD or the Arrow keys. Press Enter to start.',
+              'Press Esc to leave the cabinet.',
+              'Never cross your own tail.',
+            ],
           },
           {
             heading: 'SHADOW ANOMALY',
             lines: [
-              'WARNING: a shadow serpent, spun from unwound tape, crawls the same board.',
-              'If it reaches your head the session ends.',
+              'WARNING: a shadow serpent, spun from unwound tape, follows the path you took earlier.',
+              'In time its trail turns red and deadly. If it touches your head the session ends.',
             ],
             highlight: true,
           },
@@ -159,6 +169,13 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
             lines: ['Write it down. It may open something in the archive.', 'It shows only for a moment, so keep a pen ready.'],
             highlight: true,
           },
+          {
+            heading: 'LISTEN CLOSELY',
+            lines: [
+              'Maya is the voice this cabinet keeps trying to tape over.',
+              'Listen for the ghost warning, the heartbeat after the ninth fragment, static, distortion and signal interference.',
+            ],
+          },
         ],
       },
     ],
@@ -170,7 +187,7 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
     title: 'LAST EXIT Manual',
     theme: 'maze',
     accent: '#f43f5e',
-    status: 'CABINET 02 // MAINTENANCE LOCKOUT',
+    status: 'CABINET 02 // PLAYABLE',
     specs: [
       { label: 'CABINET', value: '02' },
       { label: 'FRAGMENTS', value: '3' },
@@ -183,20 +200,25 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
           {
             heading: 'OBJECTIVE',
             lines: [
-              'LAST EXIT drops the player into a dark labyrinth whose walls shift while nobody is watching.',
-              'Three photograph fragments were lost inside. Recover all three before you look for the exit.',
+              'LAST EXIT is a one-on-one stance fight against an opponent that copies the way you move.',
+              'Win the bout to recover the memory, a photograph torn into three photograph fragments.',
             ],
             highlight: true,
           },
           {
             heading: 'CONTROLS',
-            lines: ['Walk with the arrow keys or W A S D.', 'Do not trust a corridor you have already walked.'],
+            lines: [
+              'Move with A or D, or the Left and Right arrows. Jump with W or the Up arrow.',
+              'Quick attack: J, Z or 1. Heavy attack: K, X or 2.',
+              'Block: L, C or 3.',
+              'Press Esc to exit the cabinet.',
+            ],
           },
           {
             heading: 'ENTITY HAZARD',
             lines: [
-              'Something walks the corridors. It never runs and it never stops.',
-              'If you hear it behind you, turn the nearest corner.',
+              'The opponent adapts and mirrors your moves through four phases, ending in a reflection.',
+              'A block or a low dodge opens a short counter window. Strike back before it closes.',
             ],
           },
         ],
@@ -206,17 +228,24 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
         blocks: [
           {
             heading: 'TECHNICIAN LOG',
-            lines: ['The coin door is locked out for service. The board has not been repaired since the room changed.'],
+            lines: ['The coin door is back in service. The board was repaired after the room changed.'],
           },
           {
             heading: 'ANOMALY',
-            lines: ['The corridor in the service photograph does not match the cabinet diagram.'],
+            lines: ['The figure in the service photograph does not match the cabinet diagram.'],
             highlight: true,
+          },
+          {
+            heading: 'LISTEN CLOSELY',
+            lines: [
+              'Leo is the friend this cabinet copied. His memory is Tape 02, 23:41, The Key on the Counter.',
+              'Listen for the enemy attack warning: a LOW attack means jump. When you hear the counter ready cue, strike back.',
+            ],
           },
         ],
       },
     ],
-    statusLine: CABINET_AWAITING_SERVICE,
+    statusLine: CABINET_ONLINE,
   },
   // placeholder lore for review by the story owner (Developer 3)
   'manual-frequency': {
@@ -225,7 +254,7 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
     title: 'DEAD FREQUENCY Manual',
     theme: 'frequency',
     accent: '#f59e0b',
-    status: 'CABINET 03 // SIGNAL ANOMALY',
+    status: 'CABINET 03 // PLAYABLE',
     specs: [
       { label: 'CABINET', value: '03' },
       { label: 'CARRIER', value: '89.4 MHz' },
@@ -238,17 +267,23 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
           {
             heading: 'OBJECTIVE',
             lines: [
-              'DEAD FREQUENCY plays a sequence of radio tones.',
-              'Repeat each sequence exactly to decode the transmission that follows.',
+              'DEAD FREQUENCY is a five-round radio game. Tune the dial to a station, then repeat the tone pattern it plays.',
+              'The pattern grows longer every round. Three errors end the session.',
             ],
           },
           {
             heading: 'CONTROLS',
-            lines: ['Repeat each tone on the cabinet panel, in order.', 'Memory sequences grow longer every round.'],
+            lines: [
+              'Tune: drag the knob with the mouse, or press A or D, or the Left and Right arrows.',
+              'Hold Shift for big steps. Press W or S, or the Up and Down arrows, to fine-tune by 0.1 MHz.',
+              'Tones: press 1 to 4 or click the pads. Backspace undoes, C clears, R repeats, Enter transmits.',
+              'Press Esc to exit the cabinet.',
+            ],
           },
           {
             heading: 'TUNING PROTOCOL',
             lines: [
+              'Turn the knob until the voice clears, then hold the signal. In later rounds it drifts, so follow it.',
               'Listen for the gaps between the tones, because the gaps matter.',
               'Reference carrier: 89.4 MHz.',
             ],
@@ -271,10 +306,17 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
             heading: 'TECHNICIAN NOTE',
             lines: ['The tones do not stop when the cabinet is switched off.'],
           },
+          {
+            heading: 'LISTEN CLOSELY',
+            lines: [
+              'Sam is the friend this cabinet tuned in. His memory is Tape 03, 23:58, The Sabotage, the emergency radio.',
+              'Listen to the station voice and the four tones: heartbeat, bell, beep and melody. Static fades as the signal locks. A drift pulse warns that the signal will move, and a crackle means it has shifted.',
+            ],
+          },
         ],
       },
     ],
-    statusLine: CABINET_AWAITING_SERVICE,
+    statusLine: CABINET_ONLINE,
   },
   // placeholder lore for review by the story owner (Developer 3)
   'desk-notebook': {
@@ -322,6 +364,14 @@ export const ARCHIVE_DOCUMENTS: Readonly<Record<ReadableId, ArchiveDocument>> = 
             heading: 'OPEN QUESTION',
             lines: ['Who returns the tapes to the console after the cabinet is locked?'],
             highlight: true,
+          },
+          {
+            heading: 'BOTH, IN ANY ORDER',
+            lines: [
+              'Maya left a box on the counter by the TV, marked FOR J. On the parcel she wrote "Para Julian".',
+              "ARCHIVE-09 is the altered fire tape, Julian's recording of the night, 23:00 to 23:58. It shows what happened.",
+              'Julian needs both. The box holds the tape Maya left him, and it only plays as the truth once the archive shows it.',
+            ],
           },
         ],
       },
