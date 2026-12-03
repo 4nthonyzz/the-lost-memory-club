@@ -6,9 +6,9 @@
   <p><strong>Kiroween 2026 · Resurrection Category</strong></p>
 </div>
 
-> **Development Status: Active Integration on `main`**
+> **Development Status: Full Core Integration on `main`**
 >
-> The **3D Archive Exploration World (`src/world/**`)** is **complete and merged into `main`** (`1,054` passing automated tests across 34 test suites, `19,988 / 20,000` triangles, 32 procedural textures, and a zero-asset procedural Web Audio engine). The **Haunted Arcade (`src/arcade/`)** and **VHS Narrative & Persistence (`src/memories/`, `src/ui/`)** modules are actively integrating onto this shared `main` foundation.
+> All three core pillars—the **3D Archive Exploration World (`src/world/**`)**, the **Haunted Arcade (`src/arcade/**`)**, and the **VHS Narrative, Multi-Ending Progression & Bilingual UI (`src/memories/**`, `src/ui/**`)**—are **integrated and merged into `main`** (`4,038+` passing automated tests across `215` test suites, `19,988 / 20,000` triangles, `403 / 425` draw calls, `32` procedural textures, and a hybrid procedural + CC0 Web Audio engine).
 
 ---
 
@@ -16,12 +16,13 @@
 
 **The Lost Memory Club** is a browser-based 1990s psychological retro-horror mystery built for **Kiroween 2026** (*Resurrection* category), designed for fans of analog horror, retro arcade culture, and narrative exploration games.
 
-**Resurrecting Obsolete 1990s Tech in the Browser:** Players step into a late-night, abandoned VHS and arcade media archive in first person—flipping through physical two-page arcade manuals, spinning eerie vinyl tracks on a working 1990s Hi-Fi turntable, uncovering clues hidden on a cursed VHS tape, and beating a haunted arcade game to witness how recovered memories permanently alter the room around them.
+**Resurrecting Obsolete 1990s Tech in the Browser:** Players step into a late-night, abandoned VHS and arcade media archive in first person—flipping through bilingual two-page arcade manuals, spinning eerie vinyl tracks on a working 1990s Hi-Fi turntable, beating three haunted arcade cabinets (`SNAKE.EXE`, `LAST EXIT`, and `DEAD FREQUENCY`), restoring corrupted VHS recordings (`ARCHIVE-09`), and uncovering the hidden `FOR J.` parcel to unlock one of three narrative endings.
 
 ### Why It Stands Out
-- **"Scare Me, Then Make It Easy" UX:** Combines unsettling 1990s late-night atmosphere (CRT hum, eerie archive liner notes, flickering attract screens, and dynamic room lighting) with immediate, frictionless controls (`WASD` + lightly smoothed mouse aim, `E` to inspect, `1–5` turntable track hotkeys, `M` mute toggle, and a live `NOTES READ: X / 7` progress counter).
-- **Zero-Asset Procedural Craft:** Every texture (32 procedural canvases), 3D prop, 24 Hz arcade attract screen, and Web Audio synthesizer track/SFX is generated procedurally in code—eliminating external `.glb` or `.mp3` dependencies and ensuring 100% copyright-safe audio.
-- **Reusable Open-Source Architecture:** Built with strict module isolation (`src/world/`, `src/arcade/`, `src/memories/`, `src/core/`) under the MIT License so other web developers can reuse the zero-asset Web Audio synth, procedural texture pipeline, and budget-tested React Three Fiber exploration harness.
+- **"Scare Me, Then Make It Easy" UX:** Combines unsettling 1990s late-night atmosphere (CRT hum, archive technician logs, flickering 24 Hz attract screens, and dynamic room lighting) with immediate, frictionless controls (`WASD` / Arrow keys + exponentially damped mouse look, `E` to inspect, `F` to pick up/insert VHS tapes and evidence, `1–5` turntable hotkeys, `M` mute toggle, and a live `NOTES READ: X / 7` progress counter).
+- **Zero-Asset Procedural Craft + Verified CC0 Audio:** All 32 canvas textures, 3D props, 24 Hz arcade attract screens, and the 1990s Hi-Fi synth soundtrack/ambient SFX are generated procedurally in code, paired with **11 verified CC0-licensed arcade SFX** (`docs/THIRD_PARTY_ASSETS.md`) featuring automatic station audio ducking and zero-leak lifecycle cleanup.
+- **Full Bilingual Localization (`EN` / `ES`):** Instant runtime switching between English and Spanish across HUD prompts, interactive manuals, arcade cabinets, CRT/VCR interfaces, and memory transcripts.
+- **Reusable Open-Source Architecture:** Built with strict module isolation (`src/world/`, `src/arcade/`, `src/memories/`, `src/ui/`, `src/core/`) under the MIT License so other web developers can reuse the Web Audio synth, procedural texture pipeline, and budget-tested React Three Fiber exploration harness.
 
 ---
 
@@ -30,22 +31,29 @@
 This project was engineered using **Kiro IDE** as the core architectural and verification workflow, with all specifications and steering rules preserved at the root of this repository (`/.kiro`):
 
 - **Spec-Driven Development (`.kiro/specs/`):**
-  - `.kiro/specs/game-foundation/` defines the global product requirements, typed station contracts (`StationId = 'vhs' | 'arcade'`), and core state architecture.
-  - `.kiro/specs/world-exploration/` documents 36 incremental implementation and verification tasks (`requirements.md`, `design.md`, `tasks.md`, `tasks.meta.json`) alongside automated audit logs (`test-report.md`, `performance-log.md`, `integration-notes.md`). Structuring specs before implementation prevented context drift across 30+ commits while keeping 3D geometry strictly inside performance budgets.
+  - `.kiro/specs/game-foundation/` defines the global product requirements, typed station contracts (`StationId = 'vhs' | 'arcade'`), and core state reducer architecture.
+  - `.kiro/specs/world-exploration/` & `.kiro/specs/world-documents-and-ci/` document 3D room construction, bilingual archive manuals, `FOR J.` lore notes, and CI stability checks.
+  - `.kiro/specs/arcade-mechanics/`, `.kiro/specs/arcade-input-and-frame-pacing/`, & `.kiro/specs/last-exit-rename-and-controls/` govern the three arcade engines, dual `WASD` + Arrow bindings, zero-allocation `useFrame` loops, exponential mouse smoothing, and unified `LAST EXIT` branding.
+  - `.kiro/specs/vhs-memory-system/` defines VHS tape playback, Polaroid evidence restoration, `LocalStorage` persistence, and the three-ending progression tree.
 - **Steering & Module Isolation (`.kiro/steering/`):**
   - `architecture.md` and `product.md` enforce strict module boundaries across team areas.
-  - `src/world/boundary.test.ts` automatically verifies in CI that `src/world/**` never leaks imports or storage calls into protected modules (`src/core/`, `src/arcade/`, `src/memories/`, `src/ui/`).
+  - `src/world/boundary.test.ts` and `src/arcade/boundary.test.ts` automatically verify in CI that isolated modules never leak forbidden cross-imports or storage calls.
 - **Budget-Verified Procedural Pipeline:**
   - Automated geometry and memory assertions (`modelDetail.test.ts`, `roomLayout.test.ts`, `targeting.test.ts`) enforce hard budgets on every commit: `19,988 / 20,000` triangles, `403 / 425` grouped draw calls, `4` scene lights, and `32` procedural textures (`7.703 MiB <= 7.85 MB`).
 
 ```text
 .kiro/
 ├── specs/
-│   ├── game-foundation/          # Core architecture, contracts, and global tasks
-│   └── world-exploration/        # 36-task 3D world spec, audit logs, and benchmarks
+│   ├── game-foundation/                # Core architecture, contracts, and global reducer
+│   ├── world-exploration/              # 3D archive world spec, audit logs, and benchmarks
+│   ├── arcade-mechanics/               # Rules, scoring, and state machines for all 3 cabinets
+│   ├── arcade-input-and-frame-pacing/  # Dual WASD/Arrow bindings, mouse damping & frame pacing
+│   ├── vhs-memory-system/              # VHS playback, Polaroid clues & 3-ending progression
+│   ├── last-exit-rename-and-controls/  # Canonical LAST EXIT naming & unified control hints
+│   └── world-documents-and-ci/         # Bilingual EN/ES manuals, FOR J. lore & CI worker tuning
 └── steering/
-    ├── architecture.md           # Module isolation & budget rules
-    └── product.md                # 1990s analog horror UX & atmosphere direction
+    ├── architecture.md                 # Module isolation & 3D budget rules
+    └── product.md                      # 1990s analog horror UX & atmosphere direction
 ```
 
 ---
@@ -60,10 +68,11 @@ The visual identity of **The Lost Memory Club** draws inspiration from late-nigh
 
 ### Implemented Features in the Current `main` Build
 
-- **1990s Archive Room & Lighting (`src/world/scene/`, `src/world/layout/`):** First-person navigation with substep collision detection, frame-rate-independent movement + lightly smoothed mouse look (about 38 ms settle), interactive desk lamps coupled to scene lighting, and a `?worldPerf=1` runtime overlay.
-- **Interactive Clues & Two-Page Arcade Manuals (`src/world/overlay/`):** 7 readable archive documents (`NOTES READ: X / 7`), including illustrated two-page spread manuals (`SNAKE.EXE`, `LAST EXIT`, `DEAD FREQUENCY`) with `1` / `2` page switching.
-- **Animated Arcade Cabinets (24 Hz):** Live procedural canvas attract loops running across all 3 arcade machines (automatically pauses while inspecting stations and respects `prefers-reduced-motion`).
-- **Two-Tier 1990s Hi-Fi Turntable & Procedural Web Audio (`src/world/audio/`):** Walnut/steel audio console and 3-way floor loudspeaker featuring a 33 1/3 RPM spinning platter, pivoting tonearm, dynamic *NOW PLAYING* LP jacket, 4 selectable procedural 1990s synth tracks + stop (`1`–`5`), needle-drop/VHS/coin/lamp SFX, automatic station panel audio ducking, and `M` mute toggle (`AudioBadge`).
+- **1990s Archive Room & Lighting (`src/world/scene/`, `src/world/layout/`):** First-person navigation with substep collision detection, frame-rate-independent movement + exponential mouse-look damping (`MOUSE_LOOK_LAMBDA = 60`, ~38 ms settle), zero-allocation `useFrame` frame pacing, interactive desk lamps coupled to scene lighting, and a `?worldPerf=1` runtime overlay.
+- **Interactive Clues & Bilingual Two-Page Manuals (`src/world/overlay/`, `src/world/logic/`):** 7 readable archive documents (`NOTES READ: X / 7`) in English and Spanish, including two-page illustrated manuals (`SNAKE.EXE`, `LAST EXIT`, `DEAD FREQUENCY`) with `1` / `2` page switching, live `PLAYABLE` status, friend links (Maya, Leo, Sam), audio-cue hints, and the technician notebook detailing the `FOR J.` + `ARCHIVE-09` true ending path.
+- **Three Playable Haunted Arcade Cabinets (`src/arcade/`):** Full playable retro-horror minigames (`SNAKE.EXE`, `LAST EXIT`, and `DEAD FREQUENCY`) with 24 Hz procedural canvas attract loops, dual `WASD` + Arrow controls, and deterministic rules.
+- **VHS Tape Deck, Polaroid Clues & 3 Endings (`src/memories/`, `src/ui/`):** CRT television and VCR playback (`ARCHIVE-01`–`03`, `ARCHIVE-09`), Polaroid evidence capture, persistent `LocalStorage` save state, `EN` / `ES` language toggle, and 3 narrative endings (*October 1st*, *31-09-98 Eternal*, and the hidden *What FOR J. Said* redemption ending).
+- **Two-Tier 1990s Hi-Fi Turntable & Hybrid Web Audio (`src/world/audio/`, `src/arcade/shared/audio/`):** Walnut/steel audio console and 3-way floor loudspeaker featuring a 33 1/3 RPM spinning platter, pivoting tonearm, dynamic *NOW PLAYING* LP jacket, 4 selectable procedural 1990s synth tracks + stop (`1`–`5`), procedural room/SFX audio, 11 CC0 arcade SFX, automatic station audio ducking, and `M` mute toggle (`AudioBadge`).
 
 ---
 
@@ -72,11 +81,11 @@ The visual identity of **The Lost Memory Club** draws inspiration from late-nigh
 | Technology | Purpose |
 |---|---|
 | **Kiro IDE** | Spec-driven architecture (`.kiro/specs/`), steering enforcement (`.kiro/steering/`), and task-by-task implementation |
-| **React 18 & TypeScript** | Strict type-safe UI overlays, station routing, and interactive document viewers |
-| **Three.js / React Three Fiber** | Real-time 3D archive rendering, procedural materials, and custom prop geometry |
+| **React 18 & TypeScript** | Strict type-safe UI overlays, bilingual (`EN`/`ES`) localization, station routing, and interactive document viewers |
+| **Three.js / React Three Fiber** | Real-time 3D archive rendering, procedural materials, damped camera rig, and custom prop geometry |
 | **HTML5 Canvas (2D)** | 32 procedural textures and 24 Hz animated arcade attract screens |
-| **Web Audio API** | Zero-asset procedural 1990s synth soundtrack, vinyl needle-drop, VHS, and arcade SFX |
-| **Vitest & GitHub Actions CI** | 1,054+ unit, property, budget, and boundary tests run automatically on push/PR to `main` |
+| **Web Audio API** | Procedural 1990s synth soundtrack, vinyl needle-drop/VHS SFX, and 11 CC0 arcade audio cues |
+| **Vitest & GitHub Actions CI** | 4,038+ unit, property, budget, and boundary tests across 215 suites run automatically on push/PR |
 | **Vite** | Fast local development server and optimized production bundling |
 
 ---
@@ -113,9 +122,10 @@ Open the local URL printed by Vite in your browser (append `?worldPerf=1` to ins
 - **`W A S D` / Arrow Keys:** Walk through the archive
 - **Mouse (Click canvas) / `I J K L`:** Look around
 - **`E`:** Inspect CRT TV/VHS, Arcade Cabinets, Clues, Manuals, Lamps, or Turntable
+- **`F`:** Pick up nearby VHS tapes, tokens, or the `FOR J.` parcel
 - **`1`–`4` / `5`:** Spin tracks 1–4 or stop the 1990s Hi-Fi turntable
-- **`M`:** Toggle procedural Web Audio on/off
-- **`Esc`:** Close active inspection overlay
+- **`M`:** Toggle Web Audio on/off
+- **`Esc`:** Close active inspection overlay or release mouse capture
 
 **Arcade cabinet controls** (the manuals in the archive list the same keys):
 
@@ -134,7 +144,7 @@ Run the full validation suite locally (mirrored by `.github/workflows/ci.yml`):
 # TypeScript type validation
 npm run typecheck
 
-# Automated test suite (1,054+ tests across 34 files)
+# Automated test suite (4,038+ tests across 215 suites)
 npm test
 
 # Production bundle build
@@ -143,16 +153,27 @@ npm run build
 
 ---
 
-## Project Structure and Team Responsibilities
+## Project Structure, Branches & Team Responsibilities
 
 Development is organized into isolated feature directories coordinated through typed contracts in `src/core/`:
 
 | Feature Area | Directory | Status & Responsibility |
 |---|---|---|
-| **World & Exploration** | `src/world/` | **Completed & Merged (`main`)** — Developer 1: 3D archive room, first-person controls, collisions, interactive props, procedural textures, and Web Audio engine |
-| **Haunted Arcade** | `src/arcade/` | **In Progress** — Developer 2: playable retro horror minigames (SNAKE.EXE, LAST EXIT, DEAD FREQUENCY), scoring, win/loss states, and deterministic rules |
-| **VHS, Narrative & UI** | `src/memories/`, `src/ui/` | **In Progress** — Developer 3: VHS tape playback, memory clues, narrative progression, and `LocalStorage` persistence |
-| **Shared Core Contracts** | `src/core/` | Shared typed event contracts (`StationId`, reducer state) maintained collaboratively |
+| **World & Exploration** | `src/world/` | **Completed & Merged (`main`)** — 3D archive room, first-person controls, collisions, bilingual manuals/clues, procedural textures, and Hi-Fi Web Audio engine |
+| **Haunted Arcade** | `src/arcade/` | **Completed & Merged (`main`)** — Playable retro horror minigames (`SNAKE.EXE`, `LAST EXIT`, `DEAD FREQUENCY`), scoring, win/loss states, dual `WASD` + Arrow controls, and CC0 SFX |
+| **VHS, Narrative & UI** | `src/memories/`, `src/ui/` | **Completed & Merged (`main`)** — VHS tape playback, Polaroid evidence restoration, `EN`/`ES` localization, `LocalStorage` persistence, and 3 narrative endings |
+| **Shared Core Contracts** | `src/core/` | Shared typed event contracts (`StationId`, progression rules, reducer state) maintained collaboratively |
+
+### Repository Branch Architecture
+
+| Branch | Purpose & Scope |
+|---|---|
+| `main` | Primary integration and release branch containing the unified 3D world, playable arcade cabinets, VHS narrative progression, and bilingual documentation |
+| `feature/world-exploration` | 3D archive environment, camera smoothing, substep collision physics, 7 interactive `EN`/`ES` manuals/notes, and procedural Web Audio |
+| `feature/arcade-mechanics` | Core game loops, deterministic rules, and state machines for `SNAKE.EXE`, `LAST EXIT`, and `DEAD FREQUENCY` |
+| `feature/arcade-polish` | Dual `WASD` + Arrow bindings, zero-allocation `useFrame` pacing, 11 CC0 arcade audio cues, and canonical `LAST EXIT` branding |
+| `feature/vhs-memory-system` | CRT/VCR tape playback, Polaroid evidence restoration, save persistence, and the 3-ending progression (`FOR J.` + `ARCHIVE-09`) |
+| `test/preview-world` | Isolated sandbox branch for 3D scene layout and camera preview experiments |
 
 For team workflow and branching conventions, see [`docs/TEAM_SETUP.md`](docs/TEAM_SETUP.md).
 
@@ -163,7 +184,7 @@ For team workflow and branching conventions, see [`docs/TEAM_SETUP.md`](docs/TEA
 - **Starter Scaffold Disclosure:** Built upon the initial *The Lost Memory Club* project scaffold (`src/core/` typed contracts and foundation specs); all 3D exploration geometry, procedural textures, Web Audio synthesizer/SFX engine, arcade minigame logic, and VHS narrative systems were created during the Kiroween 2026 submission period.
 - **Zero Exposed Secrets:** No API keys, tokens, or credentials are stored in source control, and `.env*` files are excluded via `.gitignore`.
 - **`.kiro/` Tracked at Root:** Both `.kiro/specs/` and `.kiro/steering/` remain committed and visible at the repository root.
-- **100% Original & Copyright-Safe:** All 3D geometry, textures, UI, and Web Audio synthesis are original code. Third-party dependencies are documented in [`docs/THIRD_PARTY_ASSETS.md`](docs/THIRD_PARTY_ASSETS.md).
+- **Original Code & Verified CC0 Assets:** All 3D geometry, textures, UI, and Web Audio synthesis are original code. Third-party dependencies and CC0 arcade sound effects are documented in [`docs/THIRD_PARTY_ASSETS.md`](docs/THIRD_PARTY_ASSETS.md).
 - **License:** Released under the **MIT License** (see [`LICENSE`](LICENSE)).
 
 ---
@@ -174,7 +195,7 @@ For team workflow and branching conventions, see [`docs/TEAM_SETUP.md`](docs/TEA
 - [x] `.kiro/` directory (`specs/` and `steering/`) tracked at repository root
 - [x] Complete installation, controls, and automated CI validation (`typecheck`, `test`, `build`)
 - [x] 3D exploration world, interactive props, and procedural Web Audio merged into `main`
-- [ ] Full integration of Arcade (`src/arcade/`) and VHS Memory playback (`src/memories/`) on `main`
+- [x] Full integration of Arcade (`src/arcade/`) and VHS Memory playback (`src/memories/`) on `main`
 - [ ] Public YouTube demonstration video (< 3 minutes) and deployed build link for Devpost
 
 ---
