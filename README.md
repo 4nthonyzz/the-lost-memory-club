@@ -8,7 +8,7 @@
 
 > **Development Status: Full Core Integration on `main`**
 >
-> All three core pillars—the **3D Archive Exploration World (`src/world/**`)**, the **Haunted Arcade (`src/arcade/**`)**, and the **VHS Narrative, Multi-Ending Progression & Bilingual UI (`src/memories/**`, `src/ui/**`)**—are **integrated and merged into `main`** (`4,038+` passing automated tests across `215` test suites, `19,988 / 20,000` triangles, `403 / 425` draw calls, `32` procedural textures, and a hybrid procedural + CC0 Web Audio engine).
+> All three core pillars—the **3D Archive Exploration World (`src/world/**`)**, the **Haunted Arcade (`src/arcade/**`)**, and the **VHS Narrative, Multi-Ending Progression & Bilingual UI (`src/memories/**`, `src/ui/**`)**—are **integrated and merged into `main`** (`4,038+` passing automated tests across `215` test suites, `19,988 / 20,000` triangles, `403 / 425` draw calls, `4` scene lights, `32` procedural textures, and a hybrid procedural + CC0 Web Audio engine).
 
 ---
 
@@ -32,7 +32,7 @@ This project was engineered using **Kiro IDE** as the core architectural and ver
 
 - **Spec-Driven Development (`.kiro/specs/`):**
   - `.kiro/specs/game-foundation/` defines the global product requirements, typed station contracts (`StationId = 'vhs' | 'arcade'`), and core state reducer architecture.
-  - `.kiro/specs/world-exploration/` & `.kiro/specs/world-documents-and-ci/` document 3D room construction, bilingual archive manuals, `FOR J.` lore notes, and CI stability checks.
+  - `.kiro/specs/world-exploration/` & `.kiro/specs/world-documents-and-ci/` document 3D room construction, bilingual archive manuals, `FOR J.` lore notes, and CI worker stability checks.
   - `.kiro/specs/arcade-mechanics/`, `.kiro/specs/arcade-input-and-frame-pacing/`, & `.kiro/specs/last-exit-rename-and-controls/` govern the three arcade engines, dual `WASD` + Arrow bindings, zero-allocation `useFrame` loops, exponential mouse smoothing, and unified `LAST EXIT` branding.
   - `.kiro/specs/vhs-memory-system/` defines VHS tape playback, Polaroid evidence restoration, `LocalStorage` persistence, and the three-ending progression tree.
 - **Steering & Module Isolation (`.kiro/steering/`):**
@@ -68,10 +68,10 @@ The visual identity of **The Lost Memory Club** draws inspiration from late-nigh
 
 ### Implemented Features in the Current `main` Build
 
-- **1990s Archive Room & Lighting (`src/world/scene/`, `src/world/layout/`):** First-person navigation with substep collision detection, frame-rate-independent movement + exponential mouse-look damping (`MOUSE_LOOK_LAMBDA = 60`, ~38 ms settle), zero-allocation `useFrame` frame pacing, interactive desk lamps coupled to scene lighting, and a `?worldPerf=1` runtime overlay.
-- **Interactive Clues & Bilingual Two-Page Manuals (`src/world/overlay/`, `src/world/logic/`):** 7 readable archive documents (`NOTES READ: X / 7`) in English and Spanish, including two-page illustrated manuals (`SNAKE.EXE`, `LAST EXIT`, `DEAD FREQUENCY`) with `1` / `2` page switching, live `PLAYABLE` status, friend links (Maya, Leo, Sam), audio-cue hints, and the technician notebook detailing the `FOR J.` + `ARCHIVE-09` true ending path.
+- **1990s Archive Room & Lighting (`src/world/scene/`, `src/world/controller/`, `src/world/layout/`):** First-person navigation with substep collision detection, frame-rate-independent movement + exponential mouse-look damping (`MOUSE_LOOK_LAMBDA = 60`, ~38 ms settle), zero-allocation `useFrame` frame pacing, interactive desk lamps coupled to scene lighting, and a `?worldPerf=1` runtime overlay.
+- **Interactive Clues & Bilingual Two-Page Manuals (`src/world/overlay/`, `src/world/logic/`):** 7 readable archive documents (`NOTES READ: X / 7`) in English and Spanish, including two-page illustrated manuals (`SNAKE.EXE`, `LAST EXIT`, `DEAD FREQUENCY`) with `1` / `2` page switching, live `PLAYABLE` status, friend links (Maya, Leo, Sam), audio-cue hints, and the technician notebook detailing the `FOR J.` ("Para Julian") + `ARCHIVE-09` true ending path.
 - **Three Playable Haunted Arcade Cabinets (`src/arcade/`):** Full playable retro-horror minigames (`SNAKE.EXE`, `LAST EXIT`, and `DEAD FREQUENCY`) with 24 Hz procedural canvas attract loops, dual `WASD` + Arrow controls, and deterministic rules.
-- **VHS Tape Deck, Polaroid Clues & 3 Endings (`src/memories/`, `src/ui/`):** CRT television and VCR playback (`ARCHIVE-01`–`03`, `ARCHIVE-09`), Polaroid evidence capture, persistent `LocalStorage` save state, `EN` / `ES` language toggle, and 3 narrative endings (*October 1st*, *31-09-98 Eternal*, and the hidden *What FOR J. Said* redemption ending).
+- **VHS Tape Deck, Polaroid Clues & 3 Narrative Endings (`src/memories/`, `src/ui/`):** CRT television and VCR playback (`ARCHIVE-01`–`03`, `ARCHIVE-09`), Polaroid evidence capture, persistent `LocalStorage` save state, instant `EN` / `ES` language toggle, and 3 narrative endings (*October 1st*, *31-09-98 Eternal*, and the hidden *What FOR J. Said* redemption ending).
 - **Two-Tier 1990s Hi-Fi Turntable & Hybrid Web Audio (`src/world/audio/`, `src/arcade/shared/audio/`):** Walnut/steel audio console and 3-way floor loudspeaker featuring a 33 1/3 RPM spinning platter, pivoting tonearm, dynamic *NOW PLAYING* LP jacket, 4 selectable procedural 1990s synth tracks + stop (`1`–`5`), procedural room/SFX audio, 11 CC0 arcade SFX, automatic station audio ducking, and `M` mute toggle (`AudioBadge`).
 
 ---
@@ -104,7 +104,7 @@ Before running the project, make sure you have installed:
 Clone the repository and install dependencies:
 
 ```bash
-git clone [https://github.com/4nthonyzz/the-lost-memory-club.git](https://github.com/4nthonyzz/the-lost-memory-club.git)
+git clone https://github.com/4nthonyzz/the-lost-memory-club.git
 cd the-lost-memory-club
 npm install
 ```
@@ -119,8 +119,9 @@ Open the local URL printed by Vite in your browser (append `?worldPerf=1` to ins
 
 ### Controls Quick Reference
 
+- **`Enter`:** Capture mouse to look around in the 3D archive
 - **`W A S D` / Arrow Keys:** Walk through the archive
-- **Mouse (Click canvas) / `I J K L`:** Look around
+- **Mouse / `I J K L`:** Look around
 - **`E`:** Inspect CRT TV/VHS, Arcade Cabinets, Clues, Manuals, Lamps, or Turntable
 - **`F`:** Pick up nearby VHS tapes, tokens, or the `FOR J.` parcel
 - **`1`–`4` / `5`:** Spin tracks 1–4 or stop the 1990s Hi-Fi turntable
@@ -129,9 +130,9 @@ Open the local URL printed by Vite in your browser (append `?worldPerf=1` to ins
 
 **Arcade cabinet controls** (the manuals in the archive list the same keys):
 
-- **SNAKE.EXE:** `W A S D` or Arrow keys
+- **SNAKE.EXE:** `W A S D` or Arrow keys (`Enter` to start)
 - **LAST EXIT:** `A` / `D` or `←` / `→` move, `W` or `↑` jump, `J` / `Z` / `1` quick attack, `K` / `X` / `2` heavy attack, `L` / `C` / `3` block
-- **DEAD FREQUENCY:** drag the knob, or `A` / `D` or `←` / `→` to tune (hold `Shift` for big steps), `W` / `S` or `↑` / `↓` for fine 0.1 MHz steps
+- **DEAD FREQUENCY:** drag the knob, or `A` / `D` or `←` / `→` to tune (hold `Shift` for big steps), `W` / `S` or `↑` / `↓` for fine 0.1 MHz steps, `1`–`4` tones, `Enter` transmit
 - **`Esc`:** Exit the cabinet
 
 ---
@@ -145,7 +146,7 @@ Run the full validation suite locally (mirrored by `.github/workflows/ci.yml`):
 npm run typecheck
 
 # Automated test suite (4,038+ tests across 215 suites)
-npm test
+npm test -- --maxWorkers=2
 
 # Production bundle build
 npm run build
