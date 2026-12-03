@@ -17,7 +17,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test -- --maxWorkers=2
+      - run: npx vitest run src/arcade --no-file-parallelism
+     - run: npx vitest run --exclude "src/arcade/**" --no-file-parallelism
       - run: npm run build
       - name: Verify versioned Kiro specifications
         run: |
