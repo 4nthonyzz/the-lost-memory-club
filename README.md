@@ -11,6 +11,26 @@
 > All three core pillars—the **3D Archive Exploration World (`src/world/**`)**, the **Haunted Arcade (`src/arcade/**`)**, and the **VHS Narrative, Multi-Ending Progression & Bilingual UI (`src/memories/**`, `src/ui/**`)**—are **integrated and merged into `main`** (`4,038+` passing automated tests across `215` test suites, `19,988 / 20,000` triangles, `403 / 425` draw calls, `4` scene lights, `32` procedural textures, and a hybrid procedural + CC0 Web Audio engine).
 
 ---
+## Play the Game & Watch the Demo
+
+[![Play the Game](https://img.shields.io/badge/PLAY_THE_GAME-LIVE_DEMO-238636?style=for-the-badge&logo=github)](https://4nthonyzz.github.io/the-lost-memory-club/)
+[![Watch the Demo](https://img.shields.io/badge/WATCH_DEMO-YOUTUBE-FF0000?style=for-the-badge&logo=youtube)](https://www.youtube.com/watch?v=IyqZGU2VJ-I)
+
+| Resource | Link |
+| :--- | :--- |
+| **Live Game** | [Play The Lost Memory Club](https://4nthonyzz.github.io/the-lost-memory-club/) |
+| **Official Demo (2:57)** | [Watch on YouTube](https://www.youtube.com/watch?v=IyqZGU2VJ-I) |
+| **Source Code** | [GitHub Repository](https://github.com/4nthonyzz/the-lost-memory-club) |
+| **Kiro Specifications** | [Specs and Steering](.kiro/) |
+| **Hackathon** | [Kiroween 2026](https://kiroween.devpost.com/) |
+| **Category** | Resurrection |
+
+No downloads, installation, registration, or API credentials required.
+
+For the best experience, use a modern desktop browser with a keyboard, mouse, and headphones.
+
+---
+
 
 ## About the Project (30-Second Overview)
 
