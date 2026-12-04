@@ -212,13 +212,30 @@ For team workflow and branching conventions, see [`docs/TEAM_SETUP.md`](docs/TEA
 
 ## Kiroween 2026 Submission Checklist
 
-- [x] Public GitHub repository (`4nthonyzz/the-lost-memory-club`) with MIT License
-- [x] `.kiro/` directory (`specs/` and `steering/`) tracked at repository root
-- [x] Complete installation, controls, and automated CI validation (`typecheck`, `test`, `build`)
-- [x] 3D exploration world, interactive props, and procedural Web Audio merged into `main`
-- [x] Full integration of Arcade (`src/arcade/`) and VHS Memory playback (`src/memories/`) on `main`
-- [ ] Public YouTube demonstration video (< 3 minutes) and deployed build link for Devpost
+- [x] Public GitHub repository with MIT License.
+- [x] `.kiro/` directory with specs and steering tracked at repository root.
+- [x] Complete installation instructions, controls, and documentation.
+- [x] Automated TypeScript validation, Vitest tests, and production build.
+- [x] Complete 3D exploration world and interactive retro technology.
+- [x] Three playable arcade games and VHS narrative progression integrated into `main`.
+- [x] Successful GitHub Actions continuous integration on the validated game revision.
+- [x] Successful GitHub Pages production deployment.
+- [x] Publicly accessible playable game.
+- [x] Official YouTube demonstration video under three minutes.
+- [x] Gameplay and Kiro development workflow demonstrated.
+- [x] Third-party assets and licensing documented.
+- [x] Final submission to Kiroween 2026 on Devpost.
+
+### Official Project Links
+
+- **Live Game:** https://4nthonyzz.github.io/the-lost-memory-club/
+- **Official Demo:** https://www.youtube.com/watch?v=IyqZGU2VJ-I
+- **Source Code:** https://github.com/4nthonyzz/the-lost-memory-club
+- **Hackathon:** https://kiroween.devpost.com/
 
 ---
 
-*The Lost Memory Club — Some memories should stay forgotten.*
+**The Lost Memory Club — Some memories should stay forgotten.**
+
+Built with Kiro for Kiroween 2026 — Resurrection.
+
