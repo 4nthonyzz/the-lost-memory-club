@@ -15,7 +15,7 @@ import {
 import type { InputMode } from './inputMode';
 import type { HeldKeys } from './inputState';
 import { clampPitch, validDelta, wrapYaw, type Look } from './look';
-import { clampDt } from './movement';
+import { clampDt, clampLookDt } from './movement';
 import { dampAngle, dampScalar, smoothingAlpha } from './smoothing';
 
 export interface PlayerStepInput {
@@ -68,7 +68,8 @@ const BLOCKED_EPSILON = 1e-6;
  *   puts the rendered look on the target, so nothing glides or drifts. A normal key release decays velocity.
  * - Reduced motion: alpha is 1, identical to the pre-smoothing instantaneous behaviour.
  * - Mouse look moves the target look only. The rendered look follows by damping at MOUSE_LOOK_LAMBDA
- *   (a short, bounded lag), and at LOOK_SMOOTHING_LAMBDA on frames without a mouse delta.
+ *   (a short, bounded lag), and at LOOK_SMOOTHING_LAMBDA on frames without a mouse delta. The look alpha uses
+ *   clampLookDt(dt) (at most LOOK_DT_MAX = 0.05 s) so a hitch cannot snap the view; walking, collision, the keyboard look rate and movement smoothing keep DT_MAX = 0.1 s.
  * - Otherwise the target look takes keyboard input, the rendered look approaches it
  *   (yaw along the shortest arc), the velocity approaches inputVector(rendered yaw) * WALK_SPEED
  *   (rate MOVE_ACCEL_LAMBDA, or MOVE_BRAKE_LAMBDA when braking or reversing), and velocity * dt goes through
@@ -130,7 +131,7 @@ export function stepPlayerInto(i: PlayerStepInput, out: PlayerStepBuffers): void
     tPitch = clampPitch(tPitch + pitchDir * lookStep);
   }
 
-  const lookAlpha = reduced ? 1 : smoothingAlpha(hasMouse ? MOUSE_LOOK_LAMBDA : LOOK_SMOOTHING_LAMBDA, dt);
+  const lookAlpha = reduced ? 1 : smoothingAlpha(hasMouse ? MOUSE_LOOK_LAMBDA : LOOK_SMOOTHING_LAMBDA, clampLookDt(dt));
   const lYaw = reduced ? tYaw : dampAngle(renderedYaw, tYaw, lookAlpha);
   const lPitch = reduced ? tPitch : dampScalar(renderedPitch, tPitch, lookAlpha);
 

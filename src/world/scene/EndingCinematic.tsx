@@ -59,8 +59,9 @@ function CtrScreen({ endingId, startedRef }: { endingId: EndingId; startedRef: {
     const horizontal = endingId === 'bittersweet-dawn' && shutdown >= 0.72 ? 1 - Math.min(1, (shutdown - 0.72) / 0.28) : 1;
     const opacity = endingId === 'archivists-truth' ? Math.max(0.2, 0.94 - progress * 0.52) : shutdown >= 0.98 ? 0 : 0.92;
     mesh.scale.set(horizontal, vertical, 1);
-    material.opacity = opacity;
-    material.color.copy(endingId === 'forever-1998' ? SCREEN_COLOR_FOREVER : endingId === 'archivists-truth' ? SCREEN_COLOR_TRUTH : shutdown < 0.08 ? SCREEN_COLOR_BOOT : SCREEN_COLOR_COOL);
+    if (material.opacity !== opacity) material.opacity = opacity;
+    const tint = endingId === 'forever-1998' ? SCREEN_COLOR_FOREVER : endingId === 'archivists-truth' ? SCREEN_COLOR_TRUTH : shutdown < 0.08 ? SCREEN_COLOR_BOOT : SCREEN_COLOR_COOL;
+    if (!material.color.equals(tint)) material.color.copy(tint);
   });
 
   return (

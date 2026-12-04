@@ -208,7 +208,10 @@ function ArcadeToken({ position }: { position: [number, number, number] }) {
       const pulse = tokenPulseScale(now, reduced)
       ref.current.scale.set(pulse, 1, pulse)
     }
-    if (matRef.current) matRef.current.emissiveIntensity = tokenEmissiveIntensity(now, reduced)
+    if (matRef.current) {
+      const emissive = tokenEmissiveIntensity(now, reduced)
+      if (matRef.current.emissiveIntensity !== emissive) matRef.current.emissiveIntensity = emissive
+    }
   })
   return <group ref={ref} position={position}><mesh castShadow><cylinderGeometry args={[0.045, 0.045, 0.012, 8]} /><meshStandardMaterial ref={matRef} color="#b88a2e" metalness={0.78} roughness={0.32} emissive="#ffc23a" emissiveIntensity={TOKEN_EMISSIVE_BASE} /></mesh></group>
 }

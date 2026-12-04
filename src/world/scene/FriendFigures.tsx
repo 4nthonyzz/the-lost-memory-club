@@ -88,7 +88,8 @@ function FriendFigure({ id, reduced }: { id: FriendId; reduced: boolean }) {
       head.rotation.y = headSwayYaw(t, phase, reduced)
       head.rotation.z = headTiltRoll(t, phase, reduced)
     }
-    material.emissiveIntensity = shimmerIntensity(t, phase, reduced)
+    const shimmer = shimmerIntensity(t, phase, reduced)
+    if (material.emissiveIntensity !== shimmer) material.emissiveIntensity = shimmer
   })
   return (
     <group ref={groupRef} position={[place.x, 0, place.z]} userData={{ friend: id }}>

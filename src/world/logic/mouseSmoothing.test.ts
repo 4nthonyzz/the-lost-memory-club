@@ -6,6 +6,8 @@
 // time T with first-frame dt0 is g0 * exp(-MOUSE_LOOK_LAMBDA * dt0) * exp(-LOOK_SMOOTHING_LAMBDA * (T - dt0)).
 // The first-frame exponent depends on dt0, so each dt is compared with ITS OWN closed form (not with each
 // other). T = 1/6 s is a whole number of frames at 30, 60 and 144 fps (5, 10 and 24 frames).
+// The closed forms use dt directly. That equals the look alpha's min(dt, LOOK_DT_MAX = 0.05) only for dt <= 0.05 s,
+// which holds for every frame rate used here (the slowest, 30 fps, is 0.033 s).
 //
 // Not covered here: `camera.rotation.z` staying 0. usePlayerRig.ts sets rotation.order = 'YXZ' and writes only
 // x and y, and no existing rig test mounts a camera (it needs R3F), so this file asserts the pure-logic side

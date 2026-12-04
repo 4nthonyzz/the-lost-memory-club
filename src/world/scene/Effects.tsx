@@ -219,11 +219,12 @@ export function Effects({ active = true, onAudioTick, rescuedFriends }: EffectsP
       // A value different from the one Effects wrote means the driver set a new base.
       if (writtenRef.current === null || light.intensity !== writtenRef.current) baseRef.current = light.intensity
       const next = flickeredIntensity(baseRef.current, t, reduced)
-      light.intensity = next
+      if (light.intensity !== next) light.intensity = next
       writtenRef.current = next
     }
 
-    noise.material.opacity = NOISE_BASE_OPACITY * glowFactor(t, reduced)
+    const noiseOpacity = NOISE_BASE_OPACITY * glowFactor(t, reduced)
+    if (noise.material.opacity !== noiseOpacity) noise.material.opacity = noiseOpacity
 
     // Animated attract screens (task 29.2): redrawn in place at most 24 times per second (ATTRACT_MAX_HZ; the overlay noise stays at 12 Hz), paused while inactive (this
     // callback returns early), and returned once to the elapsed = 0 static frame under reduced motion.

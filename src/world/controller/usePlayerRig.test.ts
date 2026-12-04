@@ -215,7 +215,7 @@ describe('usePlayerRig identity stability (Requirements 6.12, 7.1, 7.2)', () => 
       mode = MODES[Math.floor(rnd() * MODES.length)];
       nextDelta = rnd() < 0.5 ? { x: (rnd() - 0.5) * 80, y: (rnd() - 0.5) * 80 } : { x: 0, y: 0 };
       if (n % 97 === 0) clearEpochRef.current += 1; // occasional snap
-      const dt = 0.001 + rnd() * 0.12; // includes values above the DT_MAX clamp
+      const dt = 0.001 + rnd() * 0.12; // includes values above LOOK_DT_MAX (0.05) and DT_MAX (0.1); this sweep checks identity and no roll, not look values
       h.frame!({ camera }, dt);
       expect(camera.rotation.z, `seed ${seed} frame ${n}`).toBe(0);
       expect(camera.rotation.order).toBe('YXZ');

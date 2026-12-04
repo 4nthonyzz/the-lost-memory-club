@@ -123,6 +123,68 @@ export function scanFunction(file: string, source: string, name: string): ScanRe
   return scanRegion(sf, file, target)
 }
 
+const STATE_SETTER_NAME = /^set[A-Z]/
+
+/** Names bound as the setter/dispatch of `useState` / `useReducer` anywhere in the source file. */
+function collectDeclaredSetters(sf: ts.SourceFile): Set<string> {
+  const names = new Set<string>()
+  const visit = (n: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(n) &&
+      ts.isArrayBindingPattern(n.name) &&
+      n.initializer &&
+      ts.isCallExpression(n.initializer)
+    ) {
+      const callee = n.initializer.expression
+      const hook = ts.isIdentifier(callee) ? callee.text : ts.isPropertyAccessExpression(callee) ? callee.name.text : ''
+      if (hook === 'useState' || hook === 'useReducer') {
+        const second = n.name.elements[1]
+        if (second && ts.isBindingElement(second) && ts.isIdentifier(second.name)) names.add(second.name.text)
+      }
+    }
+    ts.forEachChild(n, visit)
+  }
+  visit(sf)
+  return names
+}
+
+/**
+ * Reports React state setter calls inside `useFrame(...)` callback bodies (world-frame-pacing-polish, task 3.2).
+ * A call is flagged when its callee is an identifier that is a `useState` setter or `useReducer` dispatch declared in
+ * the same file, or any bare identifier named `set[A-Z]...`. Method calls such as `color.setRGB(...)` are not flagged.
+ */
+export function scanStateSetters(file: string, source: string): ScanResult {
+  const sf = parse(file, source)
+  const declared = collectDeclaredSetters(sf)
+  const findings: Finding[] = []
+  let frameCallbacks = 0
+  const report = (node: ts.Node, kind: string): void => {
+    const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf))
+    findings.push({ file, line: line + 1, kind, text: node.getText(sf) })
+  }
+  const scanBody = (body: ts.Node): void => {
+    const visit = (n: ts.Node): void => {
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
+        const name = n.expression.text
+        if (declared.has(name) || STATE_SETTER_NAME.test(name)) report(n, 'StateSetterCall')
+      }
+      ts.forEachChild(n, visit)
+    }
+    visit(body)
+  }
+  const find = (n: ts.Node): void => {
+    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'useFrame') {
+      frameCallbacks++
+      const cb = n.arguments[0]
+      if (cb && (ts.isArrowFunction(cb) || ts.isFunctionExpression(cb))) scanBody(cb.body)
+      else report(n, 'UnscannableCallback')
+    }
+    ts.forEachChild(n, find)
+  }
+  find(sf)
+  return { findings, frameCallbacks }
+}
+
 /** Splits findings into those covered by an allow-list entry (with a non-empty reason) and those that are not. */
 export function applyAllowlist(
   findings: readonly Finding[],

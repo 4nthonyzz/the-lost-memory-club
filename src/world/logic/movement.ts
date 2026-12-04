@@ -1,11 +1,17 @@
 // Pure module: no imports from React, three.js or the DOM.
 import type { MovementInput, Vec2 } from '../worldTypes';
-import { DT_MAX, WALK_SPEED } from './constants';
+import { DT_MAX, LOOK_DT_MAX, WALK_SPEED } from './constants';
 
 /** Clamp a frame time: NaN or negative -> 0, above DT_MAX -> DT_MAX. */
 export function clampDt(dt: number): number {
   if (!Number.isFinite(dt) || dt <= 0) return 0;
   return dt > DT_MAX ? DT_MAX : dt;
+}
+
+/** Frame time for the camera look smoothing alpha only: clampDt first, then capped at LOOK_DT_MAX (0.05 s). */
+export function clampLookDt(dt: number): number {
+  const d = clampDt(dt);
+  return d > LOOK_DT_MAX ? LOOK_DT_MAX : d;
 }
 
 /**

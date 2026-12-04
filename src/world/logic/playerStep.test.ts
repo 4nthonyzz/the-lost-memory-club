@@ -147,8 +147,11 @@ describe('stepPlayer smoothing', () => {
     expect(Math.hypot(r.velocity.x, r.velocity.z)).toBeCloseTo(WALK_SPEED, 3);
   });
 
-  it('applies a mouse delta to the target look only and damps the rendered look at MOUSE_LOOK_LAMBDA for any dt', () => {
+  it('applies a mouse delta to the target look only and damps the rendered look at MOUSE_LOOK_LAMBDA for frame times up to LOOK_DT_MAX', () => {
+    // The closed form below uses dt directly, which equals min(dt, LOOK_DT_MAX) only while dt <= 0.05 s (30 fps is 0.033 s).
+    // Frame times above LOOK_DT_MAX are covered by the look clamp tests, not here.
     for (const dt of [1 / 30, 1 / 60, 1 / 144]) {
+      expect(dt).toBeLessThanOrEqual(0.05);
       const start = { yaw: 0.4, pitch: 0.1 };
       const r = stepPlayer(input({ look: start, targetLook: start, mouseDelta: { x: 50, y: -30 }, dt }));
       const dyaw = -50 * MOUSE_SENSITIVITY;

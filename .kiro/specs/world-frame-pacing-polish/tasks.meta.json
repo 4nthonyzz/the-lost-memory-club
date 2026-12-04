@@ -1,0 +1,169 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add `src/world/scene/renderSettings.ts` and use it in `WorldCanvas.tsx`": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341663592
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341667702
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341726030
+      }
+    ],
+    "1.2 Write `src/world/scene/renderSettings.test.ts`": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341663632
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341726579
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341804234
+      }
+    ],
+    "2.1 Add `LOOK_DT_MAX` and use it only for the look alpha": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341663698
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341805156
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341879493
+      }
+    ],
+    "2.2 Update existing tests that depended on look damping at `dt > 0.05`": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341663739
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341880339
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341952559
+      }
+    ],
+    "2.3 Add tests for the look clamp": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341663776
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341951623
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342037186
+      }
+    ],
+    "3.1 Audit and guard": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341663823
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342036842
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342271516
+      }
+    ],
+    "3.2 Add `src/world/frameCallbackState.test.ts`": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341663874
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342272690
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342398549
+      }
+    ],
+    "4.1 Run the checks and report": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341663944
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342399203
+      },
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342501640
+      }
+    ],
+    "1. Make the device pixel ratio cap an explicit, tested constant": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796341804330
+      }
+    ],
+    "2. Cap the camera look interpolation at 0.05 s while keeping movement on 0.1 s": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342037252
+      }
+    ],
+    "3. Audit per-frame work in `src/world` frame callbacks and fix real redundant writes": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342398596
+      }
+    ],
+    "4. Verification": [
+      {
+        "executionId": "3968ba28-7507-4535-a10e-3d419b4592b7",
+        "chatSessionId": "sess_807cc834-8c98-4f12-863f-21917ad773bc",
+        "timestamp": 1796342501694
+      }
+    ]
+  }
+}

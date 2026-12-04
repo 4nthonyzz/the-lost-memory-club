@@ -36,6 +36,20 @@ export const MOUSE_DELTA_MAX = 500;
 export const MAX_LOOK_DELTA_PX = 120;
 /** Maximum frame time used for movement, in seconds. */
 export const DT_MAX = 0.1;
+/**
+ * Largest frame time (s) fed to the CAMERA LOOK smoothing alpha: mouse-look damping at MOUSE_LOOK_LAMBDA and
+ * keyboard-look damping at LOOK_SMOOTHING_LAMBDA. With DT_MAX = 0.1 a 100 ms hitch gave alpha = 1 - exp(-6) = 0.9975 at lambda 60,
+ * which snapped the rendered look onto the target in one frame. At 0.05 the same frame gives 1 - exp(-3) = 0.950 at lambda 60 and
+ * 1 - exp(-2.1) = 0.878 at lambda 42, so the last 5% to 12% of the gap closes on the next frame instead of jumping.
+ *
+ * Scope: the look interpolation only. The user asked for 0.05 on the camera interpolation while preserving exact movement speed,
+ * so DT_MAX stays 0.1 for walking, collision substeps, the keyboard look angular rate (KEY_LOOK_DEG_PER_SEC * clampDt) and the
+ * movement smoothing alpha. Walk speed, turn rate and collision behaviour are therefore unchanged.
+ *
+ * Trade-off: for frame times in (0.05, 0.1] the look decay is no longer exactly frame-rate independent (it lags real time).
+ * The exact (1e-9) frame-rate independence of the look damping holds for dt up to 0.05, which covers 30, 60 and 144 fps.
+ */
+export const LOOK_DT_MAX = 0.05;
 /** Maximum distance per collision substep, in world units. */
 export const MAX_STEP = 0.1;
 /** Constant camera eye height above the floor, in world units. */
